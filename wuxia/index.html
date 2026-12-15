@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>江湖十八兵 · 武俠遊戲原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ======== 選門派 ======== -->
+<main id="selectScreen">
+  <div class="hero">
+    <img id="heroImg" src="" alt="水墨畫：竹林中的劍客望向石橋與遠山">
+    <div class="hero-text">
+      <h1 class="calli">江湖十八兵</h1>
+      <div class="sub">五 大 門 派 · 十 八 般 武 器</div>
+      <div class="seal hero-seal">俠</div>
+    </div>
+  </div>
+
+  <div class="design-strip">
+    <div><b><i>壹</i>雙武學 · 易武連段</b><span>同時裝備主、副兩套武器武學，戰鬥中易武切換並帶一記易武技取消後搖；同勁路雙武學組成流派，混搭則勝在互補。門派招式亦全然不同。</span></div>
+    <div><b><i>貳</i>卸勢判讀 · 架勢處決</b><span>輕擊連段、重擊蓄力、武學技、派生追擊、感知反制。紅光攻擊須卸勢或閃避，金光只能閃避；削空敵人架勢使其氣竭，再行處決。</span></div>
+    <div><b><i>參</i>十八般武器換打法</b><span>刀槍劍戟斧鉞鉤叉鏜棍槊棒鞭鐧錘抓拐流星皆可掉落裝備：鉤能拉人、鞭能纏身、錘能震地、流星繞身迴旋。</span></div>
+  </div>
+
+  <div class="weapon-strip">
+    <div class="lbl">十 八 般 武 器</div>
+    <div class="row" id="weaponStrip"></div>
+  </div>
+
+  <h2 class="sec-title calli">擇 一 門 派，入 江 湖</h2>
+  <p class="sec-note">門派決定你的招式、輕功與擅長兵器；兵器則可跨門派拾取更換，換一把武器，就是換一種打法。</p>
+  <div class="sect-grid" id="sectGrid"></div>
+
+  <p class="controls-note">
+    桌面：<b>WASD</b> 移動 · <b>左鍵/J</b> 輕擊 · <b>按住 K</b> 重擊蓄力 · <b>E</b> 武學技 · <b>R</b> 易武 · <b>F</b> 派生/處決 · <b>Shift</b> 格擋（點按=卸勢）· <b>1–4</b> 門派招式 · <b>5–7</b> 寶石招式 · <b>空白</b> 輕功 · <b>Z/X</b> 奇術 · <b>Q</b> 藥<br>
+    手機：左側搖桿移動，右側按鈕揮擊與施招，自動鎖定最近的敵人。
+  </p>
+</main>
+<div class="start-bar">
+  <button type="button" class="btn" id="codexBtnStart">十八般圖鑑</button>
+  <button type="button" class="btn primary calli" id="startBtn">踏 入 江 湖</button>
+</div>
+
+<!-- ======== 遊戲 ======== -->
+<section id="gameScreen" aria-label="遊戲畫面">
+  <canvas id="cv"></canvas>
+
+  <div class="hud" id="hudTop">
+    <div class="hud-panel" id="playerHud">
+      <div class="name-line"><span class="seal" id="hudSeal">劍</span><span id="hudSect">華山劍派</span><span class="lv" id="hudLv">Lv.1</span></div>
+      <div id="weaponLine">青鋒劍</div>
+      <div id="styleLine"></div>
+      <div class="bar"><i id="hpFill"></i><span class="txt" id="hpTxt"></span></div>
+      <div class="bar"><i id="mpFill"></i><span class="txt" id="mpTxt"></span></div>
+      <div class="bar posture"><i id="postureFill"></i><span class="txt" id="postureTxt"></span></div>
+      <div class="bar flow"><i id="flowFill"></i><span class="txt" id="flowTxt"></span></div>
+      <div class="bar jingqi"><i id="jingqiFill"></i><span class="txt" id="jingqiTxt"></span></div>
+      <div class="bar" id="xpBar"><i id="xpFill"></i></div>
+    </div>
+    <div class="hud-panel" id="areaHud">
+      <div id="areaName">竹林驛道</div>
+      <div id="waveLine">第 1 陣</div>
+      <div id="resLine">銀兩 0 · 斬敵 0</div>
+    </div>
+  </div>
+
+  <div class="hud" id="bossHud">
+    <div id="bossName">黑風寨主</div>
+    <div class="bar" id="bossBar"><i id="bossFill"></i></div>
+  </div>
+
+  <div class="hud" id="comboHud"><div id="comboNum">0</div><span>連 擊</span></div>
+  <div class="hud" id="banner"><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
+  <div class="hud" id="toasts"></div>
+
+  <div class="hud" id="sideBtns">
+    <button class="side-btn" id="buildBtn" aria-label="三層構築"><span class="ic">構</span>構築</button>
+    <button class="side-btn" id="gemBtn" aria-label="寶石鑲嵌"><span class="ic">寶</span>寶石</button>
+    <button class="side-btn" id="weaponsBtn" aria-label="兵器庫"><span class="ic">兵</span>兵器庫</button>
+    <button class="side-btn" id="meridianBtn" aria-label="經脈"><span class="ic">脈</span>經脈<span class="badge" id="meridianBadge">0</span></button>
+    <button class="side-btn" id="codexBtn" aria-label="十八般圖鑑"><span class="ic">鑑</span>圖鑑</button>
+    <button class="side-btn" id="pauseBtn" aria-label="暫停與說明"><span class="ic">停</span>暫停</button>
+  </div>
+
+  <button class="hud" id="potionBtn" aria-label="服用金創藥"><span class="ic">藥</span><span class="nm" id="potionNm">金創藥 ×3</span></button>
+  <div class="hud" id="deflectPrompt"><div class="big" id="deflectBig">卸勢！</div><div class="small" id="deflectSmall"></div></div>
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div class="hud" id="gemBar"></div>
+  <div class="hud" id="skillBar"></div>
+  <div class="hud" id="actionBar"></div>
+</section>
+
+<div id="modalWrap" role="dialog" aria-modal="true"><div class="modal" id="modalBox"></div></div>
+
+<script src="assets.js"></script>
+<script src="game-01.js"></script>
+<script src="game-02.js"></script>
+<script src="game-03.js"></script>
+<script src="game-04.js"></script>
+<script src="game-05.js"></script>
+<script src="game-06.js"></script>
+<script src="game-07.js"></script>
+<script src="game-08.js"></script>
+<script src="game-09.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,2 @@
+/* 建置會把所有 script 合併進同一作用域，函式宣告提升使同名覆寫版從一開始就生效；若以原名捕捉，_orig 會抓到覆寫版自己而無限遞迴（Maximum call stack size exceeded）。故原版函式改名為 *Base，覆寫版保留原名供所有呼叫點使用，_orig 只抓 Base。 */
+window._orig={updateProj:updateProjBase,damagePlayer:damagePlayerBase,killEnemy:killEnemyBase,swapWeapon:swapWeaponBase,castMartial:castMartialBase,lightAttack:lightAttackBase,openBuild:openBuildBase,showDeath:showDeathBase,startGame:startGameBase};
