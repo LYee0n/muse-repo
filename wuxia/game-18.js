@@ -113,6 +113,8 @@ const SKEL_ART_POSE={
   youchenBiao:{torso:7,uaB:-30},xingyunBiao:{torso:5,uaB:-52},
   suotianBiao:{torso:8,rootY:6},chuixiangQuan:{uaB:-72,torso:9},
   xuanshenQuan:{torso:12,head:10,rootY:7},
+  jiehuDao:{torso:2,rootY:9,thF:8,thB:-8},pozhenDao:{torso:8,rootY:7},
+  zhanxueDao:{torso:12,rootY:4,uaB:-40},
 };
 /* 姿勢：角度（度，前傾/前擺為正）；rootY 下沉為正 */
 const POSE0={torso:4,head:0,uaF:14,faF:34,uaB:-16,faB:6,thF:12,shF:-8,thB:-14,shB:10,rootY:0,rootX:0,wrist:0};
@@ -191,6 +193,50 @@ const SKEL_ANIM={
     [.4,P({torso:-18,head:-12,uaF:-128,faF:-84,uaB:56,faB:60,thF:30,shF:-36,thB:-18,rootY:-4,rootX:12})],
     [.7,P({torso:-24,uaF:-148,faF:-96,uaB:66,thF:24,thB:-12,rootX:18})],
     [1,P({torso:-4,uaF:-52,faF:0,uaB:30,thF:26,thB:-24,rootX:16})]]},
+  /* 按鍵文法非攻擊姿勢：架勢/嘲諷/地形/召喚/治療/引爆/狀態/換位/累積/點燃/滑鏟/醉臥/輕蓄/持續 */
+  stance:{loop:true,dur:1.1,keys:[[0,P({torso:-2,rootY:10,thF:26,shF:-22,thB:-26,shB:18,uaF:54,faF:96,uaB:30,faB:70})],
+    [.5,P({torso:-1,rootY:11,thF:27,shF:-23,thB:-27,shB:19,uaF:56,faF:98,uaB:32,faB:72})],
+    [1,P({torso:-2,rootY:10,thF:26,shF:-22,thB:-26,shB:18,uaF:54,faF:96,uaB:30,faB:70})]]},
+  taunt:{dur:.62,keys:[[0,P({torso:6,uaF:40,faF:60,uaB:-20,thF:24,thB:-24,rootY:6})],
+    [.4,P({torso:-10,head:-10,uaF:-78,faF:-24,uaB:-78,faB:-24,thF:30,shF:-24,thB:-30,rootY:8})],
+    [1,P({torso:-6,head:-6,uaF:-56,faF:-8,uaB:-56,faB:-8,thF:26,thB:-26,rootY:6})]]},
+  terrain:{dur:.6,keys:[[0,P({torso:10,uaF:-40,faF:20,uaB:-60,thF:28,thB:-28,rootY:8})],
+    [.45,P({torso:-8,uaF:102,faF:36,uaB:-72,faB:10,thF:36,shF:-30,thB:-34,rootY:4,rootX:10})],
+    [1,P({torso:-4,uaF:88,faF:44,uaB:-50,thF:30,thB:-28,rootY:5})]]},
+  summon:{dur:.66,keys:[[0,P({torso:12,uaF:20,faF:70,uaB:20,faB:70,thF:22,thB:-22,rootY:9})],
+    [.5,P({torso:6,head:8,uaF:74,faF:96,uaB:74,faB:96,thF:26,shF:-26,thB:-26,rootY:10})],
+    [1,P({torso:8,uaF:52,faF:84,uaB:52,faB:84,thF:24,thB:-24,rootY:8})]]},
+  heal:{dur:.66,keys:[[0,P({torso:14,head:14,uaF:16,faF:84,uaB:16,faB:84,thF:20,thB:-20,rootY:7})],
+    [.5,P({torso:8,head:10,uaF:44,faF:116,uaB:44,faB:116,thF:22,shF:-18,thB:-22,rootY:6})],
+    [1,P({torso:10,head:10,uaF:34,faF:102,uaB:34,faB:102,thF:20,thB:-20,rootY:6})]]},
+  detonate:{dur:.5,keys:[[0,P({torso:8,uaF:30,faF:80,uaB:-24,thF:20,thB:-20,rootY:5})],
+    [.35,P({torso:-6,head:-6,uaF:126,faF:52,wrist:40,uaB:-52,thF:26,shF:-20,thB:-28,rootY:3,rootX:8})],
+    [1,P({torso:2,uaF:72,faF:64,uaB:-30,thF:22,thB:-22,rootY:4})]]},
+  state:{dur:.62,keys:[[0,P({torso:16,uaF:24,faF:50,uaB:-24,thF:24,thB:-24,rootY:7})],
+    [.45,P({torso:-14,head:-12,uaF:-96,faF:-34,uaB:-96,faB:-34,thF:30,shF:-24,thB:-30,rootY:2})],
+    [1,P({torso:-8,uaF:-64,faF:-10,uaB:-64,faB:-10,thF:26,thB:-26,rootY:4})]]},
+  swapPose:{dur:.52,keys:[[0,P({torso:18,uaF:88,faF:80,uaB:-36,thF:36,thB:-32,rootX:8})],
+    [.5,P({torso:26,head:8,uaF:-84,faF:-40,uaB:72,faB:84,thF:48,shF:-56,thB:-36,rootY:6,rootX:26})],
+    [1,P({torso:10,uaF:56,faF:64,uaB:-24,thF:30,thB:-28,rootX:30})]]},
+  accumulate:{dur:.7,keys:[[0,P({torso:-8,uaF:-70,faF:-10,uaB:40,faB:50,thF:24,thB:-24,rootY:5})],
+    [.33,P({torso:18,uaF:104,faF:92,uaB:-52,thF:36,shF:-26,thB:-32,rootY:4,wrist:36})],
+    [.66,P({torso:-12,uaF:-88,faF:-34,uaB:58,faB:62,thF:20,thB:-20,rootY:6,wrist:-36})],
+    [1,P({torso:8,uaF:64,faF:70,uaB:-28,thF:28,thB:-26,rootY:5})]]},
+  ignite:{dur:.58,keys:[[0,P({torso:18,uaF:36,faF:96,uaB:36,faB:96,thF:26,thB:-26,rootY:8})],
+    [.42,P({torso:12,head:6,uaF:66,faF:128,uaB:66,faB:128,thF:32,shF:-28,thB:-32,rootY:6})],
+    [1,P({torso:-10,head:-10,uaF:-84,faF:-28,uaB:-84,faB:-28,thF:28,thB:-28,rootY:4})]]},
+  slide:{dur:.52,keys:[[0,P({torso:22,uaF:60,faF:60,uaB:-30,thF:36,shF:-40,thB:-28,rootY:10})],
+    [.45,P({torso:40,head:10,uaF:-44,faF:30,uaB:56,faB:66,thF:68,shF:-16,thB:-44,shB:36,rootY:27,rootX:24})],
+    [1,P({torso:28,uaF:30,faF:56,uaB:-20,thF:44,shF:-44,thB:-30,rootY:14,rootX:34})]]},
+  drunkLie:{dur:.8,keys:[[0,P({torso:20,uaF:84,faF:76,uaB:-36,thF:36,thB:-30,rootY:8})],
+    [.5,P({torso:-52,head:-24,uaF:-76,faF:-36,uaB:-58,thF:54,shF:-64,thB:18,shB:-28,rootY:40})],
+    [1,P({torso:-60,head:-28,uaF:-86,faF:-44,uaB:-66,thF:60,shF:-70,thB:24,shB:-34,rootY:44})]]},
+  lightCharge:{loop:true,dur:.7,keys:[[0,P({torso:-8,uaF:-74,faF:-24,uaB:56,faB:76,thF:24,shF:-30,thB:-28,rootY:8})],
+    [.5,P({torso:-12,uaF:-84,faF:-32,uaB:64,faB:84,thF:28,shF:-36,thB:-32,rootY:10})],
+    [1,P({torso:-8,uaF:-74,faF:-24,uaB:56,faB:76,thF:24,shF:-30,thB:-28,rootY:8})]]},
+  sustain:{loop:true,dur:.34,keys:[[0,P({torso:16,uaF:104,faF:92,uaB:-48,thF:34,shF:-26,thB:-30,rootY:6,rootX:12})],
+    [.5,P({torso:-10,uaF:-72,faF:-30,uaB:52,faB:58,thF:22,thB:-20,rootY:7,rootX:16})],
+    [1,P({torso:16,uaF:104,faF:92,uaB:-48,thF:34,shF:-26,thB:-30,rootY:6,rootX:12})]]},
 };
 function skelSample(id,t){
   const a=SKEL_ANIM[id]||SKEL_ANIM.idle;
@@ -218,6 +264,8 @@ function skelPickAnim(p){
   if(p.dead)return["down",0];
   if(p.stagger>0||p.hurtT>.18)return["hit",.34-p.hurtT];
   if(p.deflectT>0)return["deflect",.32-p.deflectT];
+  if(window.KG&&window.KG.poseAnim&&G.time<window.KG.poseUntil)
+    return[window.KG.poseAnim,G.time-window.KG.poseStart];
   if(G.heavyCharge)return["charged",G.heavyCharge.t];
   if(p.blocking)return["block",G.time];
   const cs=typeof comboEnsure==="function"?comboEnsure():null;
@@ -259,7 +307,7 @@ function skelPickEnemyAnim(e,st){
   return["idle",G.time+(e.x%5)*.31];
 }
 const SKEL_ATTACK_ANIMS=new Set(["light1","light2","light3","heavy","martial","special",
-  "derivative","swap","airLight","airFall","launcher","execute","deflect"]);
+  "derivative","swap","airLight","airFall","launcher","execute","deflect","slide","sustain","accumulate","detonate"]);
 function skelApplyGrammar(pose,def,animId,artId){
   const fam=skelFam(def),atk=SKEL_ATTACK_ANIMS.has(animId);
   pose.torso+=(fam.lean||0)*(atk?1:.45);
