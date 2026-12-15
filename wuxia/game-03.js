@@ -1,12 +1,12 @@
 /* ================= 四種勁路 / 流派 / 心法 / 奇術 ================= */
 const PATHS={
-feng:{name:"鋒銳",style:"裂空鋒流",res:"鋒意",color:"#d98ae0",
+feng:{name:"鋒銳",style:"裂空鋒流",res:"鋒意",color:"#bfe3d8",
 bonus:"暴擊率 +8%，派生技必定暴擊",full:"鋒意滿溢：暴擊傷害大增"},
-zhong:{name:"重勢",style:"鎮岳重流",res:"勢壓",color:"#ecd28a",
+zhong:{name:"重勢",style:"鎮岳重流",res:"勢壓",color:"#d9a441",
 bonus:"削架勢 +60%，重擊蓄力不被打斷",full:"勢壓滿溢：重擊瞬間蓄滿並震地"},
-ji:{name:"疾影",style:"追風疾流",res:"疾勁",color:"#7fd8b8",
+ji:{name:"疾影",style:"追風疾流",res:"疾勁",color:"#b98ae0",
 bonus:"易武冷卻大減，易武技附帶突進，移速 +6%",full:"疾勁滿溢：招式冷卻快速回復"},
-rou:{name:"柔控",style:"化勁柔流",res:"柔勁",color:"#8fc7dd",
+rou:{name:"柔控",style:"化勁柔流",res:"柔勁",color:"#4d9a82",
 bonus:"控制時間 +40%，卸勢窗口更寬",full:"柔勁滿溢：周身化勁領域減速敵人"},
 };
 /* 每把武器的勁路、輕/重節奏、專屬武學技（原創命名） */
@@ -245,7 +245,7 @@ cam:{x:520,y:450},time:0,decor:makeDecor(),bossRef:null,
 };
 G.player.hp=maxHp();
 document.body.classList.add("playing");
-$("#hudSeal").textContent=sect.seal;$("#hudSeal").style.background=sect.color;
+$("#hudSeal").src=artSrc("emblem-"+sect.id);
 $("#hudSect").textContent=sect.name;
 initGems();buildSkillBar();buildActionBar();buildGemBar();resize();updateHud();
 const st=styleInfo();
@@ -355,8 +355,8 @@ function updateHud(){
 if(!G)return;const p=G.player,{inst,def}=curWeapon(),other=otherInst(),st=styleInfo();
 $("#hudLv").textContent="Lv."+G.level;
 const mv=movesOf(def),mast=isMastery(def.id);
-$("#weaponLine").innerHTML=`<b>${inst.name}</b>（${PATHS[def.path].name}${def.rhythm}）⇄ ${other?other.name:"—"}${mast?" · 門派偏好·專屬派生":" · 非偏好·耗內+15%"}<br><small>輕「${mv.light.join("·")}」重「${mv.heavy}」派生「${deriveName(def)}」</small>`;
-$("#styleLine").textContent=st.active?`流派「${st.name}」：${st.bonus}`:`${st.name}：${st.bonus}`;
+$("#weaponLine").innerHTML=weaponIconHtml(def.id)+`<b>${inst.name}</b>（${PATHS[def.path].name}${def.rhythm}）⇄ ${other?other.name:"—"}${mast?" · 門派偏好·專屬派生":" · 非偏好·耗內+15%"}<br><small>輕「${mv.light.join("·")}」重「${mv.heavy}」派生「${deriveName(def)}」</small>`;
+$("#styleLine").innerHTML='<img class="inline-ic" src="'+artSrc('path-'+def.path)+'" alt="">'+(st.active?`流派「${st.name}」：${st.bonus}`:`${st.name}：${st.bonus}`);
 $("#hpFill").style.width=clamp(p.hp/maxHp()*100,0,100)+"%";
 $("#hpTxt").textContent=`氣血 ${Math.ceil(p.hp)} / ${maxHp()}`;
 $("#mpFill").style.width=clamp(p.inner/maxInner()*100,0,100)+"%";
@@ -396,8 +396,11 @@ function unlockReward(source){
 const lockedX=XINFA.filter(x=>!G.xinfaOwned.includes(x.id));
 const lockedQ=QISHU.filter(q=>!G.qishuOwned.includes(q.id));
 const pool=[];
-if(lockedX.length)pool.push("xinfa");if(lockedQ.length)pool.push("qishu");pool.push("weapon");
+if(lockedX.length)pool.push("xinfa");if(lockedQ.length)pool.push("qishu");pool.push("weapon","gem","gem");
 const kind=choice(pool);
+if(kind==="gem"){const g=rollGem(true);G.gemBag.push(g);
+toast(`${source}：偷師得寶石 <b>${gemName(g)}</b>——到「寶石」介面鑲嵌（點插槽會自動過濾可鑲寶石）。`);
+banner("得寶石",gemDef(g).name);}
 if(kind==="xinfa"){const x=choice(lockedX);G.xinfaOwned.push(x.id);
 toast(`${source}：習得心法 <b>「${x.name}」</b>——到「構築」欄裝備（最多 4 個）。`);banner("習得心法",x.name);}
 else if(kind==="qishu"){const q=choice(lockedQ);G.qishuOwned.push(q.id);
@@ -422,12 +425,12 @@ openModal(modalHead("三層構築","武學（雙武器）+ 心法（被動）+ �
 <div class="build-sec"><h4>貳 · 心法（已裝 ${G.xinfaEq.length}/4）</h4>
 <div class="chip-row">${XINFA.map(x=>{const owned=G.xinfaOwned.includes(x.id),on=G.xinfaEq.includes(x.id);
 return `<button class="chip ${on?"on":""} ${owned?"":"locked"}" data-xinfa="${x.id}" ${owned?"":"disabled"}>
-<b>${x.name}</b>${x.path?``:""}${on?" · 已裝":""}<small>${owned?x.desc:"尚未習得——探索秘境石碑、擊敗精英/Boss 偷師習得"}</small></button>`;}).join("")}</div>
+${gemIconHtml("xinfa")}<b>${x.name}</b>${on?" · 已裝":""}<small>${owned?x.desc:"尚未習得——探索秘境石碑、擊敗精英/Boss 偷師習得"}</small></button>`;}).join("")}</div>
 <small style="color:var(--ink2)">心法與當前武學勁路匹配時全效，否則只發揮一半。</small></div>
 <div class="build-sec"><h4>參 · 奇術（Z / X 施展，耗精氣）</h4>
 <div class="chip-row">${QISHU.map(q=>{const owned=G.qishuOwned.includes(q.id),slot=G.qishuEq.indexOf(q.id);
 return `<button class="chip ${slot>=0?"on":""} ${owned?"":"locked"}" data-qishu="${q.id}" ${owned?"":"disabled"}>
-<b>${q.name}</b>${slot>=0?` · ${slot===0?"Z":"X"} 槽`:""}<small>${owned?q.desc+`（精氣 ${q.cost}）`:"尚未習得——探索秘境或擊敗高手習得"}</small></button>`;}).join("")}</div>
+${gemIconHtml("qishu")}<b>${q.name}</b>${slot>=0?` · ${slot===0?"Z":"X"} 槽`:""}<small>${owned?q.desc+`（精氣 ${q.cost}）`:"尚未習得——探索秘境或擊敗高手習得"}</small></button>`;}).join("")}</div>
 <small style="color:var(--ink2)">點選奇術將其裝入 Z 槽，原 Z 槽移至 X 槽。</small></div>
 <div class="build-sec"><h4>輔助</h4>
 <div class="toggle-row"><span>輔助卸勢（紅/金光攻擊前慢動作提示）</span>
@@ -461,7 +464,7 @@ openModal(modalHead("十八般武器圖鑑","每把武器都是一套武學：�
 `<div class="codex-grid">${WEAPONS.map(w=>`
 <div class="codex-card ${owned[w.id]?"owned":""} ${mainWid===w.id||subWid===w.id?"equipped":""}" ${highlight===w.id?'style="outline:3px solid #b3392b"':""}>
 ${mainWid===w.id?'<span class="tag eq">主武學</span>':subWid===w.id?'<span class="tag eq">副武學</span>':owned[w.id]?`<span class="tag">持有 ×${owned[w.id]}</span>`:""}
-<div class="head"><span class="glyph">${w.name}</span><div><h4>${w.name}</h4><div class="cat">${w.cat} · ${PATHS[w.path].name}勁路 · ${w.rhythm}武學</div></div></div>
+<div class="head"><span class="glyph">${weaponIconHtml(w.id,"")}</span><div><h4>${w.name}</h4><div class="cat">${w.cat} · ${PATHS[w.path].name}勁路 · ${w.rhythm}武學</div></div></div>
 <p>${w.desc}</p>${weaponStatHtml(w)}
 <div class="spec-line"><b>招式組</b> ${movesSummary(w)}<br><b>1–4 招</b> ${weaponSkills(w).map(sk=>sk.name).join("、")} · <b>偏好專屬派生「${movesOf(w).exclusive}」</b><br><b>武學技「${w.martial}」</b> ${w.martialDesc}；<b>「${w.specName}」</b> ${specDesc(w)}</div>
 </div>`).join("")}</div>`);
@@ -473,9 +476,9 @@ const rows=[...G.inventory].sort((a,b)=>b.rarity-a.rarity).map(inst=>{
 const def=WBY[inst.wid],isMain=inst.uid===G.equippedUid,isSub=inst.uid===G.subUid;
 const dps=(G.sect.dmg*def.dmg*RARITY[inst.rarity].m/def.cd).toFixed(0);
 return `<div class="inv-row ${isMain||isSub?"equipped":""}">
-<span class="glyph">${def.name}</span>
+<span class="glyph">${weaponIconHtml(def.id,"")}</span>
 <div class="info"><b class="rar-${inst.rarity}">${inst.name}</b> <small>${isMastery(def.id)?" · 門派擅長":""}${isMain?" · 主武學":isSub?" · 副武學":""}</small>
-<div>${def.cat} · 橫距 ${def.range} · 深度寬 ${Math.round(36+def.arc*.56)} · 攻速 ${(1/def.cd).toFixed(1)}/秒 · DPS ${dps}<br>${movesSummary(def)}<br>1–4 招 ${weaponSkills(def).map(sk=>sk.name).join("、")}${isMastery(def.id)?" · 專屬派生「"+movesOf(def).exclusive+"」":" · 非偏好：招式完整，耗內+15%"}<br>武學技「${def.martial}」${def.martialDesc}；「${def.specName}」${specDesc(def)}<br>插槽 ${socketSummary(inst)}${inst.trait?" · 神兵特性「"+TRAIT_NAME[inst.trait]+"」":""}</div></div>
+<div>${def.cat} · 橫距 ${def.range} · 深度寬 ${Math.round(36+def.arc*.56)} · 攻速 ${(1/def.cd).toFixed(1)}/秒 · DPS ${dps}<br>${movesSummary(def)}<br>1–4 招 ${weaponSkills(def).map(sk=>sk.name).join("、")}${isMastery(def.id)?" · 專屬派生「"+movesOf(def).exclusive+"」":" · 非偏好：招式完整，耗內+15%"}<br>武學技「${def.martial}」${def.martialDesc}；「${def.specName}」${specDesc(def)}<br>插槽 ${socketSummary(inst)}${typeof legendaryHtml==="function"?legendaryHtml(inst):""}</div></div>
 ${isMain?"":`<button class="small-btn red" data-eqmain="${inst.uid}">裝為主</button>`}
 ${isSub?"":`<button class="small-btn" data-eqsub="${inst.uid}">裝為副</button>`}
 ${isMain||isSub?"":`<button class="small-btn" data-sell="${inst.uid}">出售 ${18+inst.rarity*22} 兩</button>`}

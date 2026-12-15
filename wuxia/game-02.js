@@ -49,8 +49,8 @@ if(G.buffs.rage>0)d*=1.15;
 if(G.sect.id==="blade"&&G.player.hp<maxHp()*.45)d*=1.18; /* 狂刀門被動：血戰之軀 */
 return d;
 }
-function effSpeed(){return G.sect.speed*(1+meridianLv("taiyin")*.05+G.gear.speedPct+xinfaVal("speed"))*(G.buffs.rage>0?1.18:1)*(G.buffs.stealth>0?1.25:1)*(G.charge?0.45:1);}
-function effCrit(){const{def}=curWeapon();return G.sect.crit+meridianLv("qijing")*.04+G.gear.crit+xinfaVal("crit")+(def.special==="crit"?.08:0);}
+function effSpeed(){return G.sect.speed*(1+meridianLv("taiyin")*.05+G.gear.speedPct+xinfaVal("speed")+((G.supportFlags||{}).moveSpeed||0))*(G.buffs.rage>0?1.18:1)*(G.buffs.stealth>0?1.25:1)*(G.charge?0.45:1);}
+function effCrit(){const{def}=curWeapon();return G.sect.crit+meridianLv("qijing")*.04+G.gear.crit+xinfaVal("crit")+(def.special==="crit"?.08:0)+((G.supportFlags||{}).crit||0);}
 function swingCd(){const{def}=curWeapon();return def.cd*(1-meridianLv("taiyin")*.04)*(isMastery(def.id)?.92:1)*(G.buffs.rage>0?.78:1);}
 function skillCdMult(){return 1-meridianLv("rendu")*.07;}
 function maxHp(){return G.sect.hp+meridianLv("ren")*35+(G.level-1)*14+G.gear.hp+xinfaVal("hp");}
@@ -71,10 +71,11 @@ clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.style.opacity="0",2400);
 /* ================= 選角畫面 ================= */
 function statBar(label,v){return `<div class="stat-row"><span>${label}</span><div class="stat-bar"><i style="width:${clamp(v,4,100)}%"></i></div></div>`;}
 function renderSelect(){
-$("#weaponStrip").innerHTML=WEAPONS.map(w=>`<button data-w="${w.id}" title="${w.name} · ${w.specName}" aria-label="${w.name}，${w.specName}">${w.name}</button>`).join("");
+$("#weaponStrip").innerHTML=WEAPONS.map(w=>`<button data-w="${w.id}" title="${w.name} · ${w.specName}" aria-label="${w.name}，${w.specName}">${weaponIconHtml(w.id,"")}<span>${w.name}</span></button>`).join("");
 document.querySelectorAll("#weaponStrip button").forEach(b=>b.onclick=()=>openCodex(b.dataset.w));
 $("#sectGrid").innerHTML=SECTS.map((s,i)=>`
 <button class="sect-card ${i===selectedSect?"sel":""}" data-i="${i}" aria-pressed="${i===selectedSect}">
+<div class="sect-portrait"><img class="figure" src="${artSrc('sect-'+s.id)}" alt="${s.name}定裝"><img class="emblem" src="${artSrc('emblem-'+s.id)}" alt=""><span class="stamp">${s.seal}</span></div>
 <div class="top"><span class="seal" style="background:${s.color}">${s.seal}</span>
 <div><h3>${s.name}</h3><div class="role">${s.role}</div></div></div>
 <p>${s.desc}</p>
@@ -109,7 +110,7 @@ openModal(modalHead("十八般武器圖鑑","刀槍劍戟斧鉞鉤叉鏜棍槊�
 `<div class="codex-grid">${WEAPONS.map(w=>`
 <div class="codex-card ${owned[w.id]?"owned":""} ${eqWid===w.id?"equipped":""}" ${highlight===w.id?'style="outline:3px solid #b3392b"':""}>
 ${eqWid===w.id?'<span class="tag eq">裝備中</span>':owned[w.id]?`<span class="tag">持有 ×${owned[w.id]}</span>`:""}
-<div class="head"><span class="glyph">${w.name}</span><div><h4>${w.name}</h4><div class="cat">${w.cat}</div></div></div>
+<div class="head"><span class="glyph">${weaponIconHtml(w.id,"")}</span><div><h4>${w.name}</h4><div class="cat">${w.cat}</div></div></div>
 <p>${w.desc}</p>${weaponStatHtml(w)}
 <div class="spec-line"><b>「${w.specName}」</b> ${specDesc(w)}</div>
 </div>`).join("")}</div>`);
@@ -128,7 +129,7 @@ const rows=[...G.inventory].sort((a,b)=>b.rarity-a.rarity).map(inst=>{
 const def=WBY[inst.wid],eq=inst.uid===G.equippedUid;
 const dps=(G.sect.dmg*def.dmg*RARITY[inst.rarity].m/def.cd).toFixed(0);
 return `<div class="inv-row ${eq?"equipped":""}">
-<span class="glyph">${def.name}</span>
+<span class="glyph">${weaponIconHtml(def.id,"")}</span>
 <div class="info"><b class="rar-${inst.rarity}">${inst.name}</b> <small>${isMastery(def.id)?" · 門派擅長":""}${eq?" · 裝備中":""}</small>
 <div>${def.cat} · 橫距 ${def.range} · 深度寬 ${Math.round(36+def.arc*.56)} · 攻速 ${(1/def.cd).toFixed(1)}/秒 · 估算 DPS ${dps}<br>「${def.specName}」${specDesc(def)}</div></div>
 ${eq?"":`<button class="small-btn red" data-eq="${inst.uid}">裝備</button><button class="small-btn" data-sell="${inst.uid}">出售 ${18+inst.rarity*22} 兩</button>`}

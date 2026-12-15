@@ -75,8 +75,101 @@ const AREA_SKY=[
  {sky:["#dfe6ec","#aebdd0","#74879c"],far:"#66788c",mid:"#46566a",ground:["#5d6a76","#424e5a"],accent:"#cfe0f2"},
  {sky:["#3d465c","#2c3448","#1e2536"],far:"#2a3247",mid:"#1c2233",ground:["#39414f","#262d3a"],accent:"#e8cf96"},
 ];
+
+/* ===== 定裝 sprite 人物：骨骼式變形承載動畫（呼吸/跑動/跳躍/前撲/後仰/倒地） =====
+   sprite 本身持門派兵器（視為副武學隨身）；揮擊/前搖/蓄力時疊加當前武器掛件與軌跡，
+   換錘出錘、換鞭出鞭，招式形態仍由當前武器決定。 */
+function drawSpriteFighter(sx,gy,scale,o,img){
+  const bossK=o.boss?1.34:o.elite?1.13:1;
+  const H0=142*bossK,zPx=(o.z||0)*.92,feetY=gy-zPx,sign=o.sign||1;
+  ctx.save();
+  const shS=clamp(1-(o.z||0)/340,.42,1);
+  ctx.fillStyle=`rgba(10,12,10,${.38*shS})`;
+  ctx.beginPath();ctx.ellipse(sx,gy+4,38*scale*shS*bossK,9.5*scale*shS,0,0,6.29);ctx.fill();
+  /* 精英/Boss 光環（地面環，判讀色之下） */
+  if(o.elite||o.boss){
+    ctx.strokeStyle=o.boss?"rgba(179,57,43,.85)":"rgba(217,164,65,.8)";ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.ellipse(sx,gy+4,(52+Math.sin(G.time*4)*4)*scale*bossK,13*scale,0,0,6.29);ctx.stroke();
+  }
+  ctx.translate(sx,feetY);ctx.scale(sign*scale,scale);
+  if(o.ghost)ctx.globalAlpha*=.42;
+  const t=G.time+(o.ph||0);
+  let bob=0,lean=.02,sqx=1,sqy=1,lunge=0;
+  if(o.dead){lean=-1.42;bob=2;}
+  else if(o.exhausted){sqy=.64;lean=.24;bob=0;}
+  else if(o.windup>0){sqy=.93;sqx=1.03;lean=-.15+Math.sin(G.time*22)*.012;}
+  else if(o.swingT>0){
+    const prog=clamp(1-o.swingT/.24,0,1);
+    lunge=Math.sin(prog*Math.PI)*17;lean=.05+Math.sin(prog*Math.PI)*.13;
+    sqx=1+Math.sin(prog*Math.PI)*.045;sqy=1-Math.sin(prog*Math.PI)*.02;
+  }
+  else if((o.z||0)>10){sqy=1.07;sqx=.95;lean=.1;}
+  else if(o.walkT){bob=Math.abs(Math.sin(o.walkT))*4.2;lean=.07+Math.sin(o.walkT)*.028;sqy=1-Math.abs(Math.sin(o.walkT))*.02;}
+  else{bob=Math.sin(t*2.3)*1.3;sqy=1+Math.sin(t*2.3)*.012;lean=.02+Math.sin(t*1.4)*.008;}
+  if(o.flash>0&&!o.dead)lean-=.09; /* 受擊後仰 */
+  if(o.blocking)lean-=.06; /* 卸勢/格擋姿態 */
+  ctx.translate(lunge,-bob);ctx.rotate(lean);ctx.scale(sqx,sqy);
+  const w0=H0*img.naturalWidth/img.naturalHeight;
+  const anchor=(ART_ANCHOR[o.sprite]!=null?ART_ANCHOR[o.sprite]:.5);
+  if(o.flash>0)ctx.filter="brightness(2.1) saturate(.25)";
+  else if(o.ghost)ctx.filter="brightness(1.25) saturate(.6)";
+  ctx.drawImage(img,-w0*anchor,-H0,w0,H0);
+  ctx.filter="none";
+  /* 當前武器掛件：揮擊/前搖/蓄力發光時出現，角度文法與向量版一致 */
+  const def=o.weaponDef;
+  if(def&&(o.swingT>0||o.windup>0||o.glowAmt>0)&&!o.dead&&!o.exhausted){
+    const shX=12,shY=-H0*.74;
+    const thrust=["qiang","shuo","cha","jian","gou","zhua"].includes(def.id);
+    const overhead=["chui","fu","jian2","tang","ji","yue"].includes(def.id);
+    const whip=["bian","liuxing"].includes(def.id);
+    const spin=def.special==="orbit"||o.spinning;
+    let wa=.62,reach=36+def.range*.34;
+    if(o.windup>0){wa=-2.15+Math.sin(G.time*22)*.05;reach*=.92;}
+    else if(spin&&o.swingT>0){wa=G.time*17;}
+    else if(o.swingT>0){
+      const prog=clamp(1-o.swingT/.24,0,1),step=o.swingStep||0;
+      if(thrust){wa=-.10+Math.sin(prog*Math.PI)*.06;reach*=1+Math.sin(prog*Math.PI)*.34;}
+      else if(overhead)wa=-2.35+prog*3.2;
+      else if(whip)wa=-.6+Math.sin(prog*6.28)*.7;
+      else if(step===1)wa=.82-prog*2.72;
+      else if(step===2)wa=-2.32+prog*3.3;
+      else wa=-1.95+prog*2.75;
+      if(def.special==="launch")wa=.85-prog*2.5;
+    }
+    if(o.swingT>0&&!o.isPlayer){ /* 敵人鏽紅弧光 */
+      ctx.save();ctx.globalAlpha=(o.swingT/.24)*.32;ctx.fillStyle=o.swingColor||"#e0654a";
+      if(thrust){ctx.strokeStyle=o.swingColor||"#e0654a";ctx.lineWidth=5;ctx.lineCap="round";
+        ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(shX+reach+22,shY+4);ctx.stroke();}
+      else{ctx.beginPath();ctx.moveTo(shX,shY);ctx.arc(shX,shY,reach+16,wa-1.15,wa+.18);ctx.closePath();ctx.fill();}
+      ctx.restore();
+    }
+    const hx=shX+Math.cos(wa)*19,hy2=shY+Math.sin(wa)*19;
+    ctx.strokeStyle=o.robe||"#3a4038";ctx.lineWidth=9.5;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(shX-4,shY+4);ctx.lineTo(hx,hy2);ctx.stroke();
+    ctx.fillStyle="#e8c39a";ctx.beginPath();ctx.arc(hx,hy2,4.6,0,6.29);ctx.fill();
+    ctx.save();ctx.translate(hx,hy2);ctx.rotate(wa);drawWeaponShape(def,reach);ctx.restore();
+    if(o.glowAmt>0){
+      const tx2=hx+Math.cos(wa)*reach,ty2=hy2+Math.sin(wa)*reach;
+      ctx.save();
+      const grd=ctx.createRadialGradient(tx2,ty2,2,tx2,ty2,28+o.glowAmt*32);
+      grd.addColorStop(0,hexA(o.glowColor||"#ffd76a",.75*o.glowAmt));
+      grd.addColorStop(1,hexA(o.glowColor||"#ffd76a",0));
+      ctx.fillStyle=grd;ctx.beginPath();ctx.arc(tx2,ty2,28+o.glowAmt*32,0,6.29);ctx.fill();
+      ctx.restore();
+    }
+    if(o.windup>0&&(o.windColor==="red"||o.windColor==="gold")){
+      const col=o.windColor==="gold"?"255,199,64":"255,74,52";
+      ctx.save();ctx.globalAlpha=.6+Math.sin(G.time*20)*.28;
+      ctx.strokeStyle=`rgba(${col},.98)`;ctx.lineWidth=5.5;
+      ctx.beginPath();ctx.arc(hx+Math.cos(wa)*reach*.66,hy2+Math.sin(wa)*reach*.66,reach*.44,0,6.29);ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
 function drawFighter(sx,gy,scale,o){
   /* 側面人物：sx/gy 為地面投影點，o.z 高度、o.sign 朝向、o.walkT 步態 */
+  if(o.sprite){const _img=artReady(o.sprite);if(_img){drawSpriteFighter(sx,gy,scale,o,_img);return;}}
   const H=118*scale*(o.boss?1.28:1),zPx=(o.z||0)*.92;
   const feetY=gy-zPx,sign=o.sign||1;
   ctx.save();
@@ -198,6 +291,44 @@ function drawFighter(sx,gy,scale,o){
   }
   ctx.restore();
 }
+
+/* ===== 場景概念圖多層視差：遠景場景圖（視差 .32）+ 地面紋理層（視差 1）+ 前景剪影 ===== */
+function sceneKey(){
+  if(G.wave>0&&G.wave%3===0)return "arena"; /* 高手戰擂台 */
+  return ["bamboo","inn","inn","bamboo","mountain","arena"][G.areaIdx%6];
+}
+function drawSceneTiled(img,vw,y,h,off,alpha,srcY0,srcY1){
+  const sw=img.naturalWidth,sh=img.naturalHeight;
+  const sy=srcY0!=null?sh*srcY0:0,sht=srcY1!=null?sh*(srcY1-srcY0):sh;
+  const w=h*(sw/sht);if(w<10)return;
+  ctx.save();ctx.globalAlpha=alpha;
+  let start=-(((off% (w*2))+(w*2))%(w*2));
+  for(let x=start-w*2;x<vw+w;x+=w*2){
+    ctx.drawImage(img,0,sy,sw,sht,x,y,w,h);
+    ctx.save();ctx.translate(x+w*2,0);ctx.scale(-1,1);
+    ctx.drawImage(img,0,sy,sw,sht,0,y,w,h);ctx.restore();
+  }
+  ctx.restore();
+}
+function drawSceneBackdrop(vw,vh,pal){
+  const img=artReady("scene-"+sceneKey());if(!img)return false;
+  const horizon=vh*.535,h=vh*.62,y=horizon-h+vh*.035;
+  drawSceneTiled(img,vw,y,h,G.cam.x*.32,.97);
+  /* 遠景淡化與地平線霧氣，讓腰帶地面可讀 */
+  const mist=ctx.createLinearGradient(0,horizon-vh*.2,0,horizon+vh*.05);
+  mist.addColorStop(0,"rgba(239,228,203,0)");mist.addColorStop(1,"rgba(239,228,203,.5)");
+  ctx.fillStyle=mist;ctx.fillRect(0,horizon-vh*.2,vw,vh*.25);
+  if(G.areaIdx===5){ctx.fillStyle="rgba(28,36,56,.42)";ctx.fillRect(0,0,vw,horizon+4);} /* 皇城夜雨夜色 */
+  return true;
+}
+function drawGroundTexture(vw,vh,pal){
+  const img=artReady("scene-"+sceneKey());if(!img)return;
+  const horizon=vh*.535;
+  drawSceneTiled(img,vw,horizon,vh-horizon,G.cam.x,.5,.66,1);
+  const shade=ctx.createLinearGradient(0,horizon,0,vh);
+  shade.addColorStop(0,"rgba(24,28,24,.18)");shade.addColorStop(1,"rgba(16,20,16,.52)");
+  ctx.fillStyle=shade;ctx.fillRect(-30,horizon,vw+60,vh-horizon+30);
+}
 function render(){
   if(!G)return;
   const vw=innerWidth,vh=innerHeight,p=G.player;
@@ -212,6 +343,8 @@ function render(){
   const shx=G.shake&&G.shakeOn?rand(-G.shake,G.shake):0;
   const shy=G.shake&&G.shakeOn?rand(-G.shake,G.shake)*.6:0;
   ctx.save();ctx.translate(shx,shy);
+  const _sceneOk=drawSceneBackdrop(vw,vh,pal);
+  if(!_sceneOk){
   /* 遠山（視差 .16） */
   ctx.fillStyle=pal.far;ctx.globalAlpha=.72;
   const farOff=G.cam.x*.16,baseY=vh*.545;
@@ -224,11 +357,13 @@ function render(){
   ctx.lineTo(vw+40,baseY);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
   /* 中景（視差 .45）：依場景主題 */
   drawMidLayer(vw,vh,pal);
+  }
   /* 地面腰帶 */
   const horizon=vh*.535,gTop=beltTopS(vh),gBot=beltBotS(vh);
   const gr=ctx.createLinearGradient(0,horizon,0,vh);
   gr.addColorStop(0,pal.ground[0]);gr.addColorStop(1,pal.ground[1]);
   ctx.fillStyle=gr;ctx.fillRect(-30,horizon,vw+60,vh-horizon+30);
+  if(_sceneOk)drawGroundTexture(vw,vh,pal);
   ctx.fillStyle="rgba(245,234,208,.10)";
   ctx.fillRect(-30,gTop-6,vw+60,gBot-gTop+14);
   /* 深度腰帶線 */
@@ -318,16 +453,19 @@ function render(){
     ctx.save();ctx.translate(x,y+bobY-16*sc);ctx.scale(sc,sc);
     ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(0,18,15,5,0,0,6.29);ctx.fill();
     if(d.kind==="weapon"){
-      const def=WBY[d.data.wid];
-      ctx.fillStyle="#20241f";ctx.fillRect(-16,-16,32,32);
-      ctx.strokeStyle=["#9aa4ac","#5da87e","#5b84c9","#a86fd0","#e0654a"][d.data.rarity];ctx.lineWidth=2.4;
-      ctx.strokeRect(-16,-16,32,32);
-      ctx.fillStyle="#f5ead0";ctx.font="19px 'Ma Shan Zheng'";ctx.textAlign="center";
-      ctx.fillText(def.name,0,7);
+      const def=WBY[d.data.wid],wimg=artReady("weapon-"+def.id);
+      ctx.fillStyle="#efe4cb";ctx.fillRect(-19,-17,38,34);
+      if(wimg)ctx.drawImage(wimg,-19,-17,38,34);
+      ctx.strokeStyle=["#9aa4ac","#5da87e","#5b84c9","#a86fd0","#e0654a"][d.data.rarity];ctx.lineWidth=2.6;
+      ctx.strokeRect(-19,-17,38,34);
+      ctx.fillStyle="#f5ead0";ctx.font="700 12px 'Noto Serif TC'";ctx.textAlign="center";
+      ctx.strokeStyle="rgba(0,0,0,.7)";ctx.lineWidth=3;
+      ctx.strokeText(def.name,0,30);ctx.fillText(def.name,0,30);
     }else if(d.kind==="gem"){
-      ctx.fillStyle="#7a3fa0";ctx.save();ctx.rotate(Math.PI/4);ctx.fillRect(-10,-10,20,20);ctx.restore();
-      ctx.strokeStyle="#e8c8f7";ctx.lineWidth=2;ctx.strokeRect(-11,-11,22,22);
-      ctx.fillStyle="#f7ecfc";ctx.font="14px 'Ma Shan Zheng'";ctx.textAlign="center";ctx.fillText("寶",0,5);
+      const gimg=artReady("gem-"+(d.data&&d.data.kind?d.data.kind:"martial"));
+      ctx.fillStyle="rgba(239,228,203,.92)";ctx.beginPath();ctx.arc(0,0,17,0,6.29);ctx.fill();
+      ctx.strokeStyle="#a87c2f";ctx.lineWidth=2.2;ctx.stroke();
+      if(gimg)ctx.drawImage(gimg,-14,-14,28,28);
     }else if(d.kind==="potion"){
       ctx.fillStyle="#2e6e4e";ctx.beginPath();ctx.arc(0,0,13,0,6.29);ctx.fill();
       ctx.fillStyle="#eaf5ec";ctx.font="15px 'Ma Shan Zheng'";ctx.textAlign="center";ctx.fillText("藥",0,5);
@@ -369,7 +507,7 @@ function render(){
   entities.sort((a,b)=>a.y-b.y).forEach(en=>{
     if(en.kind==="decoy"){
       drawFighter(projX(en.d.x,vw),projY(en.d.y,vh),projScale(en.d.y),
-        {robe:"#2c3550",trim:"#b9c6e4",sign:p.faceSign,weaponDef:WBY.zhua,ghost:true,z:0});
+        {sprite:"sect-tang",robe:"#2c3550",trim:"#b9c6e4",sign:p.faceSign,weaponDef:WBY.zhua,ghost:true,z:0});
       ctx.fillStyle="#b9c6e4";ctx.font="12px 'Noto Serif TC'";ctx.textAlign="center";
       ctx.fillText("影分身",projX(en.d.x,vw),projY(en.d.y,vh)-128*projScale(en.d.y));
     }
@@ -424,7 +562,7 @@ function render(){
       ctx.beginPath();ctx.moveTo(x,y-30);ctx.lineTo(x,y+2);ctx.stroke();
       ctx.fillStyle=o.color;ctx.beginPath();ctx.moveTo(x-4,y+6);ctx.lineTo(x+4,y+6);ctx.lineTo(x,y+17);ctx.closePath();ctx.fill();
     }else if(o.ghost){
-      drawFighter(x,gy,projScale(o.y),{robe:o.color,trim:"#cfe3d8",sign:o.sign||p.faceSign,
+      drawFighter(x,gy,projScale(o.y),{sprite:"sect-"+G.sect.id,robe:o.color,trim:"#cfe3d8",sign:o.sign||p.faceSign,
         weaponDef:(o.wid&&WBY[o.wid])||curWeapon().def,ghost:true,z:o.z||0});
     }else{
       const y=gy-(o.z||40)*.92;
@@ -581,6 +719,17 @@ function drawMidLayer(vw,vh,pal){
   }
 }
 function drawForeground(vw,vh,pal){
+  /* 前景落葉（視差 1.3，確定性飄落，不遮戰鬥判讀） */
+  if(VFX_Q>=1){ctx.save();
+    for(let i=0;i<16;i++){
+      const seed=hash1(i*7.7),sp=.5+seed*.8;
+      const lx=((seed*1400+G.time*36*sp-G.cam.x*1.3)%(vw+80)+(vw+80))%(vw+80)-40;
+      const ly=((hash1(i*3.1)*vh+G.time*44*sp)%(vh+40))-20;
+      ctx.save();ctx.translate(lx,ly);ctx.rotate(G.time*sp*2+i);
+      ctx.globalAlpha=.5;ctx.fillStyle=i%4===0?"rgba(179,57,43,.75)":"rgba(90,120,70,.8)";
+      ctx.beginPath();ctx.ellipse(0,0,6,2.8,0,0,6.29);ctx.fill();ctx.restore();
+    }
+    ctx.restore();}
   const off=G.cam.x*1.18;
   ctx.fillStyle="rgba(18,22,18,.5)";
   for(let i=Math.floor(off/520);i<off/520+vw/520+2;i++){
@@ -603,13 +752,13 @@ function drawEnemy(e,vw,vh){
   if(e.exhausted>0){
     ctx.fillStyle="rgba(255,215,106,.22)";ctx.beginPath();ctx.ellipse(x,gy-30*sc,54*sc,40*sc,0,0,6.29);ctx.fill();
   }
-  drawFighter(x,gy,sc,{robe:e.robe,trim:"#c9b18c",sign:e.faceSign||1,weaponDef:WBY[e.weapon],
+  drawFighter(x,gy,sc,{sprite:"enemy-"+(e.boss?"boss":e.type),elite:e.elite,robe:e.robe,trim:"#c9b18c",sign:e.faceSign||1,weaponDef:WBY[e.weapon],
     swingT:e.swingT||0,swingStep:e.swingStep||0,windup:e.windup,windColor:e.windColor,walkT:e.walkT,z:e.z,flash:e.flash,
     hat:e.type==="archer"||e.type==="bandit",ph:e.x*.01,boss:e.boss,exhausted:e.exhausted>0,
     swingColor:"#e0654a",spinning:e.boss&&e.swingT>0,
     glowColor:e.windColor==="gold"?"#ffc740":"#ff4a34",glowAmt:e.windup>0?.85:0});
   drawStatusFx(e,x,gy,sc);
-  const H=118*sc*(e.boss?1.28:1),topY=gy-(e.z||0)*.92-H-24;
+  const H=142*sc*(e.boss?1.34:e.elite?1.13:1),topY=gy-(e.z||0)*.92-H-20;
   const w=e.boss?96:52,bx=x-w/2;
   ctx.fillStyle="#f5ead0";ctx.font="700 11.5px 'Noto Serif TC'";ctx.textAlign="center";
   const label=(e.elite&&!e.boss?e.affix+" · ":"")+e.name;
@@ -656,7 +805,7 @@ function drawPlayer(vw,vh){
   }
   if(G.buffs.stealth>0)ctx.globalAlpha=.55;
   if(p.invuln>0&&Math.floor(G.time*18)%2===0)ctx.globalAlpha*=.6;
-  drawFighter(x,gy,sc,{robe:G.sect.robe,trim:G.sect.trim,sign:p.faceSign,weaponDef:(p.swingT>0&&p.swingWeapon)?p.swingWeapon:def,
+  drawFighter(x,gy,sc,{sprite:"sect-"+G.sect.id,dead:p.dead,blocking:p.blocking||p.deflectT>0,robe:G.sect.robe,trim:G.sect.trim,sign:p.faceSign,weaponDef:(p.swingT>0&&p.swingWeapon)?p.swingWeapon:def,
     swingT:p.swingT,swingStep:p.swingStep||0,isPlayer:true,walkT:p.walkT,z:p.z,flash:p.hurtT>0?.1:0,
     swingColor:PATHS[def.path].color,spinning:G.buffs.spin>0,
     glowColor:chargeT0>0?PATHS[def.path].color:auraCol,

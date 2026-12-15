@@ -129,6 +129,7 @@ function ghostAt(x,y,z,sign,wid,color){
 /* 揮擊軌跡：形狀由武器決定，節奏由招式決定（輕擊三段遞進/重擊/派生/衝刺/空中） */
 function spawnSwingFx(def,o){
   if(!G||!def)return;o=o||{};const p=G.player,v=weaponVfx(def);
+  if(!o.enemy)sfxSwing(def.id,o.power||0);
   let c=o.color||v.c,c2=o.color2||v.c2;
   if(!o.enemy&&G.flowFull>0)c=PATHS[G.flowPath].color; /* 流派滿溢：軌跡帶流派色 */
   else if(!o.enemy&&G.resonance){const act=Object.keys(G.resonance).find(k=>G.resonance[k]>0);
@@ -511,13 +512,16 @@ function postureHit(e,amount){
 }
 function hitEnemy(e,dmg,opts){
   opts=opts||{};if(e.hp<=0)return 0;
-  let crit=opts.critForce||Math.random()<effCrit();
+  const gm0=opts.gemMods||{};
+  let crit=opts.critForce||Math.random()<effCrit()+(gm0.crit||0);
   if(opts.noCrit)crit=false;
-  let d=dmg*(crit?1.7+meridianLv("qijing")*.15+xinfaVal("critDmg")+(G.flowFull>0&&G.flowPath==="feng"?.6:0):1);
+  let d=dmg*(crit?1.7+meridianLv("qijing")*.15+xinfaVal("critDmg")+((G.supportFlags||{}).critDmg||0)+(gm0.critDmg||0)+(G.flowFull>0&&G.flowPath==="feng"?.6:0):1);
+  if(e.z>14&&gm0.airDmg)d*=1+gm0.airDmg; /* 浮空訣：對浮空敵人加傷 */
+  if(e.freeze>0)d*=1.15; /* 冰凍：受傷加深 */
   if(!opts.ignoreDef)d=Math.max(1,d-Math.max(0,(e.def||0)-e.armorBreak*3));
   if(e.vuln>0)d*=1.35;
   if(e.exhausted>0)d*=1.25;
-  e.hp-=d;e.flash=.12;
+  e.hp-=d;e.flash=.12;sfxHit(crit);
   floater(e.x+rand(-12,12),e.y-e.r-12,Math.round(d)+(crit?" 暴":""),crit?"#ffd76a":"#f5ead0",crit?23:15);
   if(opts.noHitstop){if(Math.random()<.5)spawnMat(e.x,e.y,"spark",2,signOf(e.x-G.player.x),.7);}
   else hitSparkFx(e,crit);
@@ -530,12 +534,21 @@ function hitEnemy(e,dmg,opts){
   if(!opts.noHitstop)G.hitstop=Math.max(G.hitstop,crit?.05:.03);
   if(opts.posture)postureHit(e,opts.posture);
   if(opts.gemMods){const m=opts.gemMods;
-    if(m.bleed){e.bleed=Math.max(e.bleed,3*m.bleed);spawnMat(e.x,e.y,"mist",6,1,.8);}
-    if(m.poison){e.poison=Math.max(e.poison,3*m.poison);spawnMat(e.x,e.y,"mist",6,1,.7,"#6fae8e");}
-    if(m.burn){e.burn=Math.max(e.burn||0,3*m.burn);spawnMat(e.x,e.y,"ember",8,1,.9);}
+    const sdur=1+(m.statusDur||0); /* 異常持續延長 */
+    if(m.bleed){e.bleed=Math.max(e.bleed,3*m.bleed*sdur);spawnMat(e.x,e.y,"mist",6,1,.8);}
+    if(m.poison){e.poison=Math.max(e.poison,3*m.poison*sdur);spawnMat(e.x,e.y,"mist",6,1,.7,"#6fae8e");}
+    if(m.burn){e.burn=Math.max(e.burn||0,3*m.burn*sdur);spawnMat(e.x,e.y,"ember",8,1,.9);}
+    if(m.freezeChance&&Math.random()<m.freezeChance&&!e.boss){
+      e.freeze=Math.max(e.freeze||0,(m.freezeDur||.9)*sdur*(e.elite?.55:1));
+      e.slow=Math.max(e.slow,e.freeze);e.windup=0;e.windColor=null;
+      spawnMat(e.x,e.y,"frost",9,1,.9,"#bfe3f2");
+      airRing(e.x,e.y,(e.z||0)+72,42,"#bfe3f2",.5);
+      floater(e.x,e.y-52,"冰凍！","#bfe3f2",15);}
     if(m.stunChance&&Math.random()<m.stunChance){e.stun=Math.max(e.stun,1.1*controlMult());
       airRing(e.x,e.y,(e.z||0)+104,30,"#ffd76a",.4);}
     if(m.innerGain)G.player.inner=Math.min(maxInner(),G.player.inner+m.innerGain);
+    if(m.jingqiGain)G.jingqi=clamp(G.jingqi+m.jingqiGain,0,100);
+    if(m.lifesteal)G.player.hp=Math.min(maxHp(),G.player.hp+d*m.lifesteal);
     if(m.flowGain)flowGain(m.flowGain);}
   if(G.sect.id==="tang"&&Math.random()<.22)e.poison=Math.max(e.poison,3); /* 唐門被動：淬毒針囊 */
   G.combo++;G.comboTimer=2.2;G.jingqi=clamp(G.jingqi+.6,0,100);
@@ -544,6 +557,7 @@ function hitEnemy(e,dmg,opts){
   return d;
 }
 function killEnemyBase(e){
+  sfxKill();
   G.kills++;G.gold+=irand(6,14)+(e.elite?irand(30,60):0)+(e.boss?180:0);
   G.jingqi=clamp(G.jingqi+6,0,100);
   inkSplashFx(e.x,e.y,!!(e.elite||e.boss));burst(e.x,e.y,"#b3392b",12,190);
@@ -587,7 +601,7 @@ function damagePlayerBase(amount,opts){
   if(p.deflectT>0&&color!=="gold"){
     p.deflectT=0;G.perceptWindow=1.6;flowGain(20);
     G.slowmo=Math.max(G.slowmo,.5);G.hitstop=Math.max(G.hitstop,.07);
-    floater(p.x,p.y-46,"卸勢！","#7fd8b8",22);
+    floater(p.x,p.y-46,"卸勢！","#7fd8b8",22);sfxDeflect();
     spawnMat(p.x+p.faceSign*34,p.y,"spark",20,p.faceSign,1.5);
     airRing(p.x,p.y,p.z+60,66,"#7fd8b8",.48);domeFx("#7fd8b8");
     ghostAt(p.x-p.faceSign*30,p.y,p.z,p.faceSign);
@@ -609,7 +623,7 @@ function damagePlayerBase(amount,opts){
       floater(p.x,p.y-58,"反震！","#ecd28a",15);}
     const chip=color==="gold"?amount:color==="red"?amount*.45:amount*.15;
     applyPlayerHp(chip,opts);
-    spawnMat(p.x+p.faceSign*36,p.y,"spark",10,p.faceSign,1.1);domeFx("#ecd28a");
+    spawnMat(p.x+p.faceSign*36,p.y,"spark",10,p.faceSign,1.1);domeFx("#ecd28a");sfxBlock();
     return "block";
   }
   if(G.buffs.stance>0&&Math.random()<.45){
@@ -624,7 +638,7 @@ function applyPlayerHp(amount,opts){
   const p=G.player;
   let d=Math.max(1,amount-G.gear.def-xinfaVal("def"));
   if(G.buffs.jinzhong>0)d*=.3;
-  p.hp-=d;p.hurtT=.25;G.shake=Math.max(G.shake,5);
+  p.hp-=d;p.hurtT=.25;G.shake=Math.max(G.shake,5);sfxHurt();
   floater(p.x,p.y-40,"-"+Math.round(d),"#ff8a70",17);
   if(opts.knockAngle!=null&&G.buffs.jinzhong<=0){p.vx+=signOf(Math.cos(opts.knockAngle))*240;
     if(opts.color==="gold"&&p.z<=0)p.vz=Math.max(p.vz,300);}
@@ -748,7 +762,7 @@ function lightAttackBase(){
   /* 共鳴改變基礎文法：狂意共鳴使第三段改為浮空挑擊 */
   const kuangRes=typeof resonanceLv==="function"&&resonanceLv("kuang")>0;
   if(air)speedFx(p.x,p.y,p.faceSign,7,weaponVfx(def).c2);
-  const hits=meleeSwing({angle:a,arc,dmgMult:(third?1.25:1)*(G.swapBuff?1.5:1)*(air?1.08:1),critForce,flow:4,
+  const hits=meleeSwing({angle:a,arc,dmgMult:(third?1.25:1)*(G.swapBuff?1+(G.swapBuffAmt||.5):1)*(air?1.08:1),critForce,flow:4,
     tags:air?["近戰","浮空"]:["近戰"],fxKind:air?"air":(third&&kuangRes?"launch":"light"),
     fxStep:p.comboStep,fxPower:third?.5:0,
     launch:third&&def.special!=="orbit"?(kuangRes?470:300):0});G.swapBuff=false;
@@ -873,7 +887,7 @@ function swapWeaponBase(){
   airRing(p.x,p.y,p.z+58,72,PATHS[def.path].color,.5);
   groundRing(p.x,p.y,96,PATHS[def.path].color,.5,3);
   G.deriveWindow=1.35;
-  if(G.supportFlags&&G.supportFlags.swapBuff)G.swapBuff=true;
+  if(G.supportFlags&&G.supportFlags.swapBuff){G.swapBuff=true;G.swapBuffAmt=Math.min(1.1,.5*G.supportFlags.swapBuff);}
   buildSkillBar();buildGemBar(); /* 易武 = 整組招式切換：1-4 招、輕/重/派生名稱同步更新 */
   floater(p.x,p.y-52,"易武 · "+def.name+"「"+def.martial+"」","#a8d8c8",17);
   burst(p.x,p.y,PATHS[def.path].color,14,180);
@@ -891,7 +905,7 @@ function doDerive(){
     p.faceSign=signOf(exhausted.x-p.x);p.face=p.faceSign>0?0:Math.PI;
     p.swingT=.3;p.swingSign=p.faceSign;p.swingWeapon=curWeapon().def;
     G.slowmo=Math.max(G.slowmo,.55);G.hitstop=Math.max(G.hitstop,.12);
-    floater(exhausted.x,exhausted.y-56,"處決！","#ff7a5c",28);
+    floater(exhausted.x,exhausted.y-56,"處決！","#ff7a5c",28);sfxExecute();
     slashFx(exhausted.x,exhausted.y,p.faceSign,
       (G.supportFlags||{}).execute?"#b3392b":"#f5ead0",true);
     addFx({type:"inkvig",max:.8});inkSplashFx(exhausted.x,exhausted.y,true);
@@ -913,7 +927,7 @@ function doDerive(){
   if(G.deriveWindow<=0){toast("派生窗口未開——先施展武學技、重擊或易武，再按 F 追擊。");return;}
   G.deriveWindow=0;
   if(empowered)G.flow[path]-=30;
-  const mult=(empowered?1.65:1)*(1+xinfaVal("derive"));
+  const mult=(empowered?1.65:1)*(1+xinfaVal("derive")+((G.supportFlags||{}).deriveDmg||0));
   const st=styleInfo(),def=curWeapon().def,mv=movesOf(def),mast=isMastery(def.id),bd=effBaseDmg();
   const dName=deriveName(def);
   /* 派生形態由武器物理決定（special），名稱為該武器派生招；偏好武器解鎖專屬派生（追加一段） */

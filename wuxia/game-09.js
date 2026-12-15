@@ -262,7 +262,7 @@ function buildGemBar(){
   const gems=activeMartialGems();
   const wdef=curWeapon().def;
   bar.innerHTML=gems.map((g,i)=>`<button class="gem-btn" data-gemskill="${i}" title="秘技 ${g.def.name}（標籤：${(GEM_KIND_TAGS[g.def.kind]||[]).join("/")}；限制：${allowText(g.def)}）${g.def.desc}" aria-label="寶石秘技 ${g.def.name}，標籤 ${(GEM_KIND_TAGS[g.def.kind]||[]).join("、")}：${g.def.desc}">
-    <span class="key">${5+i}</span><span class="ic">${g.def.icon}</span><span class="nm">${g.def.name.replace("訣","")}</span>
+    <span class="key">${5+i}</span><img class="gem-art" src="${artSrc('gem-martial')}" alt=""><span class="nm">${g.def.name.replace("訣","")}</span>
     <span class="cdov"></span><span class="cdtxt"></span></button>`).join("");
   bar.querySelectorAll("[data-gemskill]").forEach(b=>
     b.addEventListener("pointerdown",e=>{e.preventDefault();castGemSkill(+b.dataset.gemskill);}));
@@ -311,7 +311,7 @@ function castGemSkill(slot,powerScale){
         spawnSwingFx(curWeapon().def,{kind:"martial",power:.6,range:curWeapon().def.range+44});
         const n=1+mods.extraProj+(resonanceLv("lei")>0?2:0);
         for(let j=0;j<n;j++){
-          spawnProj({x:p.x+aimSign()*24,y:p.y,vx:aimSign()*800,vy:(j-(n-1)/2)*42,r:13,life:.85,z:52,
+          spawnProj({x:p.x+aimSign()*24,y:p.y,vx:aimSign()*800*(1+(mods.projSpeed||0)),vy:(j-(n-1)/2)*42,r:13,life:.85,z:52,
             dmg:skillDmg(1.8*dmgMult*mult),kind:"swordqi",pierce:true,posture,gemMods:mods,
             chain:mods.chain});}
         break;}
@@ -549,7 +549,7 @@ function socketHtml(where,inst){
     return `${i>0?`<div class="link-bar ${inst.links[i-1]?"on":""}"></div>`:""}
     <button class="socket ${sel?"sel":""}" data-socket="${where}:${i}" style="border-color:${PATHS[s.color].color}">
       <span class="path-dot" style="background:${PATHS[s.color].color}"></span>${PATHS[s.color].name} ${SHAPES[s.shape]}
-      ${g?`<span class="gem-ic">${d.icon||d.name[0]}</span><b>${d.name}</b><small>Lv.${effGemLevel(inst,g)}${g.rarity&&g.rarity!=="common"?" · "+RARITY_GEM[g.rarity]:""}${mismatch?" · 跨色打折":""}</small>`
+      ${g?`<span class="gem-ic">${gemIconHtml(g.kind,"")}</span><b>${d.name}</b><small>Lv.${effGemLevel(inst,g)}${g.rarity&&g.rarity!=="common"?" · "+RARITY_GEM[g.rarity]:""}${mismatch?" · 跨色打折":""}</small>`
          :`<span class="gem-ic" style="opacity:.35">空</span><small>點選後鑲嵌</small>`}
     </button>`;}).join("")}</div>`;
 }
@@ -609,7 +609,7 @@ function openGems(){
        const cat=g.kind==="support"?`<span style="color:${GEM_CATS[d.cat].color}">${GEM_CATS[d.cat].name}</span> · `:"";
        const restrict=g.kind==="martial"?`<small>秘技標籤 ${(GEM_KIND_TAGS[d.kind]||[]).join("/")} · 限制：${allowText(d)} · 當前${curWeapon().def.name}${gemAllowed(d,curWeapon().def)?"相容 ✓":"不相容 ✗"}</small>`
          :g.kind==="support"?`<small>標籤 ${supportTagsOf(d.id).join("/")} · 在${curWeapon().def.name}上：${d.mods.extraProj?translateText(curWeapon().def,2+(d.mods.extraProj>2?2:0))+"（意圖轉譯）":"強化標籤吻合的招式"}</small>`:"";
-       return `<button class="gem-chip" data-baggem="${i}" style="${g.rarity==="legendary"?"border-color:#b3392b;background:#fdf0e8":g.rarity==="rare"?"border-color:#a87c2f;background:#fdf6e0":""}"><b>${SHAPES[g.shape]} ${d.name}</b> Lv.${g.level}${g.rarity&&g.rarity!=="common"?` <span style="color:${g.rarity==="legendary"?"#b3392b":"#a87c2f"};font-weight:900">${RARITY_GEM[g.rarity]}</span>`:""}
+       return `<button class="gem-chip" data-baggem="${i}" style="${g.rarity==="legendary"?"border-color:#b3392b;background:#fdf0e8":g.rarity==="rare"?"border-color:#a87c2f;background:#fdf6e0":""}">${gemIconHtml(g.kind)}<b>${SHAPES[g.shape]} ${d.name}</b> Lv.${g.level}${g.rarity&&g.rarity!=="common"?` <span style="color:${g.rarity==="legendary"?"#b3392b":"#a87c2f"};font-weight:900">${RARITY_GEM[g.rarity]}</span>`:""}
          <small>${cat}${{martial:"武學寶石",support:"輔助寶石",xinfa:"心法寶石",qishu:"奇術寶石"}[g.kind]}${d.path?" · "+PATHS[d.path].name:""}</small>
          <small>${d.desc}</small>${restrict}<small>經驗 ${g.xp}/${g.level*8}（使用/斬敵升級，量變成長）</small></button>`;}).join("")
        :'<p style="color:var(--ink2)">寶石袋是空的——精英、Boss、秘境石碑與偷師挑戰可獲得寶石。</p>'}</div></div>`);

@@ -105,6 +105,31 @@ body.playing #selectScreen,body.playing .start-bar{display:none}
 #comboHud{right:16px;top:34%;text-align:right;display:none;pointer-events:none}
 #comboNum{font-family:"Ma Shan Zheng",serif;font-size:52px;color:#f3d9a4;text-shadow:0 3px 0 rgba(140,42,32,.8),0 6px 18px #000;line-height:1}
 #comboHud span{font-size:13px;letter-spacing:.4em;color:#e8cf96;font-weight:700}
+#comboRank{font-family:"Ma Shan Zheng",serif;font-size:26px;color:#7fd8b8;text-shadow:0 2px 0 rgba(20,60,50,.8),0 4px 14px #000;line-height:1.15}
+#comboDmg{font-size:12.5px;color:#e8cf96;font-weight:700;text-shadow:0 2px 6px #000}
+#comboTimerBar{width:118px;height:5px;margin:5px 0 0 auto;background:rgba(0,0,0,.55);border:1px solid rgba(232,207,150,.55);border-radius:3px;overflow:hidden}
+#comboTimerFill{display:block;height:100%;background:linear-gradient(90deg,#b3392b,#e0b95c)}
+#inputHud{left:12px;top:calc(312px + env(safe-area-inset-top,0px));pointer-events:none;display:none;max-width:min(420px,72vw)}
+#inputHud .box{background:rgba(24,28,24,.82);border:1px solid rgba(168,124,47,.75);border-radius:7px;padding:6px 10px;backdrop-filter:blur(3px)}
+#inputSeq{font-size:17px;font-weight:900;letter-spacing:.12em;color:#f5ead0;white-space:nowrap;overflow:hidden}
+#inputSeq b{color:#7fd8b8}
+#cancelHint{font-size:12px;font-weight:700;color:#e8cf96;margin-top:2px}
+#cancelHint.open{color:#7fd8b8}
+.act-btn.cancel-ready{border-color:#7fd8b8;box-shadow:0 0 0 2px rgba(127,216,184,.5),0 0 16px rgba(127,216,184,.55)}
+.route-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13.5px;line-height:1.5}
+.route-flow .node{border:1.5px solid rgba(32,36,31,.5);background:rgba(250,244,226,.9);border-radius:6px;padding:6px 9px;font-weight:700}
+.route-flow .node.hot{border-color:var(--red);background:#fbf0d8;color:var(--red-d)}
+.route-flow .arr{color:var(--red-d);font-weight:900}
+.cmd-table{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:8px 0}
+.cmd-card{border:1px solid rgba(32,36,31,.4);background:rgba(250,244,226,.8);border-radius:6px;padding:9px 11px;font-size:13px;line-height:1.6}
+.cmd-card b{font-size:15px}
+.cmd-card .keys{color:var(--red-d);font-weight:900;letter-spacing:.06em}
+@media (pointer:coarse),(max-width:820px){
+  #inputHud{bottom:auto;top:calc(300px + env(safe-area-inset-top,0px));left:8px}
+  #inputSeq{font-size:14px}
+  #comboHud{top:29%}
+  #comboNum{font-size:40px}
+}
 #banner{top:26%;left:0;right:0;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
 #banner .big{font-family:"Ma Shan Zheng",serif;font-size:clamp(40px,9vw,76px);color:#f5ead0;text-shadow:0 3px 0 rgba(140,42,32,.75),0 10px 34px #000;letter-spacing:.14em;text-indent:.14em}
 #banner .small{font-size:15px;color:#e8cf96;font-weight:700;letter-spacing:.3em;text-indent:.3em;text-shadow:0 2px 8px #000}
@@ -271,3 +296,142 @@ body.playing #selectScreen,body.playing .start-bar{display:none}
 .help-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;font-size:13.5px;line-height:1.95;color:var(--ink2)}
 .help-cols b{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== 美術聖經接入：宣紙墨框 + 朱砂印章 + 定裝圖示（色票鎖定） ===== */
+body{background:
+  radial-gradient(900px 480px at 85% -8%,rgba(168,124,47,.20),transparent 60%),
+  radial-gradient(700px 500px at -10% 30%,rgba(46,94,82,.13),transparent 60%),
+  linear-gradient(180deg,#f3ead3,#efe4cb 45%,#e6d7b8)}
+.hero{border:3px double rgba(32,36,31,.55);box-shadow:0 18px 44px rgba(60,45,20,.25);border-radius:4px}
+.hero::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(32,36,31,.4);z-index:1;pointer-events:none}
+.design-strip div,.sect-card,.codex-card,.meridian-card,.inv-row,.chip,.gem-chip,.socket{
+  background:linear-gradient(180deg,rgba(250,244,226,.97),rgba(239,228,203,.97));
+  border:1.5px solid rgba(32,36,31,.45);box-shadow:inset 0 0 0 3px rgba(250,244,226,.6),inset 0 0 0 4px rgba(32,36,31,.14)}
+.sect-card{padding:12px 14px 14px}
+.sect-portrait{position:relative;height:238px;margin:-2px -2px 10px;overflow:hidden;border:1.5px solid rgba(32,36,31,.5);
+  background:radial-gradient(220px 150px at 50% 88%,rgba(168,124,47,.34),transparent 70%),
+  linear-gradient(180deg,#f7efda 0%,#efe4cb 62%,#e0cfa8 100%)}
+.sect-portrait::after{content:"";position:absolute;left:8%;right:8%;bottom:14px;height:16px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(32,36,31,.4),transparent)}
+.sect-portrait img.figure{position:relative;z-index:1;display:block;height:100%;margin:0 auto;object-fit:contain;
+  filter:drop-shadow(0 6px 8px rgba(32,36,31,.35));transition:transform .25s ease}
+.sect-card:hover .sect-portrait img.figure,.sect-card.sel .sect-portrait img.figure{transform:translateY(-4px) scale(1.03)}
+.sect-portrait img.emblem{position:absolute;z-index:2;top:8px;left:8px;width:46px;height:46px;border-radius:50%;
+  border:2px solid rgba(32,36,31,.65);box-shadow:0 3px 8px rgba(32,36,31,.35)}
+.sect-portrait .stamp{position:absolute;z-index:2;right:9px;top:9px;width:34px;height:34px;display:grid;place-items:center;
+  background:var(--red);color:#f7ecd4;border-radius:5px;font-family:"Ma Shan Zheng",serif;font-size:20px;transform:rotate(4deg);
+  box-shadow:inset 0 0 0 2px rgba(247,236,212,.4)}
+.weapon-strip button{width:58px;height:66px;padding:4px 2px 2px;display:inline-flex;flex-direction:column;align-items:center;gap:1px;
+  background:linear-gradient(180deg,#faf4e2,#efe4cb);border:1.5px solid rgba(32,36,31,.45)}
+.weapon-strip button img{width:42px;height:38px;object-fit:cover;border:1px solid rgba(32,36,31,.3)}
+.weapon-strip button span{font-size:14px;line-height:1.1}
+.codex-card .glyph,.inv-row .glyph{background:#efe4cb;border:1.5px solid rgba(32,36,31,.55);overflow:hidden;padding:0}
+.codex-card .glyph{width:58px;height:52px}.inv-row .glyph{width:56px;height:50px}
+.glyph img{display:block;width:100%;height:100%;object-fit:cover}
+img.inline-ic{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:5px}
+img.inline-ic.weapon{width:30px;height:27px;object-fit:cover;border:1px solid rgba(239,228,203,.5);vertical-align:-8px}
+.chip img.inline-ic,.gem-chip img.inline-ic{width:26px;height:26px}
+.socket .gem-ic img{width:38px;height:38px;object-fit:contain;display:block;margin:2px auto}
+.gem-btn img.gem-art{width:30px;height:30px;object-fit:contain;display:block;margin:0 auto}
+#hudSeal{width:34px;height:34px;border-radius:50%;border:2px solid rgba(232,207,150,.8);object-fit:cover;flex:none;background:#efe4cb}
+.hud-panel{background:linear-gradient(180deg,rgba(32,36,31,.93),rgba(24,28,24,.9));
+  border:1.5px solid rgba(168,124,47,.75);outline:1px solid rgba(239,228,203,.22);outline-offset:-4px;border-radius:6px}
+.bar{border:1.5px solid rgba(32,36,31,.9);outline:1px solid rgba(239,228,203,.4);border-radius:3px;
+  background:linear-gradient(180deg,rgba(10,12,10,.85),rgba(32,36,31,.7))}
+.bar i{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 5px rgba(0,0,0,.35)}
+.bar::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 17px,rgba(20,24,20,.4) 17px 18px)}
+#hpFill{background:linear-gradient(90deg,#8c2a20,#b3392b 70%,#d4654e)}
+#mpFill{background:linear-gradient(90deg,#1d4250,#2e5e52 70%,#4d8a76)}
+.bar.posture i{background:linear-gradient(90deg,#8a5f1f,#a87c2f 70%,#ecd28a)}
+.bar.flow i{background:linear-gradient(90deg,#5e3a7a,#8a5fb0 70%,#c9a0e0)}
+.bar.jingqi i{background:linear-gradient(90deg,#1f4d40,#2e5e52 70%,#7fd8b8)}
+.skill-btn,.gem-btn,.act-btn,.side-btn,#potionBtn{border-radius:7px;border:1.5px solid rgba(168,124,47,.7);
+  background:linear-gradient(180deg,rgba(42,46,40,.94),rgba(24,28,24,.94));box-shadow:inset 0 0 0 2px rgba(239,228,203,.1)}
+.act-btn,#atkBtn{border-radius:50%}
+.modal{background:radial-gradient(700px 300px at 50% -60px,rgba(168,124,47,.22),transparent 65%),
+  linear-gradient(180deg,#f6edd6,#efe4cb 55%,#e6d7b8);border:2.5px solid rgba(32,36,31,.65);
+  outline:1px solid rgba(32,36,31,.3);outline-offset:-7px}
+.btn{border:1.5px solid var(--ink);box-shadow:inset 0 0 0 2px rgba(250,244,226,.7),0 3px 10px rgba(60,45,20,.2)}
+.btn.primary{box-shadow:inset 0 0 0 2px rgba(247,236,212,.35),0 8px 22px rgba(140,42,32,.4)}
+@media (max-width:640px){.sect-portrait{height:212px}}
+#weaponLine{font-size:12px;line-height:1.5}
+#weaponLine img.inline-ic.weapon{width:26px;height:23px;vertical-align:-6px}
+#styleLine{font-size:11.5px;line-height:1.45}
+#styleLine img.inline-ic{width:19px;height:19px;vertical-align:-5px}
+@media (max-width:640px){#playerHud{padding:7px 9px}#weaponLine small{font-size:10.5px}}
+
+/* ===== 奇術冷卻 HUD（Z/X 扇形掃描遮罩＋秒數＋完成閃光） ===== */
+#qishuBar{left:88px;bottom:calc(12px + var(--bottom-pad));display:flex;gap:7px}
+.qishu-btn{position:relative;width:58px;height:58px;border-radius:10px;border:1.5px solid rgba(127,216,184,.8);
+  background:linear-gradient(180deg,rgba(24,52,44,.94),rgba(16,34,28,.94));color:#dff5ea;padding:0;overflow:hidden;flex:none}
+.qishu-btn .ic{font-family:"Ma Shan Zheng",serif;font-size:23px;display:block;line-height:1.12;color:#7fd8b8}
+.qishu-btn .nm{font-size:9.5px;font-weight:700;display:block;white-space:nowrap}
+.qishu-btn .key{position:absolute;top:3px;left:5px;font-size:10px;color:#e8cf96;font-weight:900;z-index:3}
+.qishu-btn .cost{position:absolute;top:3px;right:5px;font-size:9.5px;color:#7fd8b8;font-weight:900;z-index:3}
+.qishu-btn .cdov{position:absolute;inset:0;pointer-events:none;z-index:1}
+.qishu-btn .cdtxt{position:absolute;inset:0;display:none;place-items:center;font-size:19px;font-weight:900;
+  color:#fff;text-shadow:0 2px 5px #000;z-index:2}
+.qishu-btn .cdbar{position:absolute;left:0;bottom:0;height:4px;background:#7fd8b8;z-index:3;width:100%}
+.qishu-btn.empty{border-style:dashed;opacity:.55}
+.qishu-btn.no-jingqi{filter:grayscale(.75) brightness(.72)}
+.qishu-btn.no-jingqi .cost{color:#ff8a70}
+.qishu-btn:active{transform:scale(.94)}
+.qishu-btn.cd-ready{animation:qishuReady .65s ease-out}
+@keyframes qishuReady{0%{box-shadow:0 0 0 3px rgba(127,216,184,.95),0 0 26px rgba(127,216,184,.95);transform:scale(1.14)}
+  100%{box-shadow:0 0 0 0 rgba(127,216,184,0);transform:scale(1)}}
+@media (pointer:coarse),(max-width:820px){
+  #qishuBar{left:78px;bottom:calc(228px + var(--bottom-pad))}
+  .qishu-btn{width:52px;height:52px}
+}
+/* ===== 寶石過濾 / 形狀圖例 / 傳奇插槽 ===== */
+.shape-legend{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.shape-legend span{border:1.5px solid rgba(32,36,31,.45);background:rgba(250,244,226,.92);border-radius:6px;
+  padding:6px 10px;font-size:12.5px;font-weight:700}
+.shape-legend .star{border-color:#a87c2f;background:linear-gradient(180deg,#fdf6e0,#f3dfae);color:#7a5410}
+.gem-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px;
+  border:1.5px solid rgba(32,36,31,.4);border-radius:8px;background:rgba(250,244,226,.75)}
+.gem-filter label{font-size:12.5px;font-weight:900;color:var(--ink2)}
+.gem-filter select,.gem-filter input[type="search"]{font:inherit;font-size:13.5px;padding:7px 9px;border-radius:5px;
+  border:1.5px solid rgba(32,36,31,.5);background:#fbf4df;color:var(--ink);max-width:100%}
+.gem-filter input[type="search"]{flex:1 1 150px;min-width:120px}
+.gem-filter .kind-chips{display:flex;flex-wrap:wrap;gap:5px}
+.gem-filter .kind-chips button{border:1.5px solid rgba(32,36,31,.45);background:#fbf4df;border-radius:999px;
+  padding:6px 12px;font-size:13px;font-weight:700;color:var(--ink)}
+.gem-filter .kind-chips button.on{background:var(--red);border-color:var(--red-d);color:#f9efdb}
+.gem-filter .fit-toggle{border:1.5px solid var(--jade);background:#eef6ee;border-radius:5px;padding:7px 12px;
+  font-size:13px;font-weight:900;color:var(--ink)}
+.gem-filter .fit-toggle.off{border-color:rgba(32,36,31,.45);background:#fbf4df;color:var(--ink2)}
+.filter-count{font-size:13px;font-weight:900;color:var(--red-d)}
+.gem-chip{position:relative}
+.gem-chip.incompat{opacity:.48;filter:grayscale(.65);cursor:not-allowed}
+.gem-chip .reason{display:inline-block;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;font-size:11px;
+  font-weight:900;background:#b3392b;color:#f9efdb}
+.gem-chip .warn{display:inline-block;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;font-size:11px;
+  font-weight:900;background:#e8cf96;color:#6b4d10;border:1px solid #a87c2f}
+.gem-chip .ok-tag{display:inline-block;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;font-size:11px;
+  font-weight:900;background:#2e5e52;color:#eaf6ee}
+.gem-chip .preview{display:block;margin-top:5px;padding:5px 7px;border-radius:4px;font-size:12px;line-height:1.55;
+  background:rgba(46,94,82,.12);border:1px dashed rgba(46,94,82,.55);color:var(--ink)}
+.gem-chip .preview b{font-size:12px;color:var(--jade)}
+.socket.legendary{border-color:#a87c2f!important;background:linear-gradient(180deg,#fdf6e0,#f3dfae);
+  box-shadow:0 0 0 2px rgba(168,124,47,.55),0 0 14px rgba(224,185,92,.65)}
+.socket.corrupted{border-color:#7a1f3d!important;background:linear-gradient(180deg,#f7e3ea,#e8c3d2);
+  box-shadow:inset 0 0 0 2px rgba(122,31,61,.45)}
+.socket .trait-tag{display:block;font-size:10.5px;font-weight:900;color:#8a5f1f}
+.socket.corrupted .trait-tag{color:#7a1f3d}
+.socket .cd-badge{display:block;font-size:11px;font-weight:900;color:#1f6b52}
+.trait-banner{margin:6px 0;padding:7px 10px;border-radius:6px;font-size:13px;line-height:1.6;font-weight:700;
+  border:1.5px solid #a87c2f;background:linear-gradient(180deg,#fdf6e0,#f6e7bd);color:#5e430c}
+.trait-banner.corrupt{border-color:#7a1f3d;background:linear-gradient(180deg,#f9e8ee,#efd0dc);color:#5e1730}
+.free-support{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:6px 10px;border-radius:6px;
+  border:1.5px dashed #a87c2f;background:rgba(253,246,224,.85);font-size:12.5px;font-weight:700;color:#5e430c}
+.sel-socket-panel{margin:10px 0;padding:10px 12px;border:1.5px solid var(--red);border-radius:8px;
+  background:rgba(251,240,216,.9);font-size:13.5px;line-height:1.7}
+.sel-socket-panel .row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:7px}
+.qishu-cd-line{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.qishu-cd-line .qcd{flex:1 1 200px;border:1.5px solid rgba(46,94,82,.55);border-radius:6px;padding:8px 10px;
+  background:rgba(238,246,238,.9);font-size:13px;line-height:1.6}
+.qishu-cd-line .qcd .bar2{height:7px;border-radius:4px;background:rgba(32,36,31,.25);overflow:hidden;margin-top:5px}
+.qishu-cd-line .qcd .bar2 i{display:block;height:100%;background:linear-gradient(90deg,#2e7d6b,#7fd8b8)}
+@media (max-width:640px){.gem-chip{max-width:100%;flex:1 1 100%}.socket{width:78px}}

@@ -70,7 +70,7 @@ if(G.charge){G.charge.t+=dt;if(G.charge.t>=1.3)releaseWeaponCharge();}
 if(G.heavyCharge){G.heavyCharge.t+=dt*(1+((G.supportFlags||{}).chargeRate||0));if(G.heavyCharge.t>=1)releaseHeavy();}
 if(G.sect.id==="fist"&&p.qingCharges<2){p.qingRecharge+=dt;
 if(p.qingRecharge>=2.6){p.qingRecharge=0;p.qingCharges++;}}
-p.inner=Math.min(maxInner(),p.inner+dt*(7+meridianLv("shaoyin")*2)*(1+xinfaVal("innerRegen")));
+p.inner=Math.min(maxInner(),p.inner+dt*(7+meridianLv("shaoyin")*2)*(1+xinfaVal("innerRegen")+((G.supportFlags||{}).innerRegen||0)));
 const postMax=100+xinfaVal("posture");
 if(!p.blocking&&p.stagger<=0)p.posture=Math.min(postMax,p.posture+dt*16*(1+xinfaVal("postureRegen"))*(G.sect.id==="staff"?1.5:1));
 if(p.stagger>0&&p.posture<=0)p.posture=Math.min(postMax,dt*30+p.posture);
@@ -154,6 +154,7 @@ else{G.potions+=2;toast("開啟寶箱：<b>金創藥 ×2</b>");banner("寶箱","
 updateHud();
 }
 function pickup(d){
+sfxPickup();
 if(d.kind==="weapon"){G.inventory.push(d.data);
 toast(`拾得兵器 <b class="rar-${d.data.rarity}">${d.data.name}</b>——兵器庫可裝為主/副武學。`);}
 else if(d.kind==="potion"){G.potions++;toast("拾得 <b>金創藥</b> ×1");}
@@ -181,6 +182,7 @@ $("#deflectSmall").textContent=gold?"W/S 換位、空白跳躍或 Shift 輕功�
 function updateEnemy(e,dt){
 const p=G.player;
 e.flash-=dt;e.stun-=dt;e.root-=dt;e.slow-=dt;e.vuln-=dt;e.mark-=dt;e.swingT=Math.max(0,(e.swingT||0)-dt);
+if(e.freeze>0){e.freeze-=dt;if(Math.random()<dt*7)spawnMat(e.x,e.y,"frost",2,1,.55);}
 if(e.poison>0){e.poison-=dt;e.hp-=skillDmg(.30)*dt*2;if(Math.random()<dt*6)burst(e.x,e.y,"#6fae8e",2,60);
 if(e.hp<=0){killEnemy(e);return;}}
 if(e.bleed>0){e.bleed-=dt;e.hp-=skillDmg(.22)*dt*2;if(e.hp<=0){killEnemy(e);return;}}
@@ -208,7 +210,7 @@ if(e.windup<=0)enemyStrike(e,ranged);
 return;
 }
 e.atkT-=dt;
-if(e.stun>0||e.root>0||e.z>0){e.x+=e.vx*dt;e.y=beltY(e.y+e.vy*dt);e.vx*=Math.pow(.001,dt);e.vy*=Math.pow(.001,dt);
+if(e.stun>0||e.root>0||e.freeze>0||e.z>0){e.x+=e.vx*dt;e.y=beltY(e.y+e.vy*dt);e.vx*=Math.pow(.001,dt);e.vy*=Math.pow(.001,dt);
 e.x=clamp(e.x,G.segLeft-110,G.segRight+110);return;}
 /* 腰帶站位：左右包抄 + 深度錯位；刺客繞背、遠程保持距離 */
 e.strafeT-=dt;
