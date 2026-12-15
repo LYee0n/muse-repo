@@ -4,9 +4,15 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 const irand=(a,b)=>Math.floor(rand(a,b+1));
 const choice=arr=>arr[Math.floor(Math.random()*arr.length)];
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+/* 2.5D 腰帶座標：x=橫向卷軸位置，y=深度腰帶（BELT.top 後景 ~ BELT.bot 前景），z=高度（跳躍/浮空）。
+   dist 為腰帶度量：深度差放大計算，使「換位閃避」在判定上真正有效。 */
+const BELT={top:545,bot:765};
+const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*2.2);
+const beltY=y=>clamp(y,BELT.top,BELT.bot);
+const depthT=y=>clamp((y-BELT.top)/(BELT.bot-BELT.top),0,1);
+const signOf=v=>v<0?-1:1;
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;};
-const WORLD={w:1700,h:1120};
+const WORLD={w:100000,h:900}; /* 卷軸長度近乎無限，段落以 segLeft/segRight 鎖定 */
 let selectedSect=0, G=null, uidSeq=1, modalOpen=false;
 
 function makeWeapon(wid,rarity){
@@ -40,6 +46,7 @@ let d=G.sect.dmg*def.dmg*RARITY[inst.rarity].m;
 d*=1+meridianLv("du")*.09+G.gear.dmgPct+(G.level-1)*.045+xinfaVal("dmg");
 if(isMastery(def.id))d*=1.15;
 if(G.buffs.rage>0)d*=1.15;
+if(G.sect.id==="blade"&&G.player.hp<maxHp()*.45)d*=1.18; /* 狂刀門被動：血戰之軀 */
 return d;
 }
 function effSpeed(){return G.sect.speed*(1+meridianLv("taiyin")*.05+G.gear.speedPct+xinfaVal("speed"))*(G.buffs.rage>0?1.18:1)*(G.buffs.stealth>0?1.25:1)*(G.charge?0.45:1);}
@@ -74,8 +81,9 @@ $("#sectGrid").innerHTML=SECTS.map((s,i)=>`
 <div class="mastery">起始雙武學 <b>${WBY[SECT_DUAL[s.id][0]].name}</b><b>${WBY[SECT_DUAL[s.id][1]].name}</b> · 擅長 ${s.mastery.map(id=>`<b>${WBY[id].name}</b>`).join("")}</div>
 ${statBar("氣血",s.hp/3.4)}${statBar("內力",s.inner/1.25)}${statBar("身法",(s.speed-190)/.75)}${statBar("勁力",s.dmg*2.6)}
 <ul class="skill-list">
-${s.skills.map((sk,j)=>`<li><span class="k">${j+1}</span><span><b>${sk.name}</b> <small>${sk.desc}</small></span></li>`).join("")}
-<li><span class="k q">輕</span><span><b>${s.qing.name}</b> <small>${s.qing.desc}</small></span></li>
+<li><span class="k">被</span><span><b>${s.passive.name}</b> <small>${s.passive.desc}；${PATHS[s.pathPref].name}勁路資源獲取 +20%</small></span></li>
+<li><span class="k">兵</span><span><b>起始${WBY[SECT_DUAL[s.id][0]].name}招式</b> <small>${movesSummary(WBY[SECT_DUAL[s.id][0]])}；1–4：${weaponSkills(WBY[SECT_DUAL[s.id][0]]).map(sk=>sk.name).join("、")}</small></span></li>
+<li><span class="k q">輕</span><span><b>${s.qing.name}</b> <small>${s.qing.desc}（門派輕功）</small></span></li>
 </ul>
 </button>`).join("");
 document.querySelectorAll(".sect-card").forEach(c=>c.onclick=()=>{selectedSect=+c.dataset.i;renderSelect();});
@@ -89,7 +97,7 @@ $("#modalWrap").addEventListener("pointerdown",e=>{if(e.target.id==="modalWrap"&
 function modalHead(title,sub){return `<div class="modal-head"><div><h3>${title}</h3><div class="sub">${sub}</div></div><button class="close-btn" id="modalClose" aria-label="關閉">✕</button></div>`;}
 function weaponStatHtml(def){
 return `<div class="wstats">
-<span>距離 <b>${def.range}</b></span><span>扇形 <b>${def.arc}°</b></span>
+<span>橫向距離 <b>${def.range}</b></span><span>深度寬度 <b>${Math.round(36+def.arc*.56)}</b></span>
 <span>攻速 <b>${(1/def.cd).toFixed(1)}/秒</b></span><span>傷害 <b>×${def.dmg.toFixed(2)}</b></span>
 <span>擊退 <b>${def.knock}</b></span><span>類型 <b>${def.cat.split(" · ")[0]}</b></span></div>`;
 }
@@ -122,7 +130,7 @@ const dps=(G.sect.dmg*def.dmg*RARITY[inst.rarity].m/def.cd).toFixed(0);
 return `<div class="inv-row ${eq?"equipped":""}">
 <span class="glyph">${def.name}</span>
 <div class="info"><b class="rar-${inst.rarity}">${inst.name}</b> <small>${isMastery(def.id)?" · 門派擅長":""}${eq?" · 裝備中":""}</small>
-<div>${def.cat} · 距離 ${def.range} · 扇形 ${def.arc}° · 攻速 ${(1/def.cd).toFixed(1)}/秒 · 估算 DPS ${dps}<br>「${def.specName}」${specDesc(def)}</div></div>
+<div>${def.cat} · 橫距 ${def.range} · 深度寬 ${Math.round(36+def.arc*.56)} · 攻速 ${(1/def.cd).toFixed(1)}/秒 · 估算 DPS ${dps}<br>「${def.specName}」${specDesc(def)}</div></div>
 ${eq?"":`<button class="small-btn red" data-eq="${inst.uid}">裝備</button><button class="small-btn" data-sell="${inst.uid}">出售 ${18+inst.rarity*22} 兩</button>`}
 </div>`;}).join("");
 openModal(modalHead("兵器庫",`銀兩 ${G.gold} · 換武器即換打法：距離、扇形、攻速與特殊模組全都不同`)+
@@ -157,9 +165,9 @@ function openHelp(){
 if(G)G.paused=true;
 openModal(modalHead("江湖規矩","暫停中——看完規矩，關閉視窗繼續闖蕩")+
 `<div class="help-cols">
-<div><b>操作</b><br>桌面：WASD 移動、左鍵/J 輕擊連段、按住 K 重擊蓄力、E 武學技、R 易武、F 派生/感知反制/處決、Shift 格擋（點按=卸勢）、1–4 門派招式、空白輕功、Z/X 奇術、Q 藥、B 兵器庫、C 圖鑑、M 經脈。<br>手機：搖桿移動、右側動作鍵，自動鎖定最近敵人。</div>
-<div><b>戰鬥核心</b><br>雙武學易武連段、同勁路成流派。紅光攻擊須卸勢或閃避，金光只能閃避；削空敵人架勢使其氣竭再處決。武學技/重擊/易武後有派生窗口，卸勢成功可感知反制。遠程只有劍氣、暗器、掌風，耗內力或針囊。</div>
-<div><b>三層構築與寶石</b><br>武學（主/副雙武器）+ 心法 + 奇術。寶石鑲在武器插槽（顏色=勁路）並以連結相連：武學寶石賦予招式（有武器/勁路限制）、輔助寶石改變連結招式、心法寶石給被動、奇術寶石鑲腰帶。雙層質變：稀有/傳說輔助單顆鑲上即改變招式形態，同類鏈結量達門檻再觸發共鳴大質變；跨色鑲嵌效果打折，神兵有全連結/寶石+1/萬象插槽等非常規特性。</div>
+<div><b>操作（2.5D 腰帶卷軸）</b><br>桌面：A/D 左右、W/S 前景/後景換位、空白跳躍（再按二段跳/踏空）、左鍵/J 輕擊連段（空中輕擊=浮空連段）、按住 K 重擊蓄力（空中 K=落下攻擊）、E/U 武學技、R/I 易武、F 派生/感知反制/處決、L 或右鍵格擋（點按=卸勢）、Shift 閃避/門派輕功、1–4 當前武器招式（換武器即換招）、5–7 寶石招式、Z/X 奇術、Q 藥、B 兵器庫、C 圖鑑、M 經脈。<br>手機：搖桿左右+換位，右側按鈕含跳/閃/攻/重/武/易/卸/派，自動朝向最近敵人。打完一段出現「前進」提示，走向右側關門進入下一段；精英與高手戰會鎖定場地。</div>
+<div><b>戰鬥核心</b><br>招式由當前武器決定：輕擊三段、重擊蓄力、武學技、派生、感知反制與 1–4 招全是手中兵器的招式組，換武器/易武即整組更換。門派只給勁路傾向、被動、輕功與偏好加成（偏好武器威力全開+專屬派生；非偏好招式完整、耗內 +15%）。雙武學易武連段、同勁路成流派。敵人前搖時武器亮起紅光（可卸勢）或金光（只能閃避：換位、跳躍或輕功離開深度判定帶）；卸勢成功進入慢動作並大削架勢，削空架勢使其氣竭再處決。挑飛後可跳起浮空連段，落下攻擊震地。武學技/重擊/易武後有派生窗口，卸勢成功可感知反制。遠程只有劍氣、暗器、掌風，耗內力或針囊。每把武器有專屬招式特效（刀的墨痕血光、槍的槍芒紅纓、劍的青白劍氣、錘的震地環、鞭的蛇形鞭影……），輕擊三段軌跡遞進、重擊蓄力氣勁匯聚、武學技有書法招式名；特效強度可在「構築」面板調整低/中/高，或按 V 切換。敵人紅/金前搖永遠壓在特效之上，不會被遮蔽。</div>
+<div><b>招式框架</b><br>招式 = 武器文法（形態）× 寶石意圖（效果）× 流派資源（燃料）。武器基礎招式是完整文法（輕擊/重擊/武學技/派生/感知/空中/衝刺），無寶石也能完整遊玩，寶石是專精化而非補完。武學寶石是額外秘技（5–7 欄，有武器/勁路限制）；輔助寶石靠標籤作用（近戰/蓄力/浮空/位移/投射/卸勢/處決/範圍/持續），只強化標籤吻合的招式，基礎招與寶石招皆可被支援。質變意圖可遷移、形態由武器轉譯：三才在劍是三道劍氣、在錘是三道震地波、在鞭是三道鞭影、在槍是三段突刺殘影。共鳴改變基礎文法本身（如狂意使第三段改浮空、影意使卸勢/派生召殘影）。</div>
 </div>
 <div class="shop-row"><button class="small-btn red" id="resumeBtn">繼續闖蕩</button><button class="small-btn" id="quitBtn">回門派選擇</button></div>`);
 $("#resumeBtn").onclick=closeModal;

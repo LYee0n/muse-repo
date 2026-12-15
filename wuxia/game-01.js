@@ -26,52 +26,32 @@ const WBY={}; WEAPONS.forEach(w=>WBY[w.id]=w);
 const RARITY=[{n:"凡品",m:1},{n:"良品",m:1.16},{n:"精品",m:1.36},{n:"名器",m:1.62},{n:"神兵",m:2.0}];
 const W_PREFIX=["粗鐵","精鋼","寒鐵","百煉","玄鐵","鎏金","寒玉","赤銅","烏金","龍紋"];
 
-/* ================= 資料：五大門派（招式完全不同） ================= */
+/* ================= 資料：五大門派（勁路傾向/被動/輕功/偏好武器；招式由當前武器決定） ================= */
 const SECTS=[
- {id:"sword",name:"華山劍派",seal:"劍",role:"連段 · 格擋反擊 · 劍氣",color:"#2e5e52",robe:"#33584e",trim:"#cfe3d8",
-  desc:"劍宗氣宗之爭未息，劍卻從不說謊。以快劍連段壓制，格擋反擊一劍封喉，劍氣是唯一的遠程手段且耗內力。",
-  hp:240,inner:110,speed:238,dmg:26,crit:.16,weapon:"jian",mastery:["jian","gou","guai"],
-  skills:[
-   {name:"連環三劍",icon:"連",cd:4.5,cost:14,desc:"向前連續突進三劍，第三劍傷害翻倍並擊退"},
-   {name:"破空劍氣",icon:"氣",cd:3.2,cost:22,desc:"凝內力為劍氣直線貫穿（遠程，耗內力）"},
-   {name:"回風格擋",icon:"擋",cd:7,cost:10,desc:"1 秒內格擋一切攻擊並反擊，磕飛暗器"},
-   {name:"萬劍歸宗",icon:"萬",cd:16,cost:45,desc:"召喚劍影自天而降，轟擊瞄準區域"}],
+ {id:"sword",name:"華山劍派",seal:"劍",role:"鋒銳傾向 · 卸勢反制 · 偏好劍/鉤/拐",color:"#2e5e52",robe:"#33584e",trim:"#cfe3d8",
+  desc:"劍宗氣宗之爭未息，劍卻從不說謊。華山弟子卸勢判讀最準，偏好鋒銳兵器；但拿起錘，便使錘法——招式永遠跟著手中的兵器走。",
+  hp:240,inner:110,speed:238,dmg:26,crit:.16,weapon:"jian",mastery:["jian","gou","guai"],pathPref:"feng",
+  passive:{name:"劍心通明",desc:"卸勢判定窗口 +30%（門派被動，與所持武器無關）"},
   qing:{name:"踏雪無痕",icon:"雪",cd:3.4,cost:8,desc:"向前疾掠並留下殘影，短暫無敵"}},
- {id:"blade",name:"狂刀門",seal:"刀",role:"大範圍橫掃 · 蓄力 · 血氣",color:"#8c2a20",robe:"#5e2a24",trim:"#e8c9a8",
-  desc:"刀客不講規矩，只講一刀兩斷。招式全是大開大闔的近身橫掃，越戰越狂，以血換命。",
-  hp:320,inner:80,speed:222,dmg:32,crit:.12,weapon:"dao",mastery:["dao","fu","yue","chui"],
-  skills:[
-   {name:"血戰八方",icon:"八",cd:6,cost:16,desc:"旋身一刀橫掃周身 360°，擊退所有敵人"},
-   {name:"蓄力斷岳",icon:"蓄",cd:8,cost:20,desc:"按一次開始蓄力、再按釋放，蓄越久斬擊越大越痛"},
-   {name:"血氣狂潮",icon:"狂",cd:14,cost:0,desc:"5 秒內攻速與移速提升，揮擊吸血"},
-   {name:"怒斬追魂",icon:"怒",cd:7,cost:18,desc:"躍向瞄準處重劈落地，震飛周圍敵人"}],
+ {id:"blade",name:"狂刀門",seal:"刀",role:"鋒銳/重勢傾向 · 血氣 · 偏好刀/斧/鉞/錘",color:"#8c2a20",robe:"#5e2a24",trim:"#e8c9a8",
+  desc:"狂刀門人不講規矩，越傷越狂。偏好大開大闔的重兵與利刃；換上任何兵器，招式便換成那把兵器的打法。",
+  hp:320,inner:80,speed:222,dmg:32,crit:.12,weapon:"dao",mastery:["dao","fu","yue","chui"],pathPref:"feng",
+  passive:{name:"血戰之軀",desc:"氣血低於 45% 時傷害 +18%（門派被動）"},
   qing:{name:"逐風步",icon:"逐",cd:4,cost:8,desc:"向前衝撞，穿過的敵人被刀風割傷"}},
- {id:"staff",name:"少林棍僧",seal:"棍",role:"直線突刺 · 挑飛 · 迴旋防禦",color:"#a87c2f",robe:"#7a5a2e",trim:"#f0dfae",
-  desc:"天下武功出少林，棍法講究勢大力沉又收放自如。直線突刺、挑飛、迴旋護身，還能佈下羅漢陣。",
-  hp:300,inner:95,speed:226,dmg:28,crit:.10,weapon:"gun",mastery:["gun","qiang","bang","cha","shuo"],
-  skills:[
-   {name:"直搗黃龍",icon:"直",cd:4.2,cost:14,desc:"長兵直線連刺三下，貫穿整列敵人"},
-   {name:"挑簾式",icon:"挑",cd:6,cost:16,desc:"扇形上挑，把面前敵人全部挑上半空"},
-   {name:"迴風棍影",icon:"迴",cd:11,cost:22,desc:"3 秒迴旋護身：傷近身敵、磕飛所有暗器"},
-   {name:"羅漢伏魔陣",icon:"陣",cd:15,cost:36,desc:"在瞄準處佈陣，陣中敵人減速並持續受傷"}],
+ {id:"staff",name:"少林棍僧",seal:"棍",role:"柔控/疾影傾向 · 羅漢體 · 偏好棍/槍/棒/叉/槊",color:"#a87c2f",robe:"#7a5a2e",trim:"#f0dfae",
+  desc:"天下武功出少林，棍僧架勢沉穩、收放自如，偏好長兵；招式由手中兵器決定，門派給的是體魄與傾向。",
+  hp:300,inner:95,speed:226,dmg:28,crit:.10,weapon:"gun",mastery:["gun","qiang","bang","cha","shuo"],pathPref:"rou",
+  passive:{name:"羅漢體",desc:"格擋扣架勢 -35%，架勢回復 +50%（門派被動）"},
   qing:{name:"一葦渡江",icon:"渡",cd:4.6,cost:10,desc:"騰空長躍，落地時震退周圍敵人"}},
- {id:"tang",name:"唐門暗器",seal:"唐",role:"暗器 · 劇毒 · 分身位移",color:"#3d4a6b",robe:"#2c3550",trim:"#b9c6e4",
-  desc:"蜀中唐門，暗器與毒冠絕天下。唯一以遠程為主的門派——但針囊有限、回氣緩慢，被近身便凶險萬分。",
-  hp:215,inner:120,speed:252,dmg:24,crit:.20,weapon:"zhua",mastery:["zhua","bian","liuxing","gou"],
-  skills:[
-   {name:"暴雨梨花針",icon:"針",cd:2.6,cost:12,desc:"扇形射出 7 枚毒針並留下印記（耗針囊）"},
-   {name:"蝕骨毒霧",icon:"毒",cd:9,cost:26,desc:"在瞄準處放出毒霧，敵人中毒持續掉血"},
-   {name:"影分身",icon:"影",cd:12,cost:24,desc:"留下分身吸引敵人，數秒後爆裂傷人"},
-   {name:"千機引爆",icon:"爆",cd:8,cost:20,desc:"引爆所有被毒針標記的敵人，連鎖爆炸"}],
+ {id:"tang",name:"唐門暗器",seal:"唐",role:"疾影/柔控傾向 · 淬毒 · 偏好抓/鞭/流星/鉤",color:"#3d4a6b",robe:"#2c3550",trim:"#b9c6e4",
+  desc:"蜀中唐門，毒冠絕天下。兵器上淬了毒，偏好擒拿與軟兵；招式跟著兵器走，毒意跟著人走。",
+  hp:215,inner:120,speed:252,dmg:24,crit:.20,weapon:"zhua",mastery:["zhua","bian","liuxing","gou"],pathPref:"ji",
+  passive:{name:"淬毒針囊",desc:"命中 22% 機率使敵人中毒（門派被動，任何武器皆可觸發）"},
   qing:{name:"鬼影迷蹤",icon:"鬼",cd:5,cost:14,desc:"瞬移至最近敵人身後，短暫隱身加速"}},
- {id:"fist",name:"丐幫拳掌",seal:"掌",role:"近身連打 · 掌風 · 點穴",color:"#5e6b35",robe:"#55603a",trim:"#e3e6c4",
-  desc:"降龍十八掌剛猛無儔，打狗棒法專打要害。貼身連打節奏最快，點穴截脈能讓高手動彈不得。",
-  hp:275,inner:100,speed:246,dmg:27,crit:.14,weapon:"bang",mastery:["bang","guai","zhua","gun"],
-  skills:[
-   {name:"連環掌",icon:"連",cd:4.8,cost:14,desc:"貼身打出五掌連環，掌掌擊退，最後一掌爆發"},
-   {name:"降龍掌風",icon:"龍",cd:6.5,cost:24,desc:"雙掌推出龍形掌風，扇形擊退並重創"},
-   {name:"點穴截脈",icon:"穴",cd:9,cost:18,desc:"點中最近敵人穴道：定身 2.5 秒且受傷加深"},
-   {name:"醉八仙",icon:"醉",cd:13,cost:20,desc:"4 秒醉拳身法：高閃避，被打自動反擊一掌"}],
+ {id:"fist",name:"丐幫拳掌",seal:"掌",role:"疾影傾向 · 連打節奏 · 偏好棒/拐/抓/棍",color:"#5e6b35",robe:"#55603a",trim:"#e3e6c4",
+  desc:"丐幫弟子步法靈活、連打節奏最快，偏好短兵與擒拿；拿起什麼兵器，就使什麼兵器的招式。",
+  hp:275,inner:100,speed:246,dmg:27,crit:.14,weapon:"bang",mastery:["bang","guai","zhua","gun"],pathPref:"ji",
+  passive:{name:"連環步法",desc:"輕擊連段窗口大幅延長，輕功可連續施展兩次（門派被動）"},
   qing:{name:"凌波微步",icon:"凌",cd:2.6,cost:6,desc:"短距離連續閃步，可連續施展兩次"}},
 ];
 const AREAS=[
