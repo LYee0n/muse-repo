@@ -889,7 +889,7 @@ function swapWeaponBase(){
   G.deriveWindow=1.35;
   if(G.supportFlags&&G.supportFlags.swapBuff){G.swapBuff=true;G.swapBuffAmt=Math.min(1.1,.5*G.supportFlags.swapBuff);}
   buildSkillBar();buildGemBar(); /* 易武 = 整組招式切換：1-4 招、輕/重/派生名稱同步更新 */
-  floater(p.x,p.y-52,"易武 · "+def.name+"「"+def.martial+"」","#a8d8c8",17);
+  floater(p.x,p.y-52,"易武 · "+((typeof maCurArt==="function"&&maCurArt())?maCurArt().name+"「"+maCurArt().moves.swap.name+"」":def.name+"「"+def.martial+"」"),"#a8d8c8",17);
   burst(p.x,p.y,PATHS[def.path].color,14,180);
   updateHud();
 }
@@ -968,7 +968,7 @@ function doDerive(){
       ghostAt(p.x-p.faceSign*34,p.y,p.z,p.faceSign,def.id,"#4a4468");
       meleeSwing({angle:aimAngle(),arc:def.arc,dmgMult:.7*mult,flow:3,weaponDef:def,baseDmg:bd,tags:["近戰","位移"],fxKind:"derive",fxStep:1,fxPower:.35});
       floater(p.x,p.y-46,"殘影派生","#c8bcf2",14);}}});
-  calliFx((mast?"專屬·":"")+dName,PATHS[def.path].color,30);
+  calliFx((mast?"偏好追擊·":"")+dName,PATHS[def.path].color,30);
   updateHud();
 }
 /* 格擋 / 卸勢 */

@@ -87,11 +87,11 @@ liuxing:{light:["甩星探路","繞身飛星","回星砸落"],heavy:"重星壓�
 function movesOf(def){return WEAPON_MOVES[def.id];}
 function weaponSkills(def){return movesOf(def).skills.map(s=>({name:s[0],icon:s[1],kind:s[2],cd:s[3],cost:s[4],
  desc:KIND_DESC[s[2]].split("{w}").join(def.name)}));}
-/* 偏好武器：招式威力/效率全開並解鎖專屬派生；非偏好：招式完整可用，耗內 +15%、冷卻 +10%、威力略降 */
+/* 偏好武器：招式威力/效率全開並追加偏好追擊（不改招名）；非偏好：招式完整可用，耗內 +15%、冷卻 +10%、威力略降 */
 function skillCost(sk,def){return Math.round(sk.cost*(isMastery(def.id)?1:1.15));}
 function skillCd(sk,def){return sk.cd*(isMastery(def.id)?1:1.1)*skillCdMult();}
 function weaponSkillMult(def){return isMastery(def.id)?1:.88;}
-function deriveName(def){const m=movesOf(def);return isMastery(def.id)?m.exclusive:m.derive;}
+function deriveName(def){const m=movesOf(def);return m.derive;} /* 派生名恆為當前武學派生；門派偏好只給威力/追擊，不改招名 */
 const DASH_MOVES={dao:"疾風劈",qiang:"疾風扎槍",jian:"疾風刺劍",ji:"疾風啄戟",fu:"疾風劈斧",yue:"疾風斬鉞",
 gou:"疾風勾拿",cha:"疾風扎叉",tang:"疾風震鏜",gun:"疾風劈棍",shuo:"疾風衝槊",bang:"疾風敲棒",
 bian:"疾風抽鞭",jian2:"疾風砸鐧",chui:"疾風掄錘",zhua:"疾風擒拿",guai:"疾風雙拐",liuxing:"疾風甩星"};
@@ -120,7 +120,7 @@ function translateText(def,n){
   const num=["","一道","兩道","三道","四道","五道","六道"][Math.min(6,n)]||n+"道";
   const form={jian:"劍氣",dao:"刀氣",chui:"震地波",fu:"劈地波",jian2:"砸地波",tang:"震波",
     bian:"鞭影",liuxing:"星影",gou:"鉤影",qiang:"突刺殘影",shuo:"衝槊殘影",cha:"扎叉殘影",
-    ji:"啄擊殘影",gun:"棍影",bang:"棒影",guai:"拐影",zhua:"擒拿殘影",yue:"鉞影"}[def.id]||"殘影";
+    ji:"啄擊殘影",gun:"棍影",bang:"棒影",guai:"拐影",zhua:"擒拿殘影",yue:"鉞影",shan:"風刃",san:"傘影",shengbiao:"鏢影",shoujia:"拳風",shuangdao:"刀光"}[def.id]||"殘影";
   return form.includes("殘影")?num.replace("道","段")+form:num+form;
 }
 function translatedStrikes(def,n,mult,baseDmg){
@@ -355,8 +355,9 @@ function updateHud(){
 if(!G)return;const p=G.player,{inst,def}=curWeapon(),other=otherInst(),st=styleInfo();
 $("#hudLv").textContent="Lv."+G.level;
 const mv=movesOf(def),mast=isMastery(def.id);
-$("#weaponLine").innerHTML=weaponIconHtml(def.id)+`<b>${inst.name}</b>（${PATHS[def.path].name}${def.rhythm}）⇄ ${other?other.name:"—"}${mast?" · 門派偏好·專屬派生":" · 非偏好·耗內+15%"}<br><small>輕「${mv.light.join("·")}」重「${mv.heavy}」派生「${deriveName(def)}」</small>`;
-$("#styleLine").innerHTML='<img class="inline-ic" src="'+artSrc('path-'+def.path)+'" alt="">'+(st.active?`流派「${st.name}」：${st.bonus}`:`${st.name}：${st.bonus}`);
+const _art=(typeof maCurArt==="function")?maCurArt():null;
+$("#weaponLine").innerHTML=weaponIconHtml(def.id)+`<b>${inst.name}</b>（${_art?PATHS[_art.path].name+"勁路 · 武學「"+_art.name+"」":PATHS[def.path].name+def.rhythm}）⇄ ${other?other.name:"—"}${mast?" · 門派偏好·威力全開":" · 非偏好·耗內+15%"}<br><small>${_art&&typeof maSlotSummary==="function"?maSlotSummary(_art):"輕「"+mv.light.join("·")+"」重「"+mv.heavy+"」派生「"+deriveName(def)+"」"}</small>`;
+$("#styleLine").innerHTML='<img class="inline-ic" src="'+artSrc('path-'+(_art?_art.path:def.path))+'" alt="">'+(st.active?`流派「${st.name}」：${st.bonus}`:`${st.name}：${st.bonus}`);
 $("#hpFill").style.width=clamp(p.hp/maxHp()*100,0,100)+"%";
 $("#hpTxt").textContent=`氣血 ${Math.ceil(p.hp)} / ${maxHp()}`;
 $("#mpFill").style.width=clamp(p.inner/maxInner()*100,0,100)+"%";
@@ -419,9 +420,9 @@ if(!G)return;G.paused=true;const st=styleInfo();
 const main=WBY[G.inventory.find(i=>i.uid===G.equippedUid).wid],sub=WBY[G.inventory.find(i=>i.uid===G.subUid).wid];
 openModal(modalHead("三層構築","武學（雙武器）+ 心法（被動）+ 奇術（工具技）——身分由武學組合定義")+
 `<div class="build-sec"><h4>壹 · 雙武學與流派</h4>
-<p style="font-size:14px;line-height:1.85;margin:0">主武學：<b>${main.name}</b>（${PATHS[main.path].name}·${main.rhythm}）${movesSummary(main)}<br>副武學：<b>${sub.name}</b>（${PATHS[sub.path].name}·${sub.rhythm}）${movesSummary(sub)}<br>門派被動「<b>${G.sect.passive.name}</b>」${G.sect.passive.desc}；偏好 ${G.sect.mastery.map(id=>WBY[id].name).join("/")}（威力全開+專屬派生），非偏好招式完整、耗內 +15%。<br>
+<p style="font-size:14px;line-height:1.85;margin:0">${typeof maBuildSlotLine==="function"?maBuildSlotLine(0)+"<br>"+maBuildSlotLine(1):"主武學：<b>"+main.name+"</b>"+movesSummary(main)+"<br>副武學：<b>"+sub.name+"</b>"+movesSummary(sub)}<br>門派被動「<b>${G.sect.passive.name}</b>」${G.sect.passive.desc}；輕功「<b>${G.sect.qing.name}</b>」${G.sect.qing.desc}；偏好 ${G.sect.mastery.map(id=>WBY[id].name).join("/")}（威力全開），非偏好招式完整、耗內 +15%。門派不提供主動招式，招式全由武學決定。<br>
 目前流派：<b style="color:var(--red-d)">${st.name}</b>——${st.bonus}<br>
-<small style="color:var(--ink2)">四種勁路：鋒銳（刀劍鉞鐧）、重勢（斧錘戟槊鏜）、疾影（槍鉤抓拐棒）、柔控（叉棍鞭流星）。同勁路雙武學成流派並有聯動與專屬派生；換裝在兵器庫進行。</small></p></div>
+<small style="color:var(--ink2)">四種勁路：鋒銳（刀劍鉞鐧）、重勢（斧錘戟槊鏜）、疾影（槍鉤抓拐棒）、柔控（叉棍鞭流星）。同勁路雙武學成流派並有聯動派生；換裝在兵器庫進行。</small></p></div>
 <div class="build-sec"><h4>貳 · 心法（已裝 ${G.xinfaEq.length}/4）</h4>
 <div class="chip-row">${XINFA.map(x=>{const owned=G.xinfaOwned.includes(x.id),on=G.xinfaEq.includes(x.id);
 return `<button class="chip ${on?"on":""} ${owned?"":"locked"}" data-xinfa="${x.id}" ${owned?"":"disabled"}>
@@ -460,13 +461,13 @@ const owned={};let mainWid=null,subWid=null;
 if(G){G.inventory.forEach(i=>owned[i.wid]=(owned[i.wid]||0)+1);
 mainWid=G.inventory.find(i=>i.uid===G.equippedUid).wid;
 subWid=G.inventory.find(i=>i.uid===G.subUid).wid;}
-openModal(modalHead("十八般武器圖鑑","每把武器都是一套武學：勁路、輕/重節奏、橫向距離與深度寬度、軌跡高度、專屬武學技與特殊模組各異")+
+openModal(modalHead("兵器圖鑑","十八般與扇/傘/繩鏢/手甲/雙刀——每種武器可綁多套武學：招式由所選武學決定，門派只給被動、輕功與偏好")+
 `<div class="codex-grid">${WEAPONS.map(w=>`
 <div class="codex-card ${owned[w.id]?"owned":""} ${mainWid===w.id||subWid===w.id?"equipped":""}" ${highlight===w.id?'style="outline:3px solid #b3392b"':""}>
 ${mainWid===w.id?'<span class="tag eq">主武學</span>':subWid===w.id?'<span class="tag eq">副武學</span>':owned[w.id]?`<span class="tag">持有 ×${owned[w.id]}</span>`:""}
 <div class="head"><span class="glyph">${weaponIconHtml(w.id,"")}</span><div><h4>${w.name}</h4><div class="cat">${w.cat} · ${PATHS[w.path].name}勁路 · ${w.rhythm}武學</div></div></div>
 <p>${w.desc}</p>${weaponStatHtml(w)}
-<div class="spec-line"><b>招式組</b> ${movesSummary(w)}<br><b>1–4 招</b> ${weaponSkills(w).map(sk=>sk.name).join("、")} · <b>偏好專屬派生「${movesOf(w).exclusive}」</b><br><b>武學技「${w.martial}」</b> ${w.martialDesc}；<b>「${w.specName}」</b> ${specDesc(w)}</div>
+<div class="spec-line">${typeof maWeaponArtsSummary==="function"?maWeaponArtsSummary(w):"<b>招式組</b> "+movesSummary(w)}<br><b>「${w.specName}」</b> ${specDesc(w)}</div>
 </div>`).join("")}</div>`);
 if(highlight){const el=document.querySelector(".codex-card[style]");if(el)el.scrollIntoView({block:"center"});}
 }
@@ -478,7 +479,7 @@ const dps=(G.sect.dmg*def.dmg*RARITY[inst.rarity].m/def.cd).toFixed(0);
 return `<div class="inv-row ${isMain||isSub?"equipped":""}">
 <span class="glyph">${weaponIconHtml(def.id,"")}</span>
 <div class="info"><b class="rar-${inst.rarity}">${inst.name}</b> <small>${isMastery(def.id)?" · 門派擅長":""}${isMain?" · 主武學":isSub?" · 副武學":""}</small>
-<div>${def.cat} · 橫距 ${def.range} · 深度寬 ${Math.round(36+def.arc*.56)} · 攻速 ${(1/def.cd).toFixed(1)}/秒 · DPS ${dps}<br>${movesSummary(def)}<br>1–4 招 ${weaponSkills(def).map(sk=>sk.name).join("、")}${isMastery(def.id)?" · 專屬派生「"+movesOf(def).exclusive+"」":" · 非偏好：招式完整，耗內+15%"}<br>武學技「${def.martial}」${def.martialDesc}；「${def.specName}」${specDesc(def)}<br>插槽 ${socketSummary(inst)}${typeof legendaryHtml==="function"?legendaryHtml(inst):""}</div></div>
+<div>${def.cat} · 橫距 ${def.range} · 深度寬 ${Math.round(36+def.arc*.56)} · 攻速 ${(1/def.cd).toFixed(1)}/秒 · DPS ${dps}<br>${typeof maInstArtSummary==="function"?maInstArtSummary(inst,def):movesSummary(def)}${isMastery(def.id)?" · 門派偏好·威力全開":" · 非偏好：招式完整，耗內+15%"}<br>「${def.specName}」${specDesc(def)}<br>插槽 ${socketSummary(inst)}${typeof legendaryHtml==="function"?legendaryHtml(inst):""}</div></div>
 ${isMain?"":`<button class="small-btn red" data-eqmain="${inst.uid}">裝為主</button>`}
 ${isSub?"":`<button class="small-btn" data-eqsub="${inst.uid}">裝為副</button>`}
 ${isMain||isSub?"":`<button class="small-btn" data-sell="${inst.uid}">出售 ${18+inst.rarity*22} 兩</button>`}
@@ -491,7 +492,7 @@ openModal(modalHead("兵器庫",`銀兩 ${G.gold} · 目前流派「${st.name}�
 </div>
 <p style="font-size:13px;color:var(--ink2);line-height:1.8">裝備：${G.gearNames.join("、")||"布衣"}（護甲 ${G.gear.def} · 傷害 +${Math.round(G.gear.dmgPct*100)}% · 移速 +${Math.round(G.gear.speedPct*100)}% · 暴擊 +${Math.round(G.gear.crit*100)}%）<br>精英與 Boss 必掉兵器並可偷師習得心法/奇術；場上秘境石碑亦可探索解鎖。</p>`);
 const afterEquip=()=>{const s2=styleInfo(),cd2=curWeapon().def;G.charge=null;G.heavyCharge=null;
-toast(`雙武學更新——當前<b>${cd2.name}</b>招式組「${weaponSkills(cd2).map(sk=>sk.name).join("、")}」，流派「<b>${s2.name}</b>」${s2.active?"聯動生效！":"（混搭，無聯動）"}`);
+toast(`雙武學更新——當前武學<b>「${typeof maCurArt==="function"?maCurArt().name:cd2.name}」</b>${typeof maCurArt==="function"&&typeof maSlotSummary==="function"?"："+maSlotSummary(maCurArt()):""}，流派「<b>${s2.name}</b>」${s2.active?"聯動生效！":"（混搭，無聯動）"}`);
 buildSkillBar();buildGemBar();refreshGemState();updateHud();openWeapons();};
 document.querySelectorAll("[data-eqmain]").forEach(b=>b.onclick=()=>{const uid=+b.dataset.eqmain;
 if(uid===G.subUid)G.subUid=G.equippedUid;G.equippedUid=uid;G.activeSlot=0;afterEquip();});

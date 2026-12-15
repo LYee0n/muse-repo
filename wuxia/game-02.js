@@ -79,11 +79,11 @@ $("#sectGrid").innerHTML=SECTS.map((s,i)=>`
 <div class="top"><span class="seal" style="background:${s.color}">${s.seal}</span>
 <div><h3>${s.name}</h3><div class="role">${s.role}</div></div></div>
 <p>${s.desc}</p>
-<div class="mastery">起始雙武學 <b>${WBY[SECT_DUAL[s.id][0]].name}</b><b>${WBY[SECT_DUAL[s.id][1]].name}</b> · 擅長 ${s.mastery.map(id=>`<b>${WBY[id].name}</b>`).join("")}</div>
+<div class="mastery">起始雙武學 <b>${WBY[SECT_DUAL[s.id][0]].name}</b><b>${WBY[SECT_DUAL[s.id][1]].name}</b> · 擅長 ${s.mastery.map(id=>`<b>${(WBY[id]||{name:id}).name}</b>`).join("")}</div>
 ${statBar("氣血",s.hp/3.4)}${statBar("內力",s.inner/1.25)}${statBar("身法",(s.speed-190)/.75)}${statBar("勁力",s.dmg*2.6)}
 <ul class="skill-list">
 <li><span class="k">被</span><span><b>${s.passive.name}</b> <small>${s.passive.desc}；${PATHS[s.pathPref].name}勁路資源獲取 +20%</small></span></li>
-<li><span class="k">兵</span><span><b>起始${WBY[SECT_DUAL[s.id][0]].name}招式</b> <small>${movesSummary(WBY[SECT_DUAL[s.id][0]])}；1–4：${weaponSkills(WBY[SECT_DUAL[s.id][0]]).map(sk=>sk.name).join("、")}</small></span></li>
+<li><span class="k">武</span><span><b>起始武學</b> <small>${typeof maStartArtSummary==="function"?maStartArtSummary(s):movesSummary(WBY[SECT_DUAL[s.id][0]])}</small></span></li>
 <li><span class="k q">輕</span><span><b>${s.qing.name}</b> <small>${s.qing.desc}（門派輕功）</small></span></li>
 </ul>
 </button>`).join("");
@@ -106,7 +106,7 @@ function openCodex(highlight){
 if(G)G.paused=true;
 const owned={};let eqWid=null;
 if(G){G.inventory.forEach(i=>owned[i.wid]=(owned[i.wid]||0)+1);eqWid=curInst().wid;}
-openModal(modalHead("十八般武器圖鑑","刀槍劍戟斧鉞鉤叉鏜棍槊棒鞭鐧錘抓拐流星——每把武器都是一種打法，擊敗敵人與 Boss 可掉落，兵器庫亦可購置")+
+openModal(modalHead("兵器圖鑑 · 二十三般","刀槍劍戟斧鉞鉤叉鏜棍槊棒鞭鐧錘抓拐流星，及扇、傘、繩鏢、手甲、雙刀——招式由所選武學決定，擊敗敵人與 Boss 可掉落，兵器庫亦可購置")+
 `<div class="codex-grid">${WEAPONS.map(w=>`
 <div class="codex-card ${owned[w.id]?"owned":""} ${eqWid===w.id?"equipped":""}" ${highlight===w.id?'style="outline:3px solid #b3392b"':""}>
 ${eqWid===w.id?'<span class="tag eq">裝備中</span>':owned[w.id]?`<span class="tag">持有 ×${owned[w.id]}</span>`:""}
@@ -121,7 +121,7 @@ return {bleed:"命中造成流血，持續掉血",pierce:"直線貫穿整列敵�
 armorbreak:"命中削去護甲（可疊加）",execute:"對低血敵人斬殺加傷",pull:"把敵人扯到面前",launch:"命中挑飛敵人",
 shockwave:"扇面外緣另有震波擊退",spin3:"第三棍全周迴旋並磕飛暗器",chargebonus:"移動/衝刺中揮擊大幅加傷",
 stun:"命中機率暈眩",entangle:"命中纏繞定身",piercearmor:"無視護甲，剋重甲與 Boss",quake:"命中引發震地暈眩",
-grab:"擒拿扯近、定身並吸血",double:"每次揮擊兩段連打",orbit:"繞身環帶攻擊一整圈"}[w.special]||"";
+grab:"擒拿扯近、定身並吸血",double:"每次揮擊兩段連打",orbit:"繞身環帶攻擊一整圈",windblade:"扇風刃中距離投射，第三段擊退",umbrellaspin:"傘面旋掃，第三段磕飛暗器並擊退",ropepull:"繩鏢命中把敵人扯近並縛足",fistflurry:"拳擊連打，末段鷹隼追擊",twinbleed:"雙刀連斬，命中累積流血"}[w.special]||"";
 }
 function openWeapons(){
 if(!G)return;G.paused=true;
@@ -166,8 +166,8 @@ function openHelp(){
 if(G)G.paused=true;
 openModal(modalHead("江湖規矩","暫停中——看完規矩，關閉視窗繼續闖蕩")+
 `<div class="help-cols">
-<div><b>操作（2.5D 腰帶卷軸）</b><br>桌面：A/D 左右、W/S 前景/後景換位、空白跳躍（再按二段跳/踏空）、左鍵/J 輕擊連段（空中輕擊=浮空連段）、按住 K 重擊蓄力（空中 K=落下攻擊）、E/U 武學技、R/I 易武、F 派生/感知反制/處決、L 或右鍵格擋（點按=卸勢）、Shift 閃避/門派輕功、1–4 當前武器招式（換武器即換招）、5–7 寶石招式、Z/X 奇術、Q 藥、B 兵器庫、C 圖鑑、M 經脈。<br>手機：搖桿左右+換位，右側按鈕含跳/閃/攻/重/武/易/卸/派，自動朝向最近敵人。打完一段出現「前進」提示，走向右側關門進入下一段；精英與高手戰會鎖定場地。</div>
-<div><b>戰鬥核心</b><br>招式由當前武器決定：輕擊三段、重擊蓄力、武學技、派生、感知反制與 1–4 招全是手中兵器的招式組，換武器/易武即整組更換。門派只給勁路傾向、被動、輕功與偏好加成（偏好武器威力全開+專屬派生；非偏好招式完整、耗內 +15%）。雙武學易武連段、同勁路成流派。敵人前搖時武器亮起紅光（可卸勢）或金光（只能閃避：換位、跳躍或輕功離開深度判定帶）；卸勢成功進入慢動作並大削架勢，削空架勢使其氣竭再處決。挑飛後可跳起浮空連段，落下攻擊震地。武學技/重擊/易武後有派生窗口，卸勢成功可感知反制。遠程只有劍氣、暗器、掌風，耗內力或針囊。每把武器有專屬招式特效（刀的墨痕血光、槍的槍芒紅纓、劍的青白劍氣、錘的震地環、鞭的蛇形鞭影……），輕擊三段軌跡遞進、重擊蓄力氣勁匯聚、武學技有書法招式名；特效強度可在「構築」面板調整低/中/高，或按 V 切換。敵人紅/金前搖永遠壓在特效之上，不會被遮蔽。</div>
+<div><b>操作（2.5D 腰帶卷軸）</b><br>桌面：A/D 左右、W/S 前景/後景換位、空白跳躍（再按二段跳/踏空）、左鍵/J 輕擊連段（空中輕擊=浮空連段）、按住 K 重擊蓄力（空中 K=落下攻擊）、E/U 武學技、R/I 易武、F 派生/感知反制/處決、L 或右鍵格擋（點按=卸勢）、Shift 閃避/門派輕功、1 武學技/2 特殊技/3 派生/4 易武（下方招式列即當前武學槽位：輕擊/重擊·蓄力/武學技/特殊技/派生/感知/易武，換武學或易武整組更新）、5–7 寶石秘技（紫欄，通用插入連段）、Z/X 奇術（青欄）、Q 藥、B 兵器庫、C 圖鑑、M 經脈。<br>手機：搖桿左右+換位，右側按鈕含跳/閃/攻/重/武/易/卸/派，自動朝向最近敵人。打完一段出現「前進」提示，走向右側關門進入下一段；精英與高手戰會鎖定場地。</div>
+<div><b>戰鬥核心</b><br>主動招式唯一來源是當前武器綁定的武學：輕擊、重擊/蓄力、武學技、特殊技、派生、感知、易武、空中與搓招全是該武學的基礎招式，下方招式列逐格對應這些槽位，換武學/易武/換武器即整組更換。門派不提供主動招式，只給勁路傾向、被動、輕功與偏好加成（偏好武器威力全開；非偏好招式完整、耗內 +15%）。寶石秘技（5–7 紫欄）與奇術（Z/X 青欄）是額外插入欄，與武學招式列分開。雙武學易武連段、同勁路成流派。敵人前搖時武器亮起紅光（可卸勢）或金光（只能閃避：換位、跳躍或輕功離開深度判定帶）；卸勢成功進入慢動作並大削架勢，削空架勢使其氣竭再處決。挑飛後可跳起浮空連段，落下攻擊震地。武學技/重擊/易武後有派生窗口，卸勢成功可感知反制。遠程只有劍氣、暗器、掌風，耗內力或針囊。每把武器有專屬招式特效（刀的墨痕血光、槍的槍芒紅纓、劍的青白劍氣、錘的震地環、鞭的蛇形鞭影……），輕擊三段軌跡遞進、重擊蓄力氣勁匯聚、武學技有書法招式名；特效強度可在「構築」面板調整低/中/高，或按 V 切換。敵人紅/金前搖永遠壓在特效之上，不會被遮蔽。</div>
 <div><b>招式框架</b><br>招式 = 武器文法（形態）× 寶石意圖（效果）× 流派資源（燃料）。武器基礎招式是完整文法（輕擊/重擊/武學技/派生/感知/空中/衝刺），無寶石也能完整遊玩，寶石是專精化而非補完。武學寶石是額外秘技（5–7 欄，有武器/勁路限制）；輔助寶石靠標籤作用（近戰/蓄力/浮空/位移/投射/卸勢/處決/範圍/持續），只強化標籤吻合的招式，基礎招與寶石招皆可被支援。質變意圖可遷移、形態由武器轉譯：三才在劍是三道劍氣、在錘是三道震地波、在鞭是三道鞭影、在槍是三段突刺殘影。共鳴改變基礎文法本身（如狂意使第三段改浮空、影意使卸勢/派生召殘影）。</div>
 </div>
 <div class="shop-row"><button class="small-btn red" id="resumeBtn">繼續闖蕩</button><button class="small-btn" id="quitBtn">回門派選擇</button></div>`);

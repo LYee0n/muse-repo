@@ -56,6 +56,34 @@ function drawWeaponShape(def,len){
       ctx.strokeStyle="#9aa4ac";ctx.lineWidth=2.2;ctx.setLineDash([4,4]);
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(tip*.86,0);ctx.stroke();ctx.setLineDash([]);
       ctx.beginPath();ctx.arc(tip*.92,0,9,0,6.29);ctx.fill();break;
+    case "shan":
+      ctx.beginPath();ctx.moveTo(len*.18,0);ctx.arc(len*.18,0,len*.62,-1.15,1.15);ctx.closePath();
+      ctx.fillStyle="rgba(232,216,178,.92)";ctx.fill();ctx.strokeStyle="#2e5e52";ctx.lineWidth=2.4;ctx.stroke();
+      ctx.strokeStyle="rgba(46,94,82,.55)";ctx.lineWidth=1.4;
+      for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(len*.18,0);ctx.lineTo(len*.18+Math.cos(i*.5)*len*.6,Math.sin(i*.5)*len*.6);ctx.stroke();}
+      ctx.fillStyle="#4d9a82";ctx.beginPath();ctx.arc(len*.1,10,4,0,6.29);ctx.fill();break;
+    case "san":
+      ctx.beginPath();ctx.arc(len*.52,0,len*.46,-1.35,1.35);ctx.closePath();
+      ctx.fillStyle="rgba(232,184,196,.92)";ctx.fill();ctx.strokeStyle="#8c4a5a";ctx.lineWidth=2.4;ctx.stroke();
+      ctx.strokeStyle="rgba(140,74,90,.6)";ctx.lineWidth=1.3;
+      for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(len*.52,0);ctx.lineTo(len*.52+Math.cos(i*.62)*len*.45,Math.sin(i*.62)*len*.45);ctx.stroke();}
+      ctx.strokeStyle="#5a4632";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(len*.55,2);ctx.stroke();break;
+    case "shengbiao":
+      ctx.strokeStyle="#b3392b";ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(0,0);
+      for(let i=1;i<=6;i++)ctx.lineTo(len*i/6,Math.sin(i*1.9+G.time*16)*6);
+      ctx.stroke();ctx.fillStyle="#dfe9ec";
+      ctx.beginPath();ctx.moveTo(len*.86,-5);ctx.lineTo(tip,0);ctx.lineTo(len*.86,5);ctx.closePath();ctx.fill();break;
+    case "shoujia":
+      ctx.fillStyle="#8f979e";ctx.beginPath();ctx.arc(len*.62,0,11,0,6.29);ctx.fill();
+      ctx.strokeStyle="#dfe9ec";ctx.lineWidth=3;
+      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(len*.68,i*6);ctx.lineTo(tip,i*11);ctx.stroke();}
+      ctx.fillStyle="#a87c2f";ctx.fillRect(len*.42,-9,6,18);break;
+    case "shuangdao":
+      ctx.beginPath();ctx.moveTo(len*.4,-8);ctx.quadraticCurveTo(len*.8,-18,tip,-10);
+      ctx.quadraticCurveTo(len*.78,-4,len*.42,-2);ctx.closePath();ctx.fill();
+      ctx.beginPath();ctx.moveTo(len*.4,8);ctx.quadraticCurveTo(len*.8,18,tip,10);
+      ctx.quadraticCurveTo(len*.78,4,len*.42,2);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#b3392b";ctx.beginPath();ctx.arc(len*.36,-8,3.6,0,6.29);ctx.arc(len*.36,8,3.6,0,6.29);ctx.fill();break;
     default:
       ctx.beginPath();ctx.moveTo(len*.6,-3);ctx.lineTo(tip,0);ctx.lineTo(len*.6,3);ctx.closePath();ctx.fill();
   }

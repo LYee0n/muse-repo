@@ -671,7 +671,7 @@ function comboUpdateInputHud(){
   else if(act&&act.charging)txt="重擊蓄力中——放開 K 釋放，命中後可取消接派生/易武";
   else if(cancelOpen)txt="取消窗開啟！"+(act.hit?"（命中）":"（揮空延後）")+"可接 "+
     (COMBO_CANCEL[act.kind]||[]).map(k=>({light:"輕",heavy:"重",derive:"派生",swap:"易武",
-      dodge:"閃",jump:"跳",martial:"武學",command:"搓招",skill:"1-4",gem:"秘技"}[k])).join("/");
+      dodge:"閃",jump:"跳",martial:"武學",command:"搓招",skill:"武學",gem:"秘技"}[k])).join("/");
   else if(act)txt=act.hit?"命中！取消窗即將開啟":"揮空——取消窗延後，命中才能快速連段";
   if(hint.textContent!==txt)hint.textContent=txt;
   hint.classList.toggle("open",!!cancelOpen);
@@ -787,10 +787,11 @@ openCodex=function(highlight){
   _comboOrig.codex(highlight);
   document.querySelectorAll(".codex-card").forEach((card,i)=>{
     const w=WEAPONS[i];if(!w)return;
-    const names=COMMAND_MOVES[w.id];
+    const _art=(typeof maArtForWeaponDef==="function")?maArtForWeaponDef(w):null;
+    const names=_art?Object.fromEntries(_art.moves.commands.map(c=>[c.id,c.name])):COMMAND_MOVES[w.id];
     const div=document.createElement("div");
     div.className="spec-line";
-    div.innerHTML="<b>搓招</b> →→+J "+names.dash+" · ↓↑+E "+names.launch+
+    div.innerHTML="<b>搓招"+(_art?"（"+_art.name+"）":"")+"</b> →→+J "+names.dash+" · ↓↑+E "+names.launch+
       " · ↑+J "+names.anti+" · ←+K "+names.back+" · ↓+J "+names.low+
       " · 空中↓+J "+names.slam+" · 空中→→+J "+names.airDash;
     card.appendChild(div);
@@ -818,7 +819,7 @@ openBuild=function(){
     const def=curWeapon().def;
     const sec=document.createElement("div");
     sec.className="build-sec combo-build-sec";
-    sec.innerHTML="<h4>連段路線圖 · "+def.name+"</h4>"+comboRouteHtml(def)+
+    sec.innerHTML="<h4>連段路線圖 · "+(typeof maCurArt==="function"&&maCurArt()?maCurArt().name:def.name)+"</h4>"+comboRouteHtml(def)+
       '<div class="shop-row"><button class="small-btn red" id="toMovesBtn">搓招表（當前＋副武器）</button></div>';
     box.appendChild(sec);
     const b=$("#toMovesBtn");if(b)b.onclick=openMoveList;
