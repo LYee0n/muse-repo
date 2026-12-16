@@ -117,7 +117,7 @@ const SKEL_ART_POSE={
   zhanxueDao:{torso:12,rootY:4,uaB:-40},
 };
 /* 姿勢：角度（度，前傾/前擺為正）；rootY 下沉為正 */
-const POSE0={torso:4,head:0,uaF:14,faF:34,uaB:-16,faB:6,thF:12,shF:-8,thB:-14,shB:10,rootY:0,rootX:0,wrist:0};
+const POSE0={torso:4,head:0,uaF:14,faF:34,uaB:-16,faB:6,thF:12,shF:-8,thB:-14,shB:10,rootY:0,rootX:0,wrist:0,rot:0};
 function P(o){return Object.assign({},POSE0,o);}
 /* 劍文法動作庫：關鍵幀角度曲線（t 為 0–1 正規化時間） */
 const SKEL_ANIM={
@@ -237,7 +237,49 @@ const SKEL_ANIM={
   sustain:{loop:true,dur:.34,keys:[[0,P({torso:16,uaF:104,faF:92,uaB:-48,thF:34,shF:-26,thB:-30,rootY:6,rootX:12})],
     [.5,P({torso:-10,uaF:-72,faF:-30,uaB:52,faB:58,thF:22,thB:-20,rootY:7,rootX:16})],
     [1,P({torso:16,uaF:104,faF:92,uaB:-48,thF:34,shF:-26,thB:-30,rootY:6,rootX:12})]]},
+  /* DNF 敵人反應姿勢庫：後仰/浮空翻滾/倒地彈跳/擊飛旋轉（rot=全身旋轉，剪影優先） */
+  reactBack:{dur:.38,keys:[[0,P({torso:-34,head:-24,uaF:-78,faF:-24,uaB:-66,thF:-26,shF:10,thB:30,rootY:5,rootX:-14,rot:-13})],
+    [.45,P({torso:-46,head:-32,uaF:-98,faF:-38,uaB:-84,thF:-36,thB:40,rootY:7,rootX:-22,rot:-20})],
+    [1,P({torso:-10,uaF:-30,rootX:-6,rot:-4})]]},
+  reactTumble:{dur:.72,keys:[[0,P({torso:-30,uaF:-90,uaB:-70,thF:52,shF:-70,thB:-34,shB:-40,rootY:-6,rot:-40})],
+    [.35,P({torso:-54,uaF:-124,uaB:-98,thF:74,shF:-90,thB:-54,rootY:-14,rot:-152})],
+    [.7,P({torso:-66,uaF:-106,uaB:-86,thF:62,shF:-78,thB:-46,rootY:-8,rot:-264})],
+    [1,P({torso:-74,uaF:-98,uaB:-80,thF:64,shF:-78,thB:24,rootY:42,rot:-350})]]},
+  reactSpin:{dur:.62,keys:[[0,P({torso:26,uaF:112,uaB:-82,thF:50,thB:-50,rootY:-4,rot:38})],
+    [.4,P({torso:40,uaF:136,uaB:-108,thF:66,thB:-66,rootY:-12,rot:170})],
+    [.75,P({torso:32,uaF:120,uaB:-94,thF:56,thB:-56,rootY:-4,rot:288})],
+    [1,P({torso:14,uaF:76,uaB:-50,thF:36,thB:-36,rootY:10,rot:356})]]},
+  reactBounce:{dur:.78,keys:[[0,P({torso:-80,head:-36,uaF:-102,faF:-50,uaB:-86,thF:68,shF:-82,thB:28,rootY:30,rot:-16})],
+    [.28,P({torso:-90,head:-42,uaF:-114,uaB:-96,thF:76,shF:-90,thB:34,rootY:52,rot:-23})],
+    [.52,P({torso:-70,head:-28,uaF:-88,uaB:-70,thF:56,shF:-66,thB:20,rootY:33,rot:-10})],
+    [.76,P({torso:-86,head:-38,uaF:-106,uaB:-90,thF:72,shF:-86,thB:30,rootY:50,rot:-21})],
+    [1,P({torso:-80,head:-36,uaF:-96,uaB:-78,thF:62,shF:-76,thB:26,rootY:46,rot:-18})]]},
 };
+/* ===== DNF 動作層：姿勢誇張化＋時間曲線模板（蓄—爆—停）＋命中標記 =====
+   關鍵幀角度故意超出自然範圍（蓄勢後仰/揮擊伸展/收招定格），剪影優先，
+   不升級仿人體骨架。每招動畫定義帶 markers：windup/hitStart/hitEnd/hold/hitstop，
+   命中音效與停頓綁 hitStart（hitEnemy 命中幀），不綁輸入幀。 */
+const SKEL_DNF_ATTACK=new Set(["light1","light2","light3","heavy","martial","special",
+  "derivative","swap","airLight","airFall","launcher","execute","deflect","slide",
+  "sustain","accumulate","detonate","charged","hit"]);
+const SKEL_DNF_HITSTOP={light1:.03,light2:.03,light3:.03,airLight:.03,heavy:.06,
+  airFall:.06,martial:.08,special:.08,launcher:.08,derivative:.12,execute:.12,swap:.03};
+Object.keys(SKEL_ANIM).forEach(id=>{
+  const a=SKEL_ANIM[id];
+  if(id==="reactTumble"||id==="reactSpin")a.linear=true;
+  if(!SKEL_DNF_ATTACK.has(id))return;
+  a.keys.forEach((key,idx)=>{
+    const f=idx===0?1.38:idx===1?1.30:idx===a.keys.length-1?1.16:1.24;
+    const pose=key[1];
+    for(const k in POSE0){if(k==="rot")continue;
+      pose[k]=POSE0[k]+((pose[k]!=null?pose[k]:POSE0[k])-POSE0[k])*f;}
+  });
+  const hitStart=a.keys.length>1?a.keys[1][0]:0;
+  const hitEnd=a.keys.length>2?a.keys[2][0]:1;
+  a.curve={type:"蓄—爆—停",windup:hitStart,hitStart,hitEnd,
+    hold:Math.max(0,hitEnd-hitStart),hitstop:SKEL_DNF_HITSTOP[id]||.05,
+    exaggeration:[1.38,1.30,1.24,1.16]};
+});
 function skelSample(id,t){
   const a=SKEL_ANIM[id]||SKEL_ANIM.idle;
   let u=a.loop?((t/a.dur)%1+1)%1:clamp(t/a.dur,0,1);
@@ -246,7 +288,11 @@ function skelSample(id,t){
     const [t0,p0]=keys[i],[t1,p1]=keys[i+1];
     if(u>=t0&&u<=t1){
       let f=t1>t0?(u-t0)/(t1-t0):0;
-      f=f*f*(3-2*f); /* smoothstep 緩入緩出 */
+      if(a.linear){/* 翻滾/旋轉：等速旋轉讀得出轉速 */}
+      else if(a.curve&&t1<=a.curve.hitStart+.001)f=Math.pow(f,2.6); /* 蓄：久留蓄勢姿勢，末端爆發 */
+      else if(a.curve&&t0>=a.curve.hitStart-.001&&t1<=a.curve.hitEnd+.001)
+        f=1-Math.pow(1-f,3); /* 爆—停：瞬達伸展姿勢後定格 */
+      else f=f*f*(3-2*f); /* 收招 smoothstep */
       const out={};
       for(const k in POSE0)out[k]=p0[k]+(p1[k]-p0[k])*f;
       return out;
@@ -257,7 +303,7 @@ function skelSample(id,t){
 function skelMakeState(){
   return{pose:Object.assign({},POSE0),anim:"idle",lastT:0,landT:0,wasAir:false,
     springs:{skirt:{x:0,v:0},sleeve:{x:0,v:0},hair:{x:0,v:0}},
-    trail:[],frames:0,fpsT:0,animId:"idle",skinId:"",wid:"",artId:""};
+    trail:[],smear:[],frames:0,fpsT:0,animId:"idle",skinId:"",wid:"",artId:""};
 }
 const skelState=skelMakeState();
 function skelPickAnim(p){
@@ -298,7 +344,11 @@ function skelPickAnim(p){
 }
 function skelPickEnemyAnim(e,st){
   if(e.exhausted>0)return["down",.5];
-  if(e.stun>0||e.root>0||(e.flash>0&&e.swingT<=0))return["hit",.2];
+  if(e._react&&G.time<e._react.until)return[e._react.anim,G.time-e._react.start];
+  if(e.downT>0)return["reactBounce",clamp(.95-e.downT,0,.78)];
+  if((e.z||0)>14&&Math.abs(e.vx||0)>300)return["reactSpin",G.time%.62];
+  if((e.z||0)>14&&(e.juggleCount||0)>=2)return["reactTumble",G.time%.72];
+  if(e.stun>0||e.root>0||(e.flash>0&&e.swingT<=0))return["reactBack",.18];
   if(e.windup>0)return["charged",G.time];
   if(e.swingT>0)return["light"+(((e.swingStep||0)%3)+1),.34-e.swingT];
   if((e.z||0)>14)return[e.vz>140?"jump":e.vz<-300?"fall":"air",G.time];
@@ -364,6 +414,13 @@ function drawSkeletalActor(o){
   const blend=1-Math.exp(-dt/.045); /* 80–120ms 混合，取消截斷自然過渡 */
   for(const k in POSE0)st.pose[k]+=(target[k]-st.pose[k])*blend;
   const pose=st.pose,bulk=skin.bulk||1;
+  /* DNF 骨架拖影（smear）：揮擊角速度大時取樣前幀姿勢，部件沿軌跡拉伸 */
+  const dUa=st._prevUa!=null?pose.uaF-st._prevUa:0;
+  st._prevUa=pose.uaF;st._smearAmt=Math.abs(dUa);
+  const smearing=!!o.swinging&&VFX_Q>0&&SKEL_DNF_ATTACK.has(o.animId);
+  if(smearing){st.smear.push({pose:Object.assign({},pose),t:now});
+    if(st.smear.length>4)st.smear.shift();}
+  else if(st.smear.length&&now-st.smear[st.smear.length-1].t>.18)st.smear=[];
   const spring=(s,tgt,stiff,damp)=>{
     s.v+=((tgt-s.x)*stiff-s.v*damp)*dt;s.x+=s.v*dt;return s.x;};
   const sway=clamp(-(o.vx||0)*.045,-26,26)+pose.torso*.35;
@@ -377,7 +434,28 @@ function drawSkeletalActor(o){
   if(o.alpha!=null)ctx.globalAlpha*=o.alpha;
   ctx.translate(x,gy-o.z*.92);
   ctx.scale(o.sign*sc*1.12*(o.scaleMul||1),sc*1.12*(o.scaleMul||1));
+  if(pose.rot){ctx.translate(0,-58);ctx.rotate(pose.rot*D2R);ctx.translate(0,58);}
   const J=skelFK(pose,bulk),ink="#20241f",skirtLen=skin.skirtLen||42;
+  if(smearing&&st.smear.length>1&&Math.abs(dUa)>2.5){
+    const ghosts=VFX_Q>=2?st.smear.slice(0,-1):st.smear.slice(-2,-1);
+    ctx.save();ctx.lineCap="round";
+    ghosts.forEach((snap,gi)=>{
+      const GJ=skelFK(snap.pose,bulk);
+      const ga=(snap.pose.faF-90+snap.pose.wrist)*D2R;
+      const tip={x:GJ.armF.end.x+Math.cos(ga)*fam.len*1.22,
+                 y:GJ.armF.end.y+Math.sin(ga)*fam.len*1.22};
+      const alpha=.10+gi*.06;
+      ctx.strokeStyle=hexA(o.trailColor||skin.torso.trim,alpha+.10);
+      ctx.lineWidth=15-gi*3;
+      ctx.beginPath();ctx.moveTo(GJ.shoulder.x,GJ.shoulder.y);
+      ctx.lineTo(GJ.armF.end.x,GJ.armF.end.y);ctx.lineTo(tip.x,tip.y);ctx.stroke();
+      ctx.strokeStyle=hexA(skin.sleeve.main,alpha);
+      ctx.lineWidth=19-gi*4;
+      ctx.beginPath();ctx.moveTo(GJ.shoulder.x,GJ.shoulder.y);
+      ctx.lineTo(GJ.armF.mid.x,GJ.armF.mid.y);ctx.stroke();
+    });
+    ctx.restore();
+  }
   if(skin.capeOn){
     ctx.fillStyle=skin.cape.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
     ctx.beginPath();
@@ -518,6 +596,12 @@ function drawSkeletalActor(o){
     ctx.lineWidth=9;ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(fam.len,0);ctx.stroke();ctx.restore();
   }
+  if(smearing&&Math.abs(dUa)>6){ /* 揮擊幀武器沿軌跡拉伸（拖影幀變形） */
+    ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);
+    ctx.rotate(wAng-clamp(dUa,-26,26)*D2R*.55);
+    ctx.globalAlpha*=.30;ctx.scale(1.24,1.85);
+    drawWeaponShape(def,fam.len);ctx.restore();
+  }
   ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);ctx.rotate(wAng);
   drawWeaponShape(def,fam.len);
   ctx.restore();
@@ -572,7 +656,7 @@ function drawSkeletalPlayer(vw,vh){
   if(G.buffs.stealth>0)alpha*=.55;
   drawSkeletalActor({state:skelState,skin,def,artId:art?art.id:null,
     x,gy,sc,sign:p.faceSign,z:p.z,vx:p.vx,animId,animT,alpha,
-    trail:true,swinging:p.swingT>0,trailColor:PATHS[def.path].color});
+    trail:true,swinging:p.swingT>0||SKEL_DNF_ATTACK.has(animId),trailColor:PATHS[def.path].color});
   ctx.globalAlpha=1;
   const bodyY=gy-p.z*.92-66*sc,buff=G.maBuff||{};
   if(buff.shieldT>0){
@@ -657,7 +741,8 @@ function drawSkeletalEnemy(e,vw,vh){
     skin:SKEL_ENEMY_SKINS[e.boss?"boss":e.type]||SKEL_ENEMY_SKINS.bandit,
     def:WBY[e.weapon]||WBY.dao,artId:null,x,gy,sc,
     sign:e.faceSign||1,z:e.z||0,vx:e.vx||0,animId,animT,
-    scaleMul:e.boss?1.3:e.elite?1.13:1,
+    scaleMul:e.boss?1.3:e.elite?1.13:1,swinging:e.swingT>0,
+    trail:!!e.swingT,trailColor:"#c94a38",
     windupGlow:e.windup>0?(e.windColor==="gold"?"#ffc740":"#ff4a34"):null});
   if(e.flash>0){
     ctx.save();ctx.globalAlpha=clamp(e.flash*3,0,.5);ctx.fillStyle="#fff";
@@ -774,4 +859,10 @@ window.SKEL.state=()=>({on:window.SKEL.on,fps:window.SKEL.fps,
   art:skelState.artId,anim:skelState.animId,enemySkeleton:true,
   skins:Object.keys(SKEL_SKINS),families:Object.keys(SKEL_FAM)});
 window.SKEL.skins=SKEL_SKINS;window.SKEL.families=SKEL_FAM;
+window.SKEL.animDef=id=>{const a=SKEL_ANIM[id];return a?{id,dur:a.dur,loop:!!a.loop,
+  curve:a.curve||null,keys:a.keys.map(k=>({t:k[0],pose:Object.assign({},k[1])}))}:null;};
+window.SKEL.dnf={attackAnims:[...SKEL_DNF_ATTACK],hitstop:SKEL_DNF_HITSTOP,
+  reactions:["reactBack","reactTumble","reactBounce","reactSpin"],
+  curveOf:id=>(SKEL_ANIM[id]&&SKEL_ANIM[id].curve)||null,
+  smear:()=>({amt:skelState._smearAmt||0,samples:skelState.smear.length})};
 })();

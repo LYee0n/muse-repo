@@ -1616,7 +1616,7 @@ function maPerceptReady(art){
 }
 function ma2QueueSpecial(){
   if(!G||G.dead||G.paused||modalOpen)return false;
-  const entry={kind:"command",arg:0,cmd:"back",pressedAt:G.time,
+  const entry={kind:"command",arg:0,cmd:"back",viaKey:true,pressedAt:G.time,
     expire:G.time+comboBufferWindow(),quick:false};
   comboPushInput("特",true);
   const can=comboCanExecute(entry);
