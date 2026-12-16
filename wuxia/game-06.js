@@ -1,3 +1,4 @@
+
 /* ================= 招式位移規則 =================
    招式執行期間，方向鍵/搖桿不產生位移（橫向與深度帶皆然）：位移只能來自
    招式自身定義的位移量（前踏/突進/後躍/升空等 dashBelt 與 vx/vy 衝量，
@@ -11,11 +12,14 @@ function playerMoveLock(){
   if(!G||!G.player)return 1;
   const p=G.player;
   let factor=1,reason="free";
-  const charging=!!(G.heavyCharge||G.charge||
+  const charging=!!(G.heavyCharge||G.charge||G._grLightCharge||
     (typeof KG!=="undefined"&&KG.lightCharge));
   if(charging){
-    if(typeof cfStats==="function"&&cfStats().chargeMove>0){
-      factor=1;reason="chargeMove"; /* effSpeed 已抵銷蓄力慢速至接近常速 */
+    /* cfStats 在蓄力詞條 IIFE 內，須走驗證掛鉤取得（舊寫法 typeof 永遠 undefined，
+       蓄力移動從未生效）；factor 即蓄力移動速度比例（常速的 50%→85%） */
+    const cm=(window.WUXIA_CHARGE_FLOAT&&WUXIA_CHARGE_FLOAT.stats().chargeMove)||0;
+    if(cm>0){
+      factor=Math.min(.85,cm);reason="chargeMove";
     }else if(G.heavyCharge&&typeof maCurArt==="function"&&
       typeof maXinfaLv==="function"&&maCurArt()&&
       maCurArt().id==="wumingQiang"&&maXinfaLv(maCurArt())>=10){
@@ -65,7 +69,7 @@ if(input.keys["KeyS"]||input.keys["ArrowDown"])my+=1;
 if(input.joyActive){mx=input.joyX;my=input.joyY;}
 const moveLock=playerMoveLock(); /* 招式期間方向不位移（見 playerMoveLock） */
 if(Math.abs(mx)>.14&&p.stagger<=0&&!p.dead){
-const sp=effSpeed()*(p.blocking?.38:1)*(G.heavyCharge?.4:1)*(p.z>10?1.06:1)*moveLock;
+const sp=effSpeed()*(p.blocking?.38:1)*(G.heavyCharge?(G._moveLock&&G._moveLock.reason==="chargeMove"?1:.4):1)*(p.z>10?1.06:1)*moveLock;
 p.x+=mx*sp*dt;p.walkT+=dt*10*moveLock;
 if(moveLock>=1&&!input.atkHeld&&p.swingT<=0){p.faceSign=signOf(mx);p.face=p.faceSign>0?0:Math.PI;}
 }

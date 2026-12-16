@@ -1,3 +1,4 @@
+
 /* ================= 文法寶石 × 資源層寶石 × 戰鬥 HUD 精簡 =================
    GEM_MARTIAL_INTERACTION §2.3 資源層 / §2.4 文法層（BUILD_SYSTEM_CORE 質變層）：
    1) 文法寶石（傳奇級，每武器限一顆，進傳奇文法槽綁武器保存）改變鍵位功能本身：
@@ -640,7 +641,11 @@ damagePlayer=function(amount,opts){
   }
   if(charging&&G._grLightCharge&&res==="hit"){
     const shield=(G.maBuff&&G.maBuff.shieldAmt)||0;
-    if(shield<=0){
+    const unint=window.WUXIA_CHARGE_FLOAT?WUXIA_CHARGE_FLOAT.uninterrupt():null;
+    if(unint&&unint.ok&&unint.sources.length){
+      floater(G.player.x,G.player.y-72,
+        "蓄力不中斷（"+unint.sources.join("、")+"）","#7fd8b8",14);
+    }else if(shield<=0){
       G._grLightCharge=null;
       G.player.atkCd=Math.max(G.player.atkCd,.3);
       floater(G.player.x,G.player.y-72,"蓄力中斷！「蓄勢訣輕擊蓄力」·受擊",

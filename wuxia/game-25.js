@@ -1,3 +1,4 @@
+
 /* ================= 蓄力詞條化 × 浮空量變（BUILD_SYSTEM_CORE §8） =================
 蓄力是詞條不是招式自帶屬性：可蓄力招式（重擊蓄力/武器蓄力技/春色輕擊蓄力）
 預設受擊中斷；「蓄力不中斷」只能來自質變寶石/裝備詞條/護盾/霸體狀態/套裝門檻，
@@ -18,7 +19,7 @@ const CF_GEMS=[
 {id:"chenzhui",name:"沉墜訣",cat:"kuang",mods:{floatPower:-150,heavyDmg:.25},desc:"浮空量變·輕挑飛：浮空力 -150（挑得低、落地快），重擊傷害 +25%（接地面連段/OTG）",tags:["浮空","蓄力"]},
 {id:"xubuduan",name:"蓄勢不中斷訣",cat:"shou",rarity:"rare",mods:{chargeUninterrupt:1},desc:"質變·蓄力不中斷：鑲上後蓄力受擊不中斷（仍承傷），蓄力流派成立；未鑲時蓄力是風險操作",tags:["蓄力"]},
 {id:"xudang",name:"蓄力檔位訣",cat:"lei",rarity:"rare",mods:{chargeTier:1},desc:"質變·蓄力檔位 +1：釋放時蓄力檔位視為高一檔（已滿檔溢出轉派生窗與回內力）",tags:["蓄力"]},
-{id:"xuyi",name:"蓄力移形訣",cat:"ying",rarity:"rare",mods:{chargeMove:1,dmg:-.08},desc:"質變·蓄力可移動：蓄力期間移速接近常速（可走位蓄力；無此詞條蓄力時方向鍵不位移），招式傷害 -8%",tags:["蓄力","位移"]},
+{id:"xuyi",name:"蓄力移形訣",cat:"ying",rarity:"rare",mods:{chargeMove:.5,dmg:-.08},desc:"質變·蓄力可移動：蓄力期間可方向移動（鍵盤/搖桿），移速為常速 50%，寶石等級提升至 80%（Lv.5）；無此詞條蓄力定身。與蓄勢不中斷訣疊加成完整蓄力流派，招式傷害 -8%。取得：開局寶石袋贈一顆、兵器庫定向購、稀有掉落池",tags:["蓄力","位移"]},
 {id:"manxu",name:"滿蓄派生訣",cat:"kuang",rarity:"rare",mods:{fullChargeDerive:1},desc:"質變·滿蓄力派生：滿蓄力釋放追加派生一擊並開啟派生窗",tags:["蓄力"]}
 ];
 CF_GEMS.forEach(function(d){
@@ -44,7 +45,7 @@ const CF_AFFIX_POOL=[
 {k:"floatPowerNeg",label:"沉墜·浮空力",min:0,w:1,gen:function(r){return -Math.round(50+60*r);},fmt:function(v){return ""+v;}},
 {k:"floatTime",label:"浮空時間",min:1,w:2,gen:function(r){return.08+.1*r;},fmt:function(v){return "+"+Math.round(v*100)+"%";}},
 {k:"airDrift",label:"空中位移",min:1,w:2,gen:function(r){return.2+.25*r;},fmt:function(v){return "+"+Math.round(v*100)+"%";}},
-{k:"chargeMove",label:"蓄力可移動",min:2,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
+{k:"chargeMove",label:"蓄力移動",min:1,w:2,slots:{boots:6,wrist:4,charm:2,armor:1},gen:function(r){return .42+.28*r;},fmt:function(v){return Math.round(Math.min(v,.8)*100)+"%";}},
 {k:"chargeTier",label:"蓄力檔位 +1",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
 {k:"fullChargeDerive",label:"滿蓄力派生",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
 {k:"chargeUninterrupt",label:"蓄力不中斷",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}}
@@ -62,9 +63,10 @@ const used={};
 for(let i=0;i<n;i++){
 const pool=CF_AFFIX_POOL.filter(function(d){return rarity>=d.min&&!used[d.k];});
 if(!pool.length)break;
-let total=0;pool.forEach(function(d){total+=d.w;});
+const wt=function(d){return d.w*(d.slots?(d.slots[item.slot]!=null?d.slots[item.slot]:.4):1);};
+let total=0;pool.forEach(function(d){total+=wt(d);});
 let roll=Math.random()*total,def=pool[0];
-for(const d of pool){roll-=d.w;if(roll<=0){def=d;break;}}
+for(const d of pool){roll-=wt(d);if(roll<=0){def=d;break;}}
 used[def.k]=1;
 item.cfAffixes.push({k:def.k,v:def.gen(rarity/4)});
 }
@@ -120,10 +122,20 @@ st[k]+=v;
 if(!st.sources[k])st.sources[k]=[];
 if(st.sources[k].indexOf(src)<0)st.sources[k].push(src);
 };
+const cmParts=[];
+const addMove=function(v,src){
+if(!v)return;
+cmParts.push(Math.min(v,.8));
+if(!st.sources.chargeMove)st.sources.chargeMove=[];
+if(st.sources.chargeMove.indexOf(src)<0)st.sources.chargeMove.push(src);
+};
 cfActiveSupports().forEach(function(e){
 const m=e.def.mods||{};
-["chargeUninterrupt","chargeTier","chargeMove","fullChargeDerive"].forEach(function(k){
+["chargeUninterrupt","chargeTier","fullChargeDerive"].forEach(function(k){
 if(m[k])add(k,1,"寶石「"+e.def.name+"」");});
+if(m.chargeMove){const lv=e.gem?e.gem.level:Math.round(1+(e.scale-1)/.18);
+addMove(Math.min(.8,m.chargeMove*(1+(lv-1)*.15)),
+"寶石「"+e.def.name+"」Lv."+lv);}
 ["chargeDR","floatPower","floatTime","airDrift"].forEach(function(k){
 if(m[k])add(k,m[k]*e.scale,"寶石「"+e.def.name+"」");});
 if(m.chargeRate)add("chargeRate",m.chargeRate*e.scale,"寶石「"+e.def.name+"」");
@@ -135,9 +147,13 @@ gearItems.forEach(function(item){
 (item.cfAffixes||[]).forEach(function(a){
 const src="裝備詞條「"+(CF_AFFIX_POOL.find(function(d){return d.k===a.k;})||{}).label+"」（"+item.name+"）";
 if(a.k==="floatPowerNeg")add("floatPower",a.v,src);
+else if(a.k==="chargeMove")addMove(a.v,src+" "+Math.round(Math.min(a.v,.8)*100)+"%");
 else add(a.k,a.v,src);
 });
 });
+if(cmParts.length){const mx=Math.max.apply(null,cmParts);
+const rest=cmParts.reduce(function(s,v){return s+v;},0)-mx;
+st.chargeMove=Math.min(.85,mx+rest*.25);st.chargeMoveParts=cmParts;}
 st.chargeDR=Math.min(.7,st.chargeDR);
 st.floatTime=Math.max(-.4,Math.min(.6,st.floatTime));
 return st;
@@ -180,11 +196,18 @@ if(typeof KG!=="undefined"&&KG.lightCharge)
 return{kind:"light",t:G.time-KG.lightCharge.t0,name:"春飛燕輕擊蓄力"};
 return null;
 }
+function cfMoveStatusText(){
+const st=cfStats();
+if(st.chargeMove>0)return"蓄力可移動 "+Math.round(st.chargeMove*100)+
+"%（來源："+(st.sources.chargeMove||[]).join("、")+"）";
+return"蓄力定身（可移動需寶石「蓄力移形訣」或裝備詞條「蓄力移動」）";
+}
 function cfChargeStatusText(){
-const info=cfUninterruptInfo();
-if(info.sources.length)return"蓄力不中斷（來源："+info.sources.join("、")+"）";
-if(info.shield>0)return"蓄力不中斷（來源："+(info.shieldSources||[]).join("、")+"，破裂即中斷）";
-return"蓄力可被受擊中斷（不中斷需寶石/詞條/護盾/霸體）";
+const info=cfUninterruptInfo();let base;
+if(info.sources.length)base="蓄力不中斷（來源："+info.sources.join("、")+"）";
+else if(info.shield>0)base="蓄力不中斷（來源："+(info.shieldSources||[]).join("、")+"，破裂即中斷）";
+else base="蓄力可被受擊中斷（不中斷需寶石/詞條/護盾/霸體）";
+return base+"；"+cfMoveStatusText();
 }
 function cfInterrupt(reason){
 const info=cfChargeInfo();
@@ -262,7 +285,11 @@ const cfPrevEffSpeed=effSpeed;
 effSpeed=function(){
 let v=cfPrevEffSpeed();
 if(G&&cfChargeInfo()&&cfStats().chargeMove>0){
-v*=G.heavyCharge?2.05:1.9; /* 抵銷蓄力慢速至接近常速 */
+/* 抵銷各蓄力慢速懲罰至常速，實際比例由 playerMoveLock 的 factor 決定 */
+if(G.charge)v/=.45;
+if(typeof KG!=="undefined"&&KG.lightCharge&&G.time-KG.lightCharge.t0>.2)v/=.45;
+if(G.heavyCharge&&typeof maCurArt==="function"&&maCurArt()&&
+maCurArt().id==="duanshuiDao"&&G.heavyCharge.t>.32)v/=.3;
 }
 return v;
 };
@@ -279,7 +306,8 @@ if(typeof KG!=="undefined"&&KG.lightCharge&&rate>0)KG.lightCharge.t0-=dt*rate;
 const now=cfChargeInfo();
 if(now&&(!before||before.kind!==now.kind)){
 floater(G.player.x,G.player.y-66,
-cfUninterruptInfo().ok?"蓄力中·不中斷":"蓄力中·受擊中斷",
+(cfUninterruptInfo().ok?"蓄力中·不中斷":"蓄力中·受擊中斷")+
+(st.chargeMove>0?"·可移動 "+Math.round(st.chargeMove*100)+"%":"·定身"),
 cfUninterruptInfo().ok?"#7fd8b8":"#e8cf96",13);
 }
 };
@@ -463,7 +491,8 @@ const floatText=cfMoveFloatText();
 const uninterruptOk=cfUninterruptInfo().ok;
 const cfBaseTitle=function(b){
 return (b.title||"").split("\n蓄力不中斷（來源")[0]
-.split("\n蓄力可被受擊中斷")[0].split("\n浮空力（基礎")[0];};
+.split("\n蓄力可被受擊中斷")[0].split("\n蓄力可移動")[0]
+.split("\n蓄力定身")[0].split("\n浮空力（基礎")[0];};
 document.querySelectorAll("#skillBar [data-slot]").forEach(function(b){
 const slot=b.dataset.slot;
 const isCharge=slot==="heavy"||(slot==="light"&&art&&(art.id==="chunseSan"||art.id==="zhibiShan"));
@@ -471,7 +500,9 @@ if(isCharge){
 let badge=b.querySelector(".cf-badge");
 if(!badge){badge=document.createElement("span");badge.className="cf-badge";b.appendChild(badge);}
 const ok=uninterruptOk;
-const txt=ok?"蓄力不中斷":"蓄力可中斷";
+const cm=cfStats().chargeMove;
+const txt=(ok?"不中斷":"可中斷")+
+(cm>0?"·移"+Math.round(cm*100)+"%":"·定身");
 if(badge.textContent!==txt)badge.textContent=txt;
 badge.classList.toggle("on",ok);
 const ttl=cfBaseTitle(b)+"\n"+status+"\n"+floatText;
@@ -504,7 +535,7 @@ parts.push(info.ok?"蓄力<b>不中斷</b>（"+(info.sources.join("、")||"護�
 :"蓄力<b>可中斷</b>");
 if(st.chargeRate)parts.push("蓄速 +"+Math.round(st.chargeRate*100)+"%");
 if(st.chargeTier)parts.push("檔位 +"+st.chargeTier);
-if(st.chargeMove)parts.push("蓄力可移動");
+parts.push(st.chargeMove>0?"蓄力可移動 <b>"+Math.round(st.chargeMove*100)+"%</b>（"+(st.sources.chargeMove||[]).join("、")+"）":"蓄力定身");
 if(st.chargeDR)parts.push("蓄力減傷 "+Math.round(st.chargeDR*100)+"%");
 if(st.fullChargeDerive)parts.push("滿蓄派生");
 parts.push("浮空力 "+(st.floatPower>=0?"+":"")+Math.round(st.floatPower)+
@@ -538,7 +569,7 @@ cfChargeStatusText()+"。可蓄力招式預設受擊中斷（護盾/霸體狀態
 "嗟夫護盾、無名劍氣護盾、破陣鐵衣僅狀態存在時不中斷，垂象蓄力重拳、斬雪居合、春色輕擊蓄力皆可中斷。"+
 "閃避/易武取消蓄力保留派生窗，取消更有價值。<br>"+
 "<b>蓄力詞條家族：</b>蓄勢不中斷訣（質變）、蓄速訣（加速）、蓄力檔位訣（檔位 +1）、"+
-"蓄力移形訣（可移動）、蓄力減傷訣、滿蓄派生訣；裝備詞條池亦含蓄力/浮空類詞條"+
+"蓄力移形訣（可移動 50%→80%，開局贈一顆、兵器庫定向購、稀有掉落池）、蓄力減傷訣、滿蓄派生訣；裝備詞條「蓄力移動」靴/護腕權重最高（兵器庫可購保證詞條移形靴），與寶石取高＋其餘 25% 疊加上限 85%，再疊蓄勢不中斷訣成完整蓄力流派；詞條池亦含其他蓄力/浮空類詞條"+
 (affixes.length?"（已裝備："+affixes.join("；")+"）":"")+"。<br>"+
 "<b>浮空量變：</b>挑飛高度/浮空時間/空中位移依浮空力連續變化，敵人重量與架勢抗性抵銷，"+
 "衰減依浮空力與連擊數；沉墜輕挑飛接地面連段，沖天重挑飛接空中連段、落地倒地 OTG。</p>"+
@@ -653,13 +684,14 @@ G._cfStarter=true;
 if(G.gemBag){
 G.gemBag.push(makeGem("support","xusu"));
 G.gemBag.push(makeGem("support","chongtian"));
+G.gemBag.push(makeGem("support","xuyi")); /* 低階蓄力移形訣保底試用 */
 }
 }
 refreshGemState();buildSkillBar();updateHud();
 setTimeout(function(){
 if(G&&!G.dead)toast(
 "<b>蓄力詞條化</b>：蓄力預設受擊中斷（護盾破裂即中斷），不中斷靠寶石/詞條/護盾/霸體，來源看招式列徽章與 HUD；"+
-"寶石袋有「蓄速訣/沖天訣」，浮空力改量變（輕挑飛接地面、重挑飛接空中）。");
+"寶石袋有「蓄速訣/沖天訣/蓄力移形訣」——鑲移形訣蓄力可走位（50%，升級至 80%），或穿帶「蓄力移動」詞條的靴/護腕；浮空力改量變（輕挑飛接地面、重挑飛接空中）。");
 },15500);
 };
 /* 重綁側欄按鈕 */
@@ -680,9 +712,12 @@ style.textContent=
 ".cf-grid>div{border:1px solid rgba(32,36,31,.22);border-radius:8px;padding:8px 10px;font-size:13px;background:rgba(255,252,244,.5)}"+
 ".cf-grid span{display:block;color:var(--ink2);font-size:12.5px;line-height:1.6;margin-top:2px}"+
 ".cf-affix{color:#8a5f1f;font-weight:700}"+
-"#skillBar.cf-badge{display:block;font-size:10px;line-height:1.2;color:#b3392b;font-weight:900}"+
-"#skillBar.cf-badge.on{color:#2e7d5b}"+
-"@media (max-width:640px){.cf-grid{grid-template-columns:1fr}#skillBar.cf-badge{font-size:9px}}";
+"#skillBar .skill-btn:has(.cf-badge){overflow:visible}"+
+"#skillBar .cf-badge{position:absolute;top:-15px;left:50%;transform:translateX(-50%);"+
+"white-space:nowrap;font-size:9.5px;line-height:1.3;color:#ffb59a;font-weight:900;z-index:3;"+
+"background:rgba(30,18,14,.88);border:1px solid rgba(179,57,43,.7);border-radius:4px;padding:0 4px}"+
+"#skillBar .cf-badge.on{color:#7fd8b8;border-color:rgba(127,216,184,.7)}"+
+"@media (max-width:640px){.cf-grid{grid-template-columns:1fr}#skillBar .cf-badge{font-size:8.5px;top:-14px}}";
 document.head.appendChild(style);
 })();
 /* 驗證掛鉤 */
