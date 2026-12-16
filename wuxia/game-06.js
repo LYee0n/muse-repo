@@ -1,3 +1,41 @@
+/* ================= 招式位移規則 =================
+   招式執行期間，方向鍵/搖桿不產生位移（橫向與深度帶皆然）：位移只能來自
+   招式自身定義的位移量（前踏/突進/後躍/升空等 dashBelt 與 vx/vy 衝量，
+   照常生效）。方向輸入在招式中只作搓招/取消緩衝與朝向預判（連段層照常
+   記錄方向邊緣，不受此鎖影響）。
+   例外僅限明確設計：蓄力可移動詞條（蓄力移形訣/裝備詞條）生效時可走位
+   蓄力；長風心訣 Lv.10 旋槍連舞可移動施展；空中招式保留三成空中控制；
+   衝刺攻擊的衝刺動量屬招式位移（dashBelt 前送）；易武/跳躍/格擋架勢/
+   脫手維持與狀態類非攻擊招式本身可移動（其施放後搖仍鎖）。 */
+function playerMoveLock(){
+  if(!G||!G.player)return 1;
+  const p=G.player;
+  let factor=1,reason="free";
+  const charging=!!(G.heavyCharge||G.charge||
+    (typeof KG!=="undefined"&&KG.lightCharge));
+  if(charging){
+    if(typeof cfStats==="function"&&cfStats().chargeMove>0){
+      factor=1;reason="chargeMove"; /* effSpeed 已抵銷蓄力慢速至接近常速 */
+    }else if(G.heavyCharge&&typeof maCurArt==="function"&&
+      typeof maXinfaLv==="function"&&maCurArt()&&
+      maCurArt().id==="wumingQiang"&&maXinfaLv(maCurArt())>=10){
+      factor=2.2;reason="xinfaSpinMove"; /* 抵銷蓄力 .4 慢速，接近常速 */
+    }else{factor=0;reason="charging";}
+  }else{
+    const cs=(typeof comboEnsure==="function")?comboEnsure():null;
+    const act=cs?cs.act:null;
+    const inAct=act&&G.time<act.start+act.dur&&
+      act.kind!=="swap"&&act.kind!=="jump";
+    if(inAct){factor=p.z>12?.3:0;reason="act:"+act.kind;}
+    else if(p.swingT>0||p.atkCd>0){factor=p.z>12?.3:0;reason="recovery";}
+    else if(input.atkHeld&&!p.blocking){
+      /* 按住輕擊自動連打＝持續出招承諾，防連打滑步（格擋中輕擊不觸發，不鎖） */
+      factor=p.z>12?.3:0;reason="lightHeld";
+    }
+  }
+  G._moveLock={factor,reason};
+  return factor;
+}
 /* ================= 遊戲更新 ================= */
 function update(dt){
 G.time+=dt;const p=G.player;
@@ -25,14 +63,15 @@ if(input.keys["KeyD"]||input.keys["ArrowRight"])mx+=1;
 if(input.keys["KeyW"]||input.keys["ArrowUp"])my-=1;
 if(input.keys["KeyS"]||input.keys["ArrowDown"])my+=1;
 if(input.joyActive){mx=input.joyX;my=input.joyY;}
+const moveLock=playerMoveLock(); /* 招式期間方向不位移（見 playerMoveLock） */
 if(Math.abs(mx)>.14&&p.stagger<=0&&!p.dead){
-const sp=effSpeed()*(p.blocking?.38:1)*(G.heavyCharge?.4:1)*(p.z>10?1.06:1);
-p.x+=mx*sp*dt;p.walkT+=dt*10;
-if(!input.atkHeld&&p.swingT<=0){p.faceSign=signOf(mx);p.face=p.faceSign>0?0:Math.PI;}
+const sp=effSpeed()*(p.blocking?.38:1)*(G.heavyCharge?.4:1)*(p.z>10?1.06:1)*moveLock;
+p.x+=mx*sp*dt;p.walkT+=dt*10*moveLock;
+if(moveLock>=1&&!input.atkHeld&&p.swingT<=0){p.faceSign=signOf(mx);p.face=p.faceSign>0?0:Math.PI;}
 }
 if(Math.abs(my)>.14&&p.stagger<=0&&!p.dead){
-const sp=effSpeed()*.52*(p.blocking?.4:1);
-p.y+=my*sp*dt;p.walkT+=dt*6;
+const sp=effSpeed()*.52*(p.blocking?.4:1)*moveLock;
+p.y+=my*sp*dt;p.walkT+=dt*6*moveLock;
 }
 p.x=clampStageX(p.x+p.vx*dt);p.y=beltY(p.y+p.vy*dt);
 p.vx*=Math.pow(.0018,dt);p.vy*=Math.pow(.0018,dt);
@@ -182,6 +221,7 @@ $("#deflectSmall").textContent=gold?"W/S 換位、空白跳躍或 Shift 輕功�
 function updateEnemy(e,dt){
 const p=G.player;
 e.flash-=dt;e.stun-=dt;e.root-=dt;e.slow-=dt;e.vuln-=dt;e.mark-=dt;e.swingT=Math.max(0,(e.swingT||0)-dt);
+e.castLockT=Math.max(0,(e.castLockT||0)-dt);
 if(e.freeze>0){e.freeze-=dt;if(Math.random()<dt*7)spawnMat(e.x,e.y,"frost",2,1,.55);}
 if(e.poison>0){e.poison-=dt;e.hp-=skillDmg(.30)*dt*2;if(Math.random()<dt*6)burst(e.x,e.y,"#6fae8e",2,60);
 if(e.hp<=0){killEnemy(e);return;}}
@@ -223,10 +263,13 @@ else if(e.type==="assassin"){wantX=tx-(p.faceSign||1)*(e.range*.9);wantY=ty+e.sl
 else{wantX=tx+e.slotSide*(e.range*.86);wantY=ty+e.slotDepth;}
 const spd=e.spd*(e.slow>0?.45:1)*(G.buffs.stealth>0?.55:1);
 const dxw=wantX-e.x,dyw=wantY-e.y;
-if(Math.abs(dxw)>10){e.x+=signOf(dxw)*Math.min(Math.abs(dxw),spd*dt);e.walkT+=dt*9;}
-if(Math.abs(dyw)>8){e.y+=signOf(dyw)*Math.min(Math.abs(dyw),spd*.55*dt);e.walkT+=dt*5;}
+/* 招式期間不走位（前搖已在上方鎖定）：出招後搖/Boss 大招前搖同理，
+   位移只來自招式自身衝量（衝鋒 vx）與受擊擊退 */
+const eMoveLocked=e.swingT>0||(e.castLockT||0)>0;
+if(!eMoveLocked&&Math.abs(dxw)>10){e.x+=signOf(dxw)*Math.min(Math.abs(dxw),spd*dt);e.walkT+=dt*9;}
+if(!eMoveLocked&&Math.abs(dyw)>8){e.y+=signOf(dyw)*Math.min(Math.abs(dyw),spd*.55*dt);e.walkT+=dt*5;}
 /* 分離（避免疊成一團） */
-G.enemies.forEach(o=>{if(o!==e&&o.hp>0){const ddx=e.x-o.x,ddy=e.y-o.y;
+if(!eMoveLocked)G.enemies.forEach(o=>{if(o!==e&&o.hp>0){const ddx=e.x-o.x,ddy=e.y-o.y;
 if(Math.abs(ddx)<e.r+o.r+14&&Math.abs(ddy)<34){e.x+=signOf(ddx||1)*72*dt;e.y+=signOf(ddy||1)*30*dt;}}});
 e.x=clamp(e.x+e.vx*dt,G.segLeft-110,G.segRight+110);e.y=beltY(e.y+e.vy*dt);
 e.vx*=Math.pow(.0018,dt);e.vy*=Math.pow(.0018,dt);
@@ -252,6 +295,7 @@ function enemyStrike(e,ranged){
 const p=G.player,color=e.windColor;e.windColor=null;
 const sg=e.windSign||e.faceSign||1;
 if(ranged){
+e.swingT=.24; /* 遠程出招同樣進後搖，期間不走位 */
 spawnProj({x:e.x+sg*22,y:e.y,vx:sg*460,vy:clamp((p.y-e.y)*1.4,-60,60),r:6,life:1.6,z:48,
 dmg:e.dmg,kind:e.type==="cultist"?"poison":"arrow",friendly:false,color,attacker:e});
 }else{
@@ -273,6 +317,7 @@ e.windup=.46;e.windSign=signOf(p.x-e.x||sg);e.faceSign=e.windSign;e.face=e.faceS
 function bossAbility(e){
 const p=G.player,roll=Math.random();
 if(roll<.3){ /* 橫向衝鋒（金光預警，可跳/換位閃） */
+e.castLockT=.75; /* 大招前搖不走位，位移只來自衝鋒衝量 */
 floater(e.x,e.y-70,"衝鋒預警！","#ffd76a",20);
 const sg=signOf(p.x-e.x);
 G.pending.push({t:.75,fn:()=>{if(e.hp<=0||e.exhausted>0)return;
@@ -283,6 +328,7 @@ G.pending.push({t:.3,fn:()=>{if(Math.abs(p.x-e.x)<96&&Math.abs(p.y-e.y)<54)
 damagePlayer(e.dmg*1.5,{color:"gold",attacker:e,knockAngle:sg>0?0:Math.PI,antiAir:true});}});
 }});
 }else if(roll<.55){ /* 旋風斬：左右+深度帶（紅光可卸） */
+e.castLockT=.55; /* 大招前搖不走位 */
 floater(e.x,e.y-70,"旋風斬！","#ff8a70",20);
 G.pending.push({t:.55,fn:()=>{if(e.hp<=0)return;
 burst(e.x,e.y,"#c94a38",24,300);e.swingT=.3;

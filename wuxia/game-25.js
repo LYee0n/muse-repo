@@ -18,7 +18,7 @@ const CF_GEMS=[
 {id:"chenzhui",name:"沉墜訣",cat:"kuang",mods:{floatPower:-150,heavyDmg:.25},desc:"浮空量變·輕挑飛：浮空力 -150（挑得低、落地快），重擊傷害 +25%（接地面連段/OTG）",tags:["浮空","蓄力"]},
 {id:"xubuduan",name:"蓄勢不中斷訣",cat:"shou",rarity:"rare",mods:{chargeUninterrupt:1},desc:"質變·蓄力不中斷：鑲上後蓄力受擊不中斷（仍承傷），蓄力流派成立；未鑲時蓄力是風險操作",tags:["蓄力"]},
 {id:"xudang",name:"蓄力檔位訣",cat:"lei",rarity:"rare",mods:{chargeTier:1},desc:"質變·蓄力檔位 +1：釋放時蓄力檔位視為高一檔（已滿檔溢出轉派生窗與回內力）",tags:["蓄力"]},
-{id:"xuyi",name:"蓄力移形訣",cat:"ying",rarity:"rare",mods:{chargeMove:1,dmg:-.08},desc:"質變·蓄力可移動：蓄力期間移速接近常速（可走位蓄力），招式傷害 -8%",tags:["蓄力","位移"]},
+{id:"xuyi",name:"蓄力移形訣",cat:"ying",rarity:"rare",mods:{chargeMove:1,dmg:-.08},desc:"質變·蓄力可移動：蓄力期間移速接近常速（可走位蓄力；無此詞條蓄力時方向鍵不位移），招式傷害 -8%",tags:["蓄力","位移"]},
 {id:"manxu",name:"滿蓄派生訣",cat:"kuang",rarity:"rare",mods:{fullChargeDerive:1},desc:"質變·滿蓄力派生：滿蓄力釋放追加派生一擊並開啟派生窗",tags:["蓄力"]}
 ];
 CF_GEMS.forEach(function(d){

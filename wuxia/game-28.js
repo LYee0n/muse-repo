@@ -23,6 +23,7 @@ function sprCan(){
   if(!document.body.classList.contains("playing"))return false;
   const p=G.player;
   return p.z<=12&&p.stagger<=0&&!p.blocking&&!G.heavyCharge&&!G.charge&&
+    playerMoveLock()>=1&& /* 招式中雙擊方向只作搓招緩衝，不啟動衝刺 */
     !SPR.exhausted&&SPR.stamina>1;
 }
 function sprStart(dir,via){
@@ -166,7 +167,8 @@ update=function(dt){
       if(!keepDir||p.z>12||p.stagger>0||p.blocking||
          G.heavyCharge||G.charge)sprStop();
       else{
-        if(SPR.via!=="double")SPR.dir=dir;
+        /* 衝刺攻擊等招式期間不改衝刺方向/朝向（方向只作緩衝） */
+        if(SPR.via!=="double"&&playerMoveLock()>=1)SPR.dir=dir;
         p.faceSign=SPR.dir;p.face=SPR.dir>0?0:Math.PI;
         SPR.stamina-=26*dt;SPR.regenDelay=.8;
         if(SPR.stamina<=0){
@@ -209,7 +211,8 @@ update=function(dt){
 const sprPrevUpdateEnemy=updateEnemy;
 updateEnemy=function(e,dt){
   if(SPR.on&&G&&e&&e.hp>0&&!e._labDummy&&(e.z||0)<=14&&
-     e.stun<=0&&e.windup<=0&&e.exhausted<=0){
+     e.stun<=0&&e.windup<=0&&e.exhausted<=0&&
+     (e.swingT||0)<=0&&(e.castLockT||0)<=0){ /* 敵人招式期間不追擊走位 */
     const p=G.player,dx=p.x-e.x;
     if(Math.abs(dx)>e.range){
       const boost=(e.boss||e.elite)?.07:.14;
