@@ -43,10 +43,11 @@ const KG_GRAMMAR={
  fengleiQiang:{martial:"taunt",note:"武學鍵＝嘲諷震懾（仇恨/戰意），非主攻"},
  xuanfengQiang:{baseline:true,note:"基準型（通用文法）：聚攏控場＋派生累積槍勢"},
  quyeQiang:{martial:"stance",note:"武學鍵＝立架架勢（非攻擊，卸勢反擊）"},
- zhibiShan:{martial:"terrain",note:"武學鍵＝風牆地形（阻投射/推敵）＋騰空"},
- yaodianShan:{charged:"heal",martial:"summon",special:"heal",note:"武學鍵召喚水人、特殊鍵治療、蓄力治療護盾"},
+ zhibiShan:{light:"charge",martial:"terrain",note:"輕擊彈道可蓄力旋風浮空上滯骨；武學鍵＝風牆地形（阻投射/推敵）＋彈道增傷＋騰空"},
+ yaodianShan:{heavy:"heal",charged:"heal",martial:"summon",special:"heal",note:"輕擊遠程四段彈道、重擊治療鍵、武學鍵召喚水人、特殊鍵治療、蓄力治療護盾"},
+ sanJichu:{baseline:true,note:"基礎傘文法：輕連段近身傘擊、重傘面重掃、蓄撐傘飛天（無遠程核心）"},
  caoyeShan:{martial:"terrain",note:"武學鍵＝周身風場地形增益"},
- chunseSan:{light:"charge",special:"maintain",note:"輕擊可蓄力升空（春飛燕型：按住 J 蓄檔，鬆開升空）；特殊鍵脫手傘維持"},
+ chunseSan:{light:"charge",special:"maintain",note:"輕重擊近身傘擊；輕擊可蓄力升空持續射擊（按住 J 蓄檔鬆開）；特殊鍵脫手傘維持射擊（繁花≥50、每秒耗 10）"},
  yinhunSan:{martial:"state",special:"maintain",note:"武學鍵增傷狀態＋治療、特殊鍵脫手治療傘維持（皆非純攻擊）"},
  youchunSan:{martial:"state",special:"swap-pose",note:"武學鍵葬花狀態、特殊鍵幻影換位"},
  sangouDao:{heavy:"state",note:"重擊鍵＝嗔焰點燃業火狀態（無攻擊，耗業火開形態）；按住 K 旋衝斬"},
@@ -60,7 +61,8 @@ const KG_GRAMMAR={
  pozhenDao:{special:"state",note:"特殊鍵＝鐵衣姿態開關（持續耗內力，關閉後冷卻）"},
  zhanxueDao:{martial:"dash-derive",note:"武學鍵＝滑鏟派生器（取消接輕擊/派生/寶石）"},
 };
-const KG_LABEL={chunseSan:{light:"連段·蓄力"},sangouDao:{heavy:"狀態·點燃"},
+const KG_LABEL={chunseSan:{light:"近身·蓄力升空"},zhibiShan:{light:"彈道·蓄力旋風",special:"突進/追擊"},
+ yaodianShan:{heavy:"治療"},sangouDao:{heavy:"狀態·點燃"},
  duanshuiDao:{heavy:"持續"},chuixiangQuan:{heavy:"花費"},
  jingshenQiang:{special:"結算"},suotianBiao:{martial:"位移"},
  zhanxueDao:{martial:"滑鏟派生"},youchenBiao:{charged:"蓄力姿態"},
@@ -127,8 +129,11 @@ function kgRetuneMoves(){
     delete a._movesObj;
   }
   if(a=A("chunseSan")){
-    a.moves.light[0].desc="點按 J 傘擊連段；按住 J 蓄力（春飛燕型）：蓄檔鬆開升空傘旋，滿檔春飛燕升空定身（耗繁花 20）；輕擊蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）";
-    a.routes.unshift("按住 J 蓄力春飛燕升空定身 → 空中輕擊 → ←+K 脫手傘維持彈道 → 易武切扇浮空強化");
+    a.moves.light[0].desc="點按 J 近身傘擊三段（與基礎傘共用文法）；按住 J 蓄力：鬆開升空持續射擊，命中快速回繁花，檔位越高射擊越久；輕擊蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）";
+    delete a._movesObj;
+  }
+  if(a=A("zhibiShan")){
+    a.moves.light[0].desc="點按 J 扇風刃彈道三段；按住 J 蓄力旋風：鬆開旋風浮空並上滯骨，檔位越高挑飛越強；輕擊蓄力可被受擊中斷";
     delete a._movesObj;
   }
   if(a=A("duanshuiDao")){
@@ -571,12 +576,12 @@ releaseHeavy=function(){
   KG.sustainT=0;KG.sustainFree=0;
   return _kgPrevReleaseHeavy();
 };
-/* ---------- 春色輕擊蓄力（春飛燕型） ---------- */
+/* ---------- 輕擊蓄力：春色升空射擊 / 執筆旋風滯骨 ---------- */
 const _kgPrevPressLight=comboPressLight;
 comboPressLight=function(){
   if(!G||G.dead||G.paused||modalOpen)return _kgPrevPressLight();
   const art=maCurArt(),p=G.player;
-  if(!art||art.id!=="chunseSan"||p.z>12||p.stagger>0||p.blocking||
+  if(!art||(art.id!=="chunseSan"&&art.id!=="zhibiShan")||p.z>12||p.stagger>0||p.blocking||
      G.heavyCharge||G.charge)return _kgPrevPressLight();
   if(KG.lightCharge)return; /* 按住中重複邊緣忽略 */
   if(G.dashWindow>0)return _kgPrevPressLight();
@@ -584,7 +589,7 @@ comboPressLight=function(){
   const toks=recent.map(d=>d.tok);
   if(toks.length>=2&&toks[toks.length-1]==="F"&&toks[toks.length-2]==="F")
     return _kgPrevPressLight(); /* →→+J 突進搓招優先 */
-  KG.lightCharge={t0:G.time,tier:0};
+  KG.lightCharge={t0:G.time,tier:0,artId:art.id};
   kgPose("lightCharge",.7);
 };
 const _kgPrevLightAttack=lightAttack;
@@ -594,33 +599,42 @@ lightAttack=function(){
 };
 function kgChunseRelease(held){
   const art=maCurArt(),p=G.player,def=curWeapon().def,sg=aimSign();
+  const chargeArt=KG.lightCharge&&KG.lightCharge.artId;
   KG.lightCharge=null;
-  if(!art||art.id!=="chunseSan")return;
-  if(held<.22){_kgPrevPressLight();return;} /* 點按＝傘擊連段 */
-  let tier=held>=.85?3:held>=.5?2:1;
-  const st=G.ma2;
-  if(tier===3&&st&&st.res.fanhua<20){
-    tier=2;
-    floater(p.x,p.y-72,"繁花不足 20——春飛燕降為二檔升空","#e8cf96",14);
-  }
-  if(tier===3&&st)st.res.fanhua-=20;
+  if(!art||art.id!==chargeArt)return;
+  if(held<.22){_kgPrevPressLight();return;} /* 點按＝輕擊連段 */
+  const tier=held>=.85?3:held>=.5?2:1;
   const act=comboRegisterAct("light",0,null);
-  act.dur=.55;act.hit=true;act.tags=["近戰","蓄力","浮空"];act.fnType="charge";act.slot="light";
-  p.atkCd=Math.max(p.atkCd,.4);
-  p.vz=Math.max(p.vz,[0,400,580,740][tier]);
-  p.jumps=Math.max(p.jumps,1);
-  const bd=effBaseDmg();
-  maSwing({angle:aimAngle(),range:140+tier*18,arc:tier>=2?200:160,
-    dmgMult:.95+tier*.45,knock:260+tier*60,launch:300+tier*90,postureMult:1.7,flow:8,
-    weaponDef:def,baseDmg:bd,tags:["近戰","蓄力","浮空"],
-    fxKind:"spin",fxPower:.5+tier*.15},
-    {light:true,chargeTier:tier,rootDur:tier===3?2.2:tier===2?1.4:0,
-     resGain:["fanhua",8]});
-  airRing(p.x,p.y,p.z+58,80+tier*22,"#e8b8c4",.6);
-  groundRing(p.x,p.y,110+tier*30,"#e8b8c4",.55,4.2);
-  if(tier===3)calliFx("春飛燕","#e8b8c4",38);
-  floater(p.x,p.y-72,["","傘旋升空·一檔","春飛燕升空·二檔定身","春飛燕·滿檔升空定身！"][tier],
-    "#e8b8c4",tier===3?18:15);
+  act.dur=.55;act.hit=true;act.fnType="charge";act.slot="light";
+  if(art.id==="zhibiShan"){
+    act.tags=["投射","蓄力","浮空"];
+    p.atkCd=Math.max(p.atkCd,.42);
+    maSwing({angle:aimAngle(),range:150+tier*22,arc:170,
+      dmgMult:.9+tier*.4,knock:220+tier*50,launch:380+tier*110,postureMult:1.6,flow:8,
+      weaponDef:def,baseDmg:effBaseDmg(),tags:["投射","蓄力","浮空"],
+      fxKind:"spin",fxPower:.5+tier*.15},
+      {light:true,chargeTier:tier,zhigu:1,resGain:["dew",8]});
+    airRing(p.x,p.y,p.z+58,80+tier*22,"#7fd8b8",.6);
+    groundRing(p.x,p.y,110+tier*30,"#7fd8b8",.55,4.2);
+    if(tier===3)calliFx("旋風浮空","#7fd8b8",38);
+    floater(p.x,p.y-72,["","旋風浮空·一檔","旋風浮空·二檔滯骨","旋風浮空·滿檔滯骨！"][tier],
+      "#7fd8b8",tier===3?18:15);
+  }else{
+    act.tags=["投射","蓄力","浮空"];
+    p.atkCd=Math.max(p.atkCd,.4);
+    p.vz=Math.max(p.vz,[0,430,600,760][tier]);
+    p.jumps=Math.max(p.jumps,1);
+    const shots=[0,5,8,12][tier];
+    for(let i=0;i<shots;i++)G.pending.push({t:.06+i*.13,fn:()=>{if(G.dead)return;
+      p.vz=Math.max(p.vz,24); /* 撐傘旋轉浮空持續射擊 */
+      ma2Shoot({mult:.4+tier*.09,speed:860,range:440,knock:30,
+        ctx:{light:true,chargeTier:tier,resGain:["fanhua",3]}});}});
+    airRing(p.x,p.y,p.z+58,80+tier*22,"#e8b8c4",.6);
+    groundRing(p.x,p.y,110+tier*30,"#e8b8c4",.55,4.2);
+    if(tier===3)calliFx("春飛燕","#e8b8c4",38);
+    floater(p.x,p.y-72,["","升空射擊·一檔","升空射擊·二檔","春飛燕·滿檔升空射擊！"][tier],
+      "#e8b8c4",tier===3?18:15);
+  }
   kgPose("lightCharge",.5);
   G.deriveWindow=Math.max(G.deriveWindow,1.1);
   updateHud();
@@ -798,18 +812,20 @@ update=function(dt){
   _kgPrevUpdate(dt);
   if(!G||G.dead)return;
   const art=maCurArt(),p=G.player;
-  /* 春色輕擊蓄力 */
+  /* 輕擊蓄力（春色升空射擊/執筆旋風） */
   if(KG.lightCharge){
-    if(p.stagger>0||G.paused||modalOpen||!art||art.id!=="chunseSan"){
+    if(p.stagger>0||G.paused||modalOpen||!art||art.id!==KG.lightCharge.artId){
       KG.lightCharge=null;
     }else{
       const held=G.time-KG.lightCharge.t0;
       const tier=held>=.85?3:held>=.5?2:held>=.22?1:0;
       if(tier>KG.lightCharge.tier){
         KG.lightCharge.tier=tier;
-        floater(p.x,p.y-66,["","春飛燕蓄力一檔","二檔·升空定身","滿檔·春飛燕！"][tier],
-          "#e8b8c4",14+tier);
-        airRing(p.x,p.y,p.z+58,56+tier*18,"#e8b8c4",.45);
+        const zb=art.id==="zhibiShan";
+        floater(p.x,p.y-66,zb?["","旋風蓄力一檔","二檔·旋風滯骨","滿檔·旋風浮空！"][tier]:
+          ["","升空蓄力一檔","二檔·升空射擊","滿檔·春飛燕！"][tier],
+          zb?"#7fd8b8":"#e8b8c4",14+tier);
+        airRing(p.x,p.y,p.z+58,56+tier*18,zb?"#7fd8b8":"#e8b8c4",.45);
       }
       if(tier>0)kgPose("lightCharge",.25);
       if(!input.atkHeld)kgChunseRelease(held);
@@ -856,12 +872,12 @@ if(!G||!art)return"";
 const buff=G.maBuff||{},st=G.ma2,b2=st?st.buff:{},p=G.player;
 const sec=v=>v>0?v.toFixed(1)+"s":"";
 if(slot==="light"){
-if(art.id==="chunseSan"){
+if(art.id==="chunseSan"||art.id==="zhibiShan"){
 if(KG.lightCharge){
 const held=G.time-KG.lightCharge.t0;
 return"蓄力"+(held>=.85?"滿檔":held>=.5?"二檔":held>=.22?"一檔":"…");
 }
-return"按住蓄力升空";
+return art.id==="chunseSan"?"按住蓄力升空射擊":"按住蓄力旋風";
 }
 return"";
 }
@@ -906,6 +922,8 @@ return luopo?"失魂落魄·可引爆":mx>0?"失魂 "+mx+"/5":"需失魂前置";
 }
 if((art.id==="chunseSan"||art.id==="yinhunSan")&&b2.umbrellaT>0)
 return"脫手傘維持 "+sec(b2.umbrellaT);
+if(art.id==="chunseSan")return"繁花 "+Math.floor(st?st.res.fanhua:0)+"/50 啟動";
+if(art.id==="zhibiShan"&&b2.shadowT>0)return"水影 "+sec(b2.shadowT)+" 閃回";
 if(art.id==="youchenBiao"&&b2.ratT>0)return"鼠鼠維持 "+sec(b2.ratT);
 if(art.id==="yaodianShan"&&b2.healT>0)return"治療中 "+sec(b2.healT);
 if(art.id==="xuanshenQuan"){
@@ -970,9 +988,9 @@ if(stEl){
 const txt=kgSlotState(art,slot);
 if(stEl.textContent!==txt)stEl.textContent=txt;
 }
-if(slot==="light"&&art.id==="chunseSan"&&KG.lightCharge){
+if(slot==="light"&&(art.id==="chunseSan"||art.id==="zhibiShan")&&KG.lightCharge){
 const nm=b.querySelector(".nm");
-if(nm)nm.textContent="春飛燕蓄力";
+if(nm)nm.textContent=art.id==="chunseSan"?"春飛燕蓄力":"旋風蓄力";
 b.classList.add("ready");
 }
 if(slot==="heavy"){

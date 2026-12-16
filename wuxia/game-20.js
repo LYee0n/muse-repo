@@ -19,7 +19,7 @@
 const SPECIAL_CD={ /* 特殊技逐套冷卻（秒）：資源成本高者短、無成本者長 */
   wumingJian:4,jiuhengJian:4,wumingQiang:4.5,jingshenQiang:4,fengleiQiang:5,
   xuanfengQiang:5,quyeQiang:5,
-  zhibiShan:4,yaodianShan:6,caoyeShan:5,chunseSan:6,yinhunSan:6,youchunSan:4.5,
+  zhibiShan:3,yaodianShan:6,caoyeShan:5,chunseSan:.6,sanJichu:5,yinhunSan:6,youchunSan:4.5,
   sangouDao:4.5,duanshuiDao:4.5,youchenBiao:6,xingyunBiao:4,suotianBiao:7,
   chuixiangQuan:4.5,xuanshenQuan:5,jiehuDao:6,pozhenDao:1.2,zhanxueDao:4.5};
 const CMD_CD={dash:2.2,airDash:2.2,launch:3,anti:2.4,airLaunch:2.4,low:2.6,

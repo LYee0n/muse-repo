@@ -118,7 +118,7 @@ function grResAgg(slot){
 }
 /* ---------- 武學資源統一介面（依當前武學資源名） ---------- */
 const GR_MA2_KEY={zhibiShan:"dew",yaodianShan:"dew",caoyeShan:"liufeng",
- chunseSan:"fanhua",yinhunSan:"dew",youchunSan:"canhong",sangouDao:"yehuo",
+ chunseSan:"fanhua",sanJichu:"fanhua",yinhunSan:"dew",youchunSan:"canhong",sangouDao:"yehuo",
  duanshuiDao:"kuangyin",youchenBiao:"enzipai",xingyunBiao:"enzipai",
  suotianBiao:"tianzhi",chuixiangQuan:"tianzhi",xuanshenQuan:"kuangyin"};
 function grResRef(art){
@@ -230,8 +230,11 @@ function grConflictText(art,def){
   const native=grNativeFn(art,def.slot);
   const xinfa=art.xinfa?("心法「"+art.xinfa.name+"」質變（"+(art.xinfa.tiers||[]).join("；")+"）"):"";
   if(def.id==="xushi"&&art.id==="chunseSan")
-    return "衝突：「"+art.name+"」輕擊原生蓄力（春飛燕）"+(xinfa?"與"+xinfa:"")+
+    return "衝突：「"+art.name+"」輕擊原生蓄力（升空射擊）"+(xinfa?"與"+xinfa:"")+
       "——以文法寶石為準，原生蓄力保留，蓄勢訣改為命中回繁花強化。";
+  if(def.id==="xushi"&&art.id==="zhibiShan")
+    return "衝突：「"+art.name+"」輕擊原生蓄力（旋風浮空滯骨）"+(xinfa?"與"+xinfa:"")+
+      "——以文法寶石為準，原生蓄力保留，蓄勢訣改為命中回露水強化。";
   if(def.id==="ranxin"&&art.id==="sangouDao")
     return "衝突：「"+art.name+"」重擊原生嗔焰點燃"+(xinfa?"與"+xinfa:"")+
       "——以文法寶石為準，燃心點燃成本降低、持續延長，原重擊仍併入派生。";
@@ -299,7 +302,7 @@ comboPressLight=function(){
   if(!G||G.dead||G.paused||modalOpen)return grPrevPressLight();
   if(grGrammarId()!=="xushi")return grPrevPressLight();
   const art=maCurArt(),p=G.player;
-  if(!art||art.id==="chunseSan")return grPrevPressLight(); /* 原生蓄力保留 */
+  if(!art||art.id==="chunseSan"||art.id==="zhibiShan")return grPrevPressLight(); /* 原生蓄力保留 */
   if(p.z>12||p.stagger>0||p.blocking||G.heavyCharge||G.charge||G.dashWindow>0)
     return grPrevPressLight();
   if(G._grLightCharge)return;
@@ -608,10 +611,10 @@ hitEnemy=function(e,dmg,opts){
       grGainRes(2,art,null);
     }
   }
-  if(grGrammarId()==="xushi"&&art&&art.id==="chunseSan"&&
+  if(grGrammarId()==="xushi"&&art&&(art.id==="chunseSan"||art.id==="zhibiShan")&&
      G.time>=(G._grChunseGainCdUntil||0)){
     G._grChunseGainCdUntil=G.time+.3;
-    grGainRes(3,art,"蓄勢回繁花");
+    grGainRes(3,art,art.id==="chunseSan"?"蓄勢回繁花":"蓄勢回露水");
   }
   return dealt;
 };
@@ -790,7 +793,7 @@ updateHud=function(){
   };
   if(gid==="ranxin"&&!G.heavyCharge)setNm("#heavyNm","燃心點燃");
   if(gid==="zhaohuan")setNm("#martialNm","脫手·"+art.moves.martial.name);
-  if(gid==="xushi"&&art.id!=="chunseSan")
+  if(gid==="xushi"&&art.id!=="chunseSan"&&art.id!=="zhibiShan")
     setNm("#lightNm",G._grLightCharge?"蓄勢蓄力":"輕擊·可蓄力");
 };
 /* ---------- 招式列功能標籤即時更新（文法改寫） ---------- */
@@ -819,7 +822,8 @@ function grAnnotateBar(){
           "·鬆開釋放");
         b.classList.add("ready");
       }else{
-        setState(art.id==="chunseSan"?"原生蓄力·命中回繁花":"按住蓄力（蓄勢訣）");
+        setState(art.id==="chunseSan"?"原生蓄力·命中回繁花":
+          art.id==="zhibiShan"?"原生蓄力·命中回露水":"按住蓄力（蓄勢訣）");
       }
       if(b.title.indexOf("蓄勢訣")<0)
         b.title+="\n文法「蓄勢訣」：輕擊鍵可蓄力，"+grConflictText(art,gr.def);

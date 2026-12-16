@@ -8,7 +8,7 @@
 /* ---------- 新武器類型註冊 ---------- */
 const MA2_WEAPONS=[
  {id:"shan",name:"扇",cat:"奇門 · 風刃",range:150,arc:64,cd:.40,dmg:.90,knock:110,special:"windblade",specName:"扇風刃",desc:"摺扇開合之間風刃成形，中距離投射、深度判定窄，乘風追擊浮空之敵。",color:"#bfe0d2",path:"rou",rhythm:"輕",martial:"乘風扇舞",martialDesc:"扇風騰空追擊浮空敵人"},
- {id:"san",name:"傘",cat:"奇門 · 脫手",range:104,arc:96,cd:.44,dmg:.94,knock:130,special:"umbrellaspin",specName:"傘旋袖劍",desc:"油紙傘可脫手漂浮自動攻擊，本人持袖劍近身連刺；定身、治療、幻影換位皆由此出。",color:"#e8b8c4",path:"rou",rhythm:"輕",martial:"飛花傘舞",martialDesc:"飛花定身後袖劍連刺"},
+ {id:"san",name:"傘",cat:"奇門 · 脫手",range:104,arc:96,cd:.44,dmg:.94,knock:130,special:"umbrellaspin",specName:"傘旋袖劍",desc:"油紙傘近身傘擊袖劍連刺（基礎文法）；春色傘式另有升空射擊、飛花彈道與脫手傘自動射擊等遠程核心，定身、治療、幻影換位皆由此出。",color:"#e8b8c4",path:"rou",rhythm:"輕",martial:"飛花傘舞",martialDesc:"飛花定身後袖劍連刺"},
  {id:"shengbiao",name:"繩鏢",cat:"軟兵 · 拉拽",range:146,arc:52,cd:.46,dmg:.98,knock:90,special:"ropepull",specName:"繩鏢縛足",desc:"繩鏢甩擊中距離拉拽縛足，鼠鼠協攻、失魂引爆、聚怪斷招。",color:"#e0a89a",path:"ji",rhythm:"輕",martial:"遊塵甩鏢",martialDesc:"甩鏢拉拽並連續踢倒"},
  {id:"shoujia",name:"手甲",cat:"拳掌 · 連打",range:76,arc:84,cd:.27,dmg:.86,knock:120,special:"fistflurry",specName:"鷹隼追擊",desc:"鋼製手甲拳拳到肉，六段連打末段召鷹隼追擊；蓄力重拳耗天志。",color:"#c8ccd4",path:"ji",rhythm:"輕",martial:"垂象砸拳",martialDesc:"躍起砸拳，鷹隼穿梭追擊"},
  {id:"shuangdao",name:"雙刀",cat:"短兵 · 連斬",range:86,arc:104,cd:.30,dmg:.92,knock:100,special:"twinbleed",specName:"雙刀血槽",desc:"雙刀連斬節奏極快，業火形態與酩酊派生兩種打法。",color:"#e8d2c2",path:"ji",rhythm:"輕",martial:"旋衝雙斬",martialDesc:"旋轉衝刺多段斬"},
@@ -67,32 +67,33 @@ const C2=(dash,launch,anti,back,low,gs,slam,ad,al)=>[
  {input:"空中↑+J",id:"airLaunch",name:al}];
 const MA2_ARTS=[
 {id:"zhibiShan",name:"執筆扇式",weaponType:"shan",path:"rou",role:"遠程輸出 · 浮空追擊",
- desc:"風牆浮空式：扇風刃中遠距離輸出，風牆擊退阻敵並借力騰空，乘風追擊浮空之敵。",
- resource:{name:"露水",max:100,gain:"扇風刃命中 +6、卸勢 +15",spend:"騰空追擊 30、風牆 10",cycle:"輕擊累積露水 → 風牆騰空 → 耗露水空中追擊 → 落下攻擊收尾"},
+ desc:"風牆彈道式：輕擊扇風刃彈道、輕蓄旋風浮空上滯骨、重擊三段近身扇擊；風牆阻敵並給彈道增傷（餵春色射擊），特殊鍵突進挑擊留水影，感知追擊浮空/滯骨/定身之敵。",
+ resource:{name:"露水",max:100,gain:"扇風刃命中 +6、重擊三段命中 +4、卸勢 +15",spend:"風牆 10",cycle:"輕擊彈道累積露水 → 風牆彈道增傷 → 輕蓄旋風/突進挑擊上滯骨 → 感知追擊（乘風五連）"},
  moves:{
-  light:[L2("扇風刃·一",205,42,["投射"]),L2("扇風刃·二",215,42,["投射"]),L2("扇風刃·三",225,48,["投射","浮空"])],
-  heavy:{name:"聚風重扇",desc:"點按 K：聚風重扇擊退",tags:["近戰","範圍"]},
+  light:[L2("扇風刃·一",330,36,["投射"]),L2("扇風刃·二",340,36,["投射"]),L2("扇風刃·三",360,42,["投射"])],
+  heavy:{name:"執筆三段",desc:"點按 K：近身扇擊三段",tags:["近戰"]},
   charged:{name:"突進兩段斬",desc:"按住 K 蓄力：突進兩段斬，蓄滿吸附距離更遠",tags:["近戰","位移","蓄力"]},
-  martial:{name:"風牆騰空",cd:7,cost:0,desc:"風牆擊退近敵、阻擋投射與非精英敵人，借力騰空後跳獲乘風，F 派生空中追擊",tags:["控制","位移"]},
-  special:{name:"騰空追擊",desc:"←+K：耗露水 30 對浮空/標記敵人空中三連，乘風時五連",tags:["近戰","浮空","位移"]},
+  martial:{name:"風牆騰空",cd:7,cost:0,desc:"耗露水 10：風牆 8 秒擊退近敵、阻擋投射與非精英敵人，騰空後跳帶閃避判定；彈道增傷 +20%（可疊 2 層，餵春色射擊），風牆結束得乘風，F 派生空中追擊",tags:["控制","位移"]},
+  special:{name:"突進挑擊",desc:"←+K：突進挑擊浮空並上滯骨，留水影 5 秒再按閃回；敵人浮空/滯骨/定身時改感知追擊騰空三連，乘風五連",tags:["近戰","浮空","位移"]},
   derivative:[{trigger:"風牆騰空後",name:"乘風追擊",desc:"空中追擊連段，命中回復露水"}],
-  perception:{condition:"敵人浮空",name:"浮空追擊提示",desc:"特殊技亮起，騰空追擊強化"} ,
-  swap:{name:"切入風刃",desc:"易武切入扇風刃一道"},
+  perception:{condition:"敵人浮空/滯骨/定身",name:"感知追擊提示",desc:"特殊技亮起，騰空追擊三連（乘風五連）"} ,
+  swap:{name:"切入風刃",desc:"易武切入扇風刃彈道一道"},
   airLight:{name:"空中扇風"},airFall:{name:"旋扇下墜"},
-  commands:C2("突進斬","挑飛風","對空扇","風牆後跳","掃葉扇風","震地扇風","旋扇墜","乘風掠影","挑空扇")},
- routes:["E 風牆騰空 → F 乘風追擊 → ←+K 騰空追擊五連 → 空中↓+J 旋扇下墜",
-  "輕擊三段扇風刃挑飛 → 跳起空中扇風 → ←+K 追擊 → R 易武切傘脫手",
+  commands:C2("突進斬","挑飛風","對空扇","突進挑擊","掃葉扇風","震地扇風","旋扇墜","乘風掠影","挑空扇")},
+ routes:["E 風牆彈道增傷 → R 易武切春色傘升空射擊/脫手傘吃增傷 → 切回 ←+K 感知追擊定身之敵",
+  "按住 J 輕蓄旋風浮空上滯骨 → ←+K 感知追擊三連 → 空中↓+J 旋扇下墜",
+  "←+K 突進挑擊留水影 → 輕擊彈道 → ←+K 閃回水影拉開",
   "寶石插入：風牆後插入寶石秘技 → F 追擊接回"],
- synergy:{pairPath:"rou",effect:"與柔控武學成流派：風牆持續延長、乘風追擊增傷"},
+ synergy:{pairPath:"rou",effect:"與春色傘式成牽絲·玉流派：風牆彈道增傷餵春色射擊，春色飛花定身餵執筆感知追擊"},
  unlock:{type:"steal",hint:"偷師挑戰（精英/Boss/秘境石碑）或兵器庫秘笈",price:260},
  gemTags:["投射","浮空","位移"],
  xinfa:{id:"zhibiXinfa",name:"執筆心訣",tiers:["Lv.5：風牆持續 +3 秒","Lv.10：乘風常駐至落地","Lv.15：空中追擊命中回復露水全滿"]}},
 {id:"yaodianShan",name:"藥典扇式",weaponType:"shan",path:"rou",role:"續航治療 · 護盾",
- desc:"水人治療式（單人化）：水袖扇擊累積露水，召喚水人定點治療並攻擊同帶敵人，水流治療給護盾。",
- resource:{name:"露水",max:100,gain:"輕擊命中 +7、水人治療期間緩回",spend:"水流治療 50、聚露蓄力 20",cycle:"輕擊累積露水 → 水人召喚續航 → 耗露水治療護盾 → 易武輸出"},
+ desc:"水人治療式（單人化）：輕擊遠程四段水袖彈道是唯一常規攻擊，重擊是治療鍵；召喚水人定點治療並攻擊同帶敵人，水流治療給護盾。",
+ resource:{name:"露水",max:100,gain:"輕擊彈道命中 +7、重擊治療 +12、水人治療期間緩回",spend:"水流治療 50、聚露蓄力 20",cycle:"遠程輕擊累積露水 → 重擊治療回露水 → 水人召喚續航 → 耗露水治療護盾 → 易武輸出"},
  moves:{
-  light:[L2("水袖扇擊·一",150,72,["近戰"]),L2("水袖扇擊·二",155,72,["近戰"]),L2("水袖扇擊·三",160,84,["近戰","範圍"])],
-  heavy:{name:"水波扇",desc:"點按 K：水波扇擊退並回露水",tags:["近戰","範圍"]},
+  light:[L2("水袖扇擊·一",320,36,["投射"]),L2("水袖扇擊·二",330,36,["投射"]),L2("水袖扇擊·三",340,40,["投射"]),L2("水袖扇擊·四",360,44,["投射"])],
+  heavy:{name:"水袖治療",desc:"點按 K：治療自身並回露水（非攻擊，治療鍵）",tags:["治療"]},
   charged:{name:"聚露蓄力",desc:"按住 K 蓄力：耗露水回復自身並給護盾，蓄滿護盾更厚",tags:["治療","護盾","蓄力"]},
   martial:{name:"召喚水人",cd:12,cost:0,desc:"水人定點 7 秒：治療範圍內自身並攻擊同深度帶敵人；露水滿時 F 大治療",tags:["治療","持續","召喚"]},
   special:{name:"水流治療",desc:"←+K：耗露水 50 持續回復＋護盾",tags:["治療","護盾","持續"]},
@@ -101,12 +102,12 @@ const MA2_ARTS=[
   swap:{name:"切入治療波",desc:"易武切入治療波回復自身"},
   airLight:{name:"空中水袖"},airFall:{name:"水花墜"},
   commands:C2("水袖突進","水柱挑飛","對空水袖","後躍治療","掃葉水波","水花震地","水花墜","掠空水袖","挑空水袖")},
- routes:["輕擊累積露水 → E 召喚水人 → ←+K 水流治療護盾 → R 易武切傘增傷輸出",
+ routes:["遠程輕擊四段累積露水 → E 召喚水人 → ←+K 水流治療護盾 → R 易武切傘增傷輸出",
   "聚露蓄力護盾 → 水人治療 → 露水滿 F 大治療",
   "寶石插入：水人期間插入寶石秘技輸出，治療不斷"],
  synergy:{pairPath:"rou",effect:"與柔控武學成流派：治療效果提升、露水回復加速"},
  unlock:{type:"sect",hint:"門派/偷師或兵器庫秘笈",price:220},
- gemTags:["治療","持續","範圍"],
+ gemTags:["投射","治療","持續"],
  xinfa:{id:"yaodianXinfa",name:"藥典心訣",tiers:["Lv.5：水人持續 +3 秒","Lv.10：治療溢出轉護盾","Lv.15：露水滿時治療附帶淨化與霸體"]}},
 {id:"caoyeShan",name:"草野扇式",weaponType:"shan",path:"rou",role:"風場增益 · 瞬移輸出",
  desc:"風場瞬移式：瞬移揮扇獲流風，周身風場增益傷敵，流風強化二段風場。",
@@ -129,32 +130,52 @@ const MA2_ARTS=[
  unlock:{type:"explore",hint:"探索線索/門派或兵器庫秘笈",price:240},
  gemTags:["投射","位移","範圍"],
  xinfa:{id:"caoyeXinfa",name:"草野心訣",tiers:["Lv.5：流風持續翻倍","Lv.10：瞬移可穿敵並留風刃","Lv.15：風場期間輕擊附帶瞬移追擊"]}},
-{id:"chunseSan",name:"春色傘式",weaponType:"san",path:"rou",role:"脫手彈道 · 定身控制",
- desc:"脫手傘式：飛花定身，脫手傘固定深度帶自動彈道攻擊，本人持袖劍；對浮空敵強化彈道。",
- resource:{name:"繁花",max:100,gain:"傘擊/袖劍命中 +6、定身命中 +15",spend:"脫手傘 40",cycle:"輕擊累積繁花 → 飛花定身 → 脫手傘彈道 → 易武切扇浮空強化彈道"},
+{id:"sanJichu",name:"傘基礎武學",weaponType:"san",path:"rou",role:"近身傘擊 · 基礎文法",base:true,
+ desc:"基礎傘式：只有近身招式組——傘擊袖劍三段、傘面重掃、撐傘飛天、袖劍連刺、後躍飛花。飛花彈道與脫手傘射擊等遠程核心是春色傘式專屬。",
+ resource:{name:"繁花",max:100,gain:"傘擊/袖劍命中 +6",spend:"後躍飛花 10",cycle:"近身傘擊累積繁花 → 袖劍連刺/傘旋掃收尾 → 後躍飛花拉開距離"},
  moves:{
   light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("傘旋掃",118,120,["近戰","範圍"])],
   heavy:{name:"傘面重掃",desc:"點按 K：傘面重掃擊退",tags:["近戰","範圍"]},
   charged:{name:"撐傘飛天",desc:"按住 K 蓄力：升空範圍傷，蓄滿落下強化範圍攻擊；蓄力可被受擊中斷",tags:["近戰","範圍","蓄力"]},
-  martial:{name:"飛花勁",cd:8,cost:0,desc:"定身非精英 3 秒（連續定身衰減），Boss 削架勢；命中後 F 袖劍連刺",tags:["控制"]},
-  special:{name:"脫手傘",desc:"←+K：耗繁花 40，傘漂浮同深度帶自動彈道攻擊 8 秒，自身持袖劍可易武；浮空敵強化彈道",tags:["投射","持續","召喚"]},
-  derivative:[{trigger:"飛花定身命中後",name:"袖劍連刺",desc:"袖劍三連刺追擊定身敵人"}],
-  perception:{condition:"敵人浮空且脫手傘存在",name:"強化彈道提示",desc:"脫手傘彈道強化並延長浮空"},
-  swap:{name:"切入飛花",desc:"易武切入飛花短暫定身"},
+  martial:{name:"袖劍連刺",cd:5,cost:0,desc:"突進袖劍三連刺，命中後 F 傘旋掃派生",tags:["近戰","位移"]},
+  special:{name:"後躍飛花",desc:"←+K：耗繁花 10 後躍拉開距離並飛花短定身",tags:["控制","位移"]},
+  derivative:[{trigger:"袖劍連刺後",name:"傘旋掃",desc:"傘面大範圍旋掃追擊"}],
+  perception:{condition:"卸勢成功",name:"撐傘反震",desc:"感知反制傘面反震"},
+  swap:{name:"切入傘旋掃",desc:"易武切入傘面旋掃"},
   airLight:{name:"空中傘旋"},airFall:{name:"撐傘墜擊"},
   commands:C2("袖劍突進","傘挑飛","對空傘","後躍飛花","掃腿傘旋","傘面震地","撐傘墜擊","掠空傘旋","挑空傘")},
- routes:["E 飛花定身 → F 袖劍連刺 → ←+K 脫手傘 → R 易武切扇風牆浮空，脫手傘強化彈道",
-  "輕擊累積繁花 → 脫手傘 → 袖劍連段 → 撐傘飛天落擊",
-  "寶石插入：脫手傘期間插入寶石秘技，彈道同步"],
- synergy:{pairPath:"rou",effect:"與柔控武學成流派：定身時間延長、脫手傘彈道加速"},
- unlock:{type:"steal",hint:"偷師挑戰（精英/Boss/秘境石碑）或兵器庫秘笈",price:260},
- gemTags:["投射","控制","持續"],
- xinfa:{id:"chunseXinfa",name:"春色心訣",tiers:["Lv.5：脫手傘消耗減半","Lv.10：定身不衰減","Lv.15：脫手傘雙彈道"]}},
-{id:"yinhunSan",name:"引魂傘式",weaponType:"san",path:"rou",role:"脫手治療 · 增傷",
- desc:"引魂治療式（單人化）：擲傘增傷治療，脫手傘自動治療自身並回露水，旋傘延長氣竭。",
- resource:{name:"露水",max:100,gain:"傘擊/袖劍命中 +6、脫手傘治療期間緩回",spend:"脫手傘治療 40",cycle:"輕擊累積露水 → 擲傘增傷 → 脫手傘治療續航 → 易武切藥典扇雙召喚"},
+ routes:["輕擊三段傘擊袖劍 → E 袖劍連刺 → F 傘旋掃 → ←+K 後躍飛花拉開",
+  "蓄力撐傘飛天升空 → 落下範圍攻擊 → 輕擊三段",
+  "寶石插入：傘旋掃取消窗插入寶石秘技 → 袖劍連刺接回"],
+ synergy:{pairPath:"rou",effect:"與柔控武學成流派：定身時間延長"},
+ unlock:{type:"start",hint:"基礎武學",price:0},
+ gemTags:["近戰","範圍"],xinfa:null},
+{id:"chunseSan",name:"春色傘式",weaponType:"san",path:"rou",role:"遠程核心 · 定身控場",
+ desc:"遠程核心式：輕重擊是近身傘擊（與基礎傘共用文法，前後搖大），遠程輸出靠輕擊蓄力升空持續射擊、飛花彈道定身、脫手傘自動射擊與蓄力飛天下落；繁花循環維持脫手傘。",
+ resource:{name:"繁花",max:100,gain:"輕重傘擊命中 +6、升空射擊命中 +3、飛花定身命中 +15",spend:"脫手傘啟動需繁花≥50，維持每秒耗 10（再按收傘）",cycle:"近身傘擊/升空射擊累積繁花 → 飛花定身 → 脫手傘維持射擊 → 易武切扇浮空強化彈道"},
  moves:{
-  light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("旋傘掃",118,120,["近戰","範圍"])],
+  light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("傘旋掃",118,120,["近戰","範圍"])],
+  heavy:{name:"傘擊四段",desc:"點按 K：近身傘擊四段（前後搖大）；輕擊後搖點按改交叉派生旋傘回風（迴旋傘來回彈道）",tags:["近戰"]},
+  charged:{name:"花天傘舞",desc:"按住 K 蓄力：撐傘飛起周身範圍傷並散射花瓣彈道，空中蓄力依時長分普通/強化下落；蓄力可被受擊中斷",tags:["投射","範圍","蓄力"]},
+  martial:{name:"飛花勁",cd:8,cost:0,desc:"飛花彈道定身非精英 3 秒（連續定身衰減），Boss/精英削架勢；命中回繁花，F 袖劍連刺",tags:["投射","控制"]},
+  special:{name:"脫手傘",desc:"←+K：繁花≥50 拋傘自動跟隨射擊（每秒耗繁花 10，再按收傘），自身持袖劍可易武；浮空敵強化彈道並延長浮空",tags:["投射","持續","召喚"]},
+  derivative:[{trigger:"飛花定身命中後",name:"袖劍連刺",desc:"F 袖劍三連刺追擊定身敵人；交叉派生：輕後搖點按 K 旋傘回風（迴旋傘來回）、重後搖點按 J 袖劍追花突進"}],
+  perception:{condition:"敵人浮空且脫手傘存在",name:"強化彈道提示",desc:"脫手傘彈道強化並延長浮空"},
+  swap:{name:"切入飛花",desc:"易武切入飛花彈道短暫定身"},
+  airLight:{name:"空中傘旋"},airFall:{name:"撐傘墜擊"},
+  commands:C2("袖劍追花","傘挑飛","對空傘","脫手傘","掃腿傘旋","傘面震地","撐傘墜擊","掠空傘旋","挑空傘")},
+ routes:["按住 J 蓄力升空持續射擊回繁花 → E 飛花定身 → F 袖劍連刺 → ←+K 脫手傘維持射擊 → R 易武切扇浮空強化彈道",
+  "輕擊三段近身傘擊 → 後搖點按 K 旋傘回風；重擊四段 → 後搖點按 J 袖劍追花",
+  "寶石插入：脫手傘維持期間插入寶石秘技，彈道同步"],
+ synergy:{pairPath:"rou",effect:"與執筆扇式成牽絲·玉流派：飛花定身餵執筆感知追擊，執筆風牆彈道增傷餵春色射擊"},
+ unlock:{type:"steal",hint:"偷師挑戰（精英/Boss/秘境石碑）或兵器庫秘笈",price:260},
+ gemTags:["投射","蓄力","控制","持續","近戰"],
+ xinfa:{id:"chunseXinfa",name:"春色心訣",tiers:["Lv.5：脫手傘啟動門檻繁花 25、維持消耗減半（每秒 5）","Lv.10：定身不衰減","Lv.15：脫手傘雙彈道"]}},
+{id:"yinhunSan",name:"引魂傘式",weaponType:"san",path:"rou",role:"脫手治療 · 增傷",
+ desc:"引魂治療式（單人化）：輕擊三段飛花彈道，擲傘增傷治療，脫手傘自動治療自身並回露水，旋傘延長氣竭。",
+ resource:{name:"露水",max:100,gain:"輕擊彈道命中 +6、脫手傘治療期間緩回",spend:"脫手傘治療 40",cycle:"遠程輕擊累積露水 → 擲傘增傷 → 脫手傘治療續航 → 易武切藥典扇雙召喚"},
+ moves:{
+  light:[L2("引魂飛花·一",320,36,["投射"]),L2("引魂飛花·二",330,36,["投射"]),L2("引魂飛花·三",350,44,["投射"])],
   heavy:{name:"旋傘掃擊",desc:"點按 K：旋傘掃擊擊退",tags:["近戰","範圍"]},
   charged:{name:"推傘旋轉",desc:"按住 K 蓄力：推傘旋轉多段，命中氣竭敵人延長氣竭，蓄滿強化",tags:["近戰","範圍","蓄力"]},
   martial:{name:"擲傘增傷",cd:11,cost:0,desc:"自身增傷 12 秒＋治療；與藥典扇式同流派增傷提升；增傷期間 F 追加袖劍",tags:["治療","持續"]},
@@ -169,7 +190,7 @@ const MA2_ARTS=[
   "寶石插入：增傷期間插入寶石秘技全吃增傷"],
  synergy:{pairPath:"rou",effect:"與藥典扇式同流派：增傷提升、治療效果提升"},
  unlock:{type:"steal",hint:"偷師挑戰（精英/Boss/秘境石碑）或兵器庫秘笈",price:260},
- gemTags:["治療","持續","控制"],
+ gemTags:["投射","治療","持續"],
  xinfa:{id:"yinhunXinfa",name:"引魂心訣",tiers:["Lv.5：增傷持續 +6 秒","Lv.10：脫手傘同時攻擊敵人","Lv.15：氣竭延長上限翻倍"]}},
 {id:"youchunSan",name:"遊春傘式",weaponType:"san",path:"ji",role:"迴旋傘 · 幻影換位",
  desc:"幻影換位式：迴旋傘來回兩段傷並留幻影傘，撐傘旋轉聚怪，與幻影交換位置與深度帶。",
@@ -343,6 +364,7 @@ const MA2_ARTS=[
 MA2_ARTS.forEach(a=>{
   if(MA_BY_ID[a.id])return;
   MA_ARTS.push(a);MA_BY_ID[a.id]=a;MA_PHASE1.add(a.id);
+  if(a.base)MA_UNLOCKED.add(a.id); /* 基礎武學（如傘基礎武學）預設可用 */
   if(a.xinfa&&!XINFA.some(x=>x.id===a.xinfa.id))
     XINFA.push({id:a.xinfa.id,name:a.xinfa.name,path:a.path,fx:{},
       desc:"「"+a.name+"」專屬心法："+a.xinfa.tiers.join("；")+"（裝備心法欄 +5 重，鑲嵌寶石等級疊加）"});
@@ -359,12 +381,14 @@ function ma2Ensure(){
       healT:0,healRate:0,shieldT:0,shieldAmt:0,windfieldT:0,liufengT:0,
       umbrellaT:0,umbrellaKind:null,umbrellaX:0,umbrellaY:0,umbrellaAtkT:0,
       dmgBuffT:0,dmgBuffAmt:0,zanghuaT:0,yehuoFormT:0,mingdingT:0,duanzui:0,powangT:0,
-      ratT:0,ratCount:1,ratAlt:0,huirenT:0,stanceT:0,stanceTier:0,drunkT:0,rootLockT:0},
-    phantom:null,hitCount:0,chargeStore:2,chargeStoreT:0,specialAlt:0};
+      ratT:0,ratCount:1,ratAlt:0,huirenT:0,stanceT:0,stanceTier:0,drunkT:0,rootLockT:0,
+      projBuffT:0,projBuffStacks:0,shadowT:0,shadowX:0,shadowY:0},
+    phantom:null,hitCount:0,chargeStore:2,chargeStoreT:0,specialAlt:0,
+    crossKind:null,crossUntil:0};
   return G.ma2;
 }
 function ma2ResKey(art){
-  return {zhibiShan:"dew",yaodianShan:"dew",caoyeShan:"liufeng",chunseSan:"fanhua",
+  return {zhibiShan:"dew",yaodianShan:"dew",caoyeShan:"liufeng",chunseSan:"fanhua",sanJichu:"fanhua",
     yinhunSan:"dew",youchunSan:"canhong",sangouDao:"yehuo",duanshuiDao:"kuangyin",
     youchenBiao:"enzipai",xingyunBiao:"enzipai",suotianBiao:"tianzhi",
     chuixiangQuan:"tianzhi",xuanshenQuan:"kuangyin"}[art.id]||null;
@@ -416,10 +440,33 @@ function ma2Swing(o,ctx){return maSwing(o,ctx||{});}
 function ma2Multi(n,interval,fn){for(let i=0;i<n;i++)G.pending.push({t:i*interval,fn:()=>{if(!G.dead)fn(i);}});}
 function ma2Proj(o){
   const p=G.player,sg=o.sg||aimSign();
-  spawnProj({x:p.x+sg*26,y:beltY(o.y!=null?o.y:p.y),vx:sg*(o.speed||780),vy:o.vy||0,
-    r:o.r||12,life:o.life||.55,z:o.z||52,dmg:skillDmg(o.mult||1.2),
+  spawnProj({x:o.x!=null?o.x:p.x+sg*26,y:beltY(o.y!=null?o.y:p.y),vx:sg*(o.speed||780),vy:o.vy||0,
+    r:o.r||12,life:o.life||.55,z:o.z!=null?o.z:52,dmg:skillDmg(o.mult||1.2),
     kind:o.kind||"swordqi",pierce:o.pierce!==false,posture:o.posture||24,
+    knock:o.knock,launch:o.launch,chain:o.chain||0,
     maCtx:Object.assign({artId:maCurArt()?maCurArt().id:null},o.ctx||{})});
+}
+/* 遠程彈道：朝向前方敵人做深度/高度瞄準輔助，吃投射標籤寶石與斷翠彈道增傷 */
+function ma2Shoot(o){
+  const p=G.player,sg=o.sg||aimSign(),st=ma2Ensure(),buff=st.buff;
+  const range=o.range||360,speed=o.speed||840;
+  const tm=supportTagMods(["投射"]);
+  const fromX=o.x!=null?o.x:p.x,fromY=o.y!=null?o.y:p.y;
+  const n=G.enemies.filter(e=>e.hp>0&&(e.x-fromX)*sg>-30&&(e.x-fromX)*sg<range+90&&
+    Math.abs(e.y-fromY)<140).sort((a,b)=>Math.abs(a.x-fromX)-Math.abs(b.x-fromX))[0];
+  const vy=n?clamp((n.y-fromY)*1.7,-110,110):(o.vy||0);
+  const z=n?clamp((n.z||0)+42,34,230):(p.z+52);
+  let mult=(o.mult||.6)*(1+tm.dmg);
+  if(buff.projBuffT>0)mult*=1+.2*(buff.projBuffStacks||1); /* 斷翠彈道增傷餵春色/執筆射擊 */
+  const life=(range*(1+tm.range))/speed;
+  const shots=1+Math.max(0,tm.extraProj||0);
+  for(let i=0;i<shots;i++)
+    ma2Proj({x:fromX+sg*26,y:fromY+(i?(i%2?20:-20):0),sg,speed,vy:vy+(i?(i%2?46:-46):0),
+      r:o.r||11,life,z,dmg:undefined,mult:i?mult*.7:mult,kind:o.kind||"swordqi",
+      pierce:!!o.pierce,posture:o.posture||20,knock:o.knock!=null?o.knock:40,
+      launch:o.launch||0,chain:tm.chain||0,ctx:o.ctx||{}});
+  spawnSwingFx(curWeapon().def,{kind:"martial",power:.35,range:120});
+  return n;
 }
 function ma2Pull(cx,cy,r,strength,rootDur){
   G.enemies.forEach(e=>{if(e.hp<=0||e.boss)return;
@@ -465,6 +512,20 @@ function ma2Light(art){
   if(p.atkCd>0)return 0;
   const air=p.z>12;
   if(!air&&G.dashWindow>0){G.dashWindow=0;return ma2Command("dash",art);}
+  if(!air&&art.id==="chunseSan"&&st.crossKind==="heavy"&&G.time<(st.crossUntil||0)){
+    st.crossKind=null; /* 交叉派生：重擊後搖按輕＝袖劍追花突進 */
+    p.atkCd=Math.max(p.atkCd,.34);
+    const ahead=G.enemies.filter(en=>en.hp>0&&(en.x-p.x)*aimSign()>0&&Math.abs(en.y-p.y)<90)
+      .sort((x,y)=>Math.abs(x.x-p.x)-Math.abs(y.x-p.x))[0];
+    dashBelt(aimSign()*(ahead?clamp(Math.abs(ahead.x-p.x)-64,36,170):170),0,.18);
+    speedFx(p.x,p.y,aimSign(),13,"#e8b8c4");
+    ma2Swing({angle:aimAngle(),range:128,arc:84,dmgMult:1.45,knock:240,postureMult:1.6,
+      flow:7,tags:["近戰","位移"],fxKind:"derive",fxPower:.6},
+      {light:true,derive:true,resGain:["fanhua",5]});
+    floater(p.x,p.y-58,"交叉派生·袖劍追花！","#e8b8c4",16);
+    G.deriveWindow=Math.max(G.deriveWindow,1.0);
+    return 1;
+  }
   const len=art.moves.light.length;
   p.comboStep=p.comboT>0?(p.comboStep+1)%len:0;
   p.comboT=G.sect.id==="fist"?1.7:1.15;
@@ -491,13 +552,19 @@ function ma2Light(art){
   const resKey=ma2ResKey(art);
   if(art.id==="zhibiShan"||art.id==="caoyeShan")ctx.resGain=[resKey,art.id==="zhibiShan"?6:0];
   else if(art.id==="yaodianShan"||art.id==="yinhunSan")ctx.resGain=["dew",art.id==="yaodianShan"?7:6];
-  else if(art.id==="chunseSan")ctx.resGain=["fanhua",6];
+  else if(art.id==="chunseSan"||art.id==="sanJichu")ctx.resGain=["fanhua",6];
   else if(art.id==="youchunSan")ctx.resGain=["canhong",8];
   else if(art.id==="sangouDao")ctx.resGain=["yehuo",5*(maXinfaLv(art)>=5?1.3:1)];
   else if(art.id==="duanshuiDao")ctx.resGain=["kuangyin",6*(maXinfaLv(art)>=5?1.3:1)];
   else if(art.id==="xuanshenQuan")ctx.resGain=["kuangyin",4];
   else if(art.id==="xingyunBiao")ctx.shihun=1;
   else if(art.id==="youchenBiao"||art.id==="suotianBiao")ctx.hitCountRes=art.id;
+  if(art.id==="zhibiShan"||art.id==="yaodianShan"||art.id==="yinhunSan"){
+    /* 遠程輕擊：真彈道（距離/深度判定，貼身無近戰擊退） */
+    ma2Shoot({mult:.52*dmgMult,speed:840,range:move.range||330,knock:40,ctx});
+    floater(p.x,p.y-44,(air?"空中·":"")+move.name,"#e8cf96",final?16:13);
+    return 1;
+  }
   let launch=final?320:0;
   if(art.id==="zhibiShan"&&final)launch=460;
   if(def.id==="shoujia"&&final)launch=300;
@@ -523,6 +590,7 @@ function ma2Light(art){
     floater(p.x,p.y-66,"斷罪！下次輕擊直達第三段","#e0654a",14);
     p.comboStep=1; /* 下一段為第三段 */
   }
+  if(art.id==="chunseSan"&&!air){st.crossKind="light";st.crossUntil=G.time+1.25;}
   ma2RatBite(art);
   floater(p.x,p.y-44,(air?"空中·":"")+move.name,"#e8cf96",final?16:13);
   return hits;
@@ -538,11 +606,37 @@ function ma2Heavy(art){
   const swing=(o,ctx)=>ma2Swing(Object.assign({angle:aimAngle(),weaponDef:def,baseDmg:bd},o),ctx||{heavy:true});
   if(!charged){
     calliFx(art.moves.heavy.name,PATHS[art.path].color,30);
-    if(art.id==="zhibiShan"||art.id==="yaodianShan"||art.id==="caoyeShan"){
+    if(art.id==="yaodianShan"){
+      ma2Heal(26,0);ma2Gain("dew",12); /* 重擊＝治療鍵（非攻擊） */
+      floater(p.x,p.y-64,"水袖治療·露水 +12","#9fd8ae",15);
+    }else if(art.id==="zhibiShan"){
+      ma2Multi(3,.15,i=>swing({range:152,arc:i===2?140:96,dmgMult:i===2?1.35:.85,
+        knock:i===2?320:140,postureMult:1.5,flow:6,tags:["近戰"],fxKind:"heavy",
+        fxStep:i,fxPower:.4+i*.14},{heavy:true,resGain:["dew",4]}));
+      p.atkCd=Math.max(p.atkCd,.5);
+    }else if(art.id==="caoyeShan"){
       swing({range:170,arc:130,dmgMult:1.55,knock:380,postureMult:1.7,flow:8,tags:["近戰","範圍"],fxKind:"heavy",fxPower:.5});
-      if(art.id==="yaodianShan")ma2Gain("dew",10);
-      if(art.id==="caoyeShan")ma2Pull(p.x+sg*110,p.y,190,520,.4);
-    }else if(art.id==="chunseSan"||art.id==="yinhunSan"||art.id==="youchunSan"){
+      ma2Pull(p.x+sg*110,p.y,190,520,.4);
+    }else if(art.id==="chunseSan"){
+      if(st.crossKind==="light"&&G.time<(st.crossUntil||0)){
+        st.crossKind=null; /* 交叉派生：輕擊後搖按重＝旋傘回風迴旋傘來回 */
+        ma2Shoot({mult:.85,speed:760,range:380,pierce:true,knock:60,
+          ctx:{heavy:true,derive:true,resGain:["fanhua",6]}});
+        const ox=p.x,oy=p.y;
+        G.pending.push({t:.42,fn:()=>{if(!G.dead)
+          ma2Shoot({x:ox+sg*330,y:oy,sg:-sg,mult:.85,speed:760,range:380,pierce:true,
+            knock:60,ctx:{heavy:true,derive:true,resGain:["fanhua",4]}});}});
+        floater(p.x,p.y-58,"交叉派生·旋傘回風！","#e8b8c4",16);
+      }else{
+        ma2Multi(4,.16,i=>swing({range:i===3?132:118,arc:i===3?140:100,
+          dmgMult:i===3?1.3:.82,knock:i===3?330:130,postureMult:1.6,flow:6,
+          tags:["近戰"],fxKind:"heavy",fxStep:i%3,fxPower:.42+i*.13},
+          {heavy:true,resGain:["fanhua",4]}));
+        airRing(p.x+sg*60,p.y,p.z+58,90,weaponVfx(def).c2,.5);
+        st.crossKind="heavy";st.crossUntil=G.time+1.9;
+        p.atkCd=Math.max(p.atkCd,.58); /* 近身傘擊前後搖大 */
+      }
+    }else if(art.id==="sanJichu"||art.id==="yinhunSan"||art.id==="youchunSan"){
       swing({range:140,arc:150,dmgMult:1.6,knock:360,postureMult:1.8,flow:8,tags:["近戰","範圍"],fxKind:"heavy",fxPower:.55});
       airRing(p.x+sg*60,p.y,p.z+58,90,weaponVfx(def).c2,.5);
     }else if(art.id==="sangouDao"||art.id==="duanshuiDao"){
@@ -583,6 +677,17 @@ function ma2Heavy(art){
     ma2Proj({mult:1.6+charge*1.2,speed:860,life:.7,pierce:true,ctx:{resGain:["liufeng",0]}});
     spawnSwingFx(def,{kind:"martial",power:.6,range:160});
   }else if(art.id==="chunseSan"){
+    p.vz=Math.max(p.vz,640);p.jumps=Math.max(p.jumps,1);
+    swing({range:150,arc:360,dmgMult:1.3,knock:300,postureMult:1.6,flow:8,tags:["範圍","蓄力"],fxKind:"spin",fxPower:.6},{charged:true});
+    for(let i=0;i<5;i++)G.pending.push({t:.08+i*.07,fn:()=>{if(!G.dead)
+      ma2Shoot({mult:.5,speed:780,range:400,knock:40,vy:(i-2)*52,
+        ctx:{charged:true,resGain:["fanhua",2]}});}});
+    G.pending.push({t:.6,fn:()=>{if(G.dead)return;p.vz=-860;p.fallAtk=true;
+      maAoe(p.x,p.y,charge>=.8?215:165,charge>=.8?2.3:1.65,{knock:430,posture:62,stun:.5},{charged:true});
+      groundRing(p.x,p.y,195,weaponVfx(def).c2,.65,5);G.shake=Math.max(G.shake,8);
+      floater(p.x,p.y-64,charge>=.8?"花天傘舞·強化下落！":"花天傘舞·下落","#e8b8c4",15);}});
+    floater(p.x,p.y-64,"花天傘舞！撐傘飛起散射","#e8b8c4",16);
+  }else if(art.id==="sanJichu"){
     p.vz=Math.max(p.vz,620);p.jumps=Math.max(p.jumps,1);
     swing({range:150,arc:360,dmgMult:1.3,knock:300,postureMult:1.6,flow:8,tags:["近戰","範圍"],fxKind:"spin",fxPower:.6},{charged:true});
     G.pending.push({t:.55,fn:()=>{if(G.dead)return;p.vz=-820;p.fallAtk=true;
@@ -669,7 +774,9 @@ function ma2Martial(art){
   if(art.id==="zhibiShan"){
     if(st.res.dew<10){toast("露水不足——風牆需露水 10。");G.martialCd=0;return false;}
     st.res.dew-=10;
-    buff.windwallT=5+(maXinfaLv(art)>=5?3:0);
+    buff.windwallT=8+(maXinfaLv(art)>=5?3:0);
+    buff.projBuffT=8;buff.projBuffStacks=Math.min(2,(buff.projBuffStacks||0)+1);
+    p.invuln=Math.max(p.invuln,.3); /* 騰空後跳瞬間閃避判定 */
     buff.windwallX=p.x+sg*120;buff.windwallY=p.y;
     maAoe(buff.windwallX,p.y,150,1.2,{knock:460,posture:44},{martial:true});
     deflectProjectiles();
@@ -677,7 +784,7 @@ function ma2Martial(art){
     dashBelt(-sg*130,0,.24);
     buff.chengfengT=maXinfaLv(art)>=10?99:4;
     groundRing(buff.windwallX,p.y,130,"#4d9a82",.7,5);
-    floater(p.x,p.y-66,"風牆騰空！乘風 F 追擊","#7fd8b8",16);
+    floater(p.x,p.y-66,"風牆騰空！彈道增傷 +"+(buff.projBuffStacks*20)+"%（餵春色射擊）","#7fd8b8",16);
     ma2OpenDerive(art,2);
   }else if(art.id==="yaodianShan"){
     buff.waterManT=7+(maXinfaLv(art)>=5?3:0);
@@ -694,12 +801,18 @@ function ma2Martial(art){
     if(liufeng)ma2OpenDerive(art,2);
   }else if(art.id==="chunseSan"){
     const decay=maXinfaLv(art)>=10?1:Math.pow(.6,buff.rootLockT>0?1:0);
-    const hits=maCone(190,96,1.15,{knock:80,posture:56,fxKind:"martial",fxPower:.6},
-      {martial:true,rootDur:3*decay,resGain:["fanhua",15]});
+    ma2Shoot({mult:1.0,speed:790,range:470,knock:30,posture:56,
+      ctx:{martial:true,rootDur:3*decay,resGain:["fanhua",15]}});
     buff.rootLockT=6;
-    G.enemies.forEach(e=>{if(e.hp>0&&e.boss&&dist(p,e)<220)postureHit(e,70);});
-    floater(p.x,p.y-66,hits>0?"飛花定身！F 袖劍連刺":"飛花勁（未命中）","#e8b8c4",16);
-    if(hits>0)ma2OpenDerive(art);
+    floater(p.x,p.y-66,"飛花彈道定身！F 袖劍連刺","#e8b8c4",16);
+    ma2OpenDerive(art,2.2);
+  }else if(art.id==="sanJichu"){
+    dashBelt(sg*150,0,.18);speedFx(p.x,p.y,sg,13,"#e8b8c4");
+    ma2Multi(3,.14,i=>swing({range:126,arc:76,dmgMult:1.2,knock:i===2?300:160,
+      postureMult:1.6,flow:7,tags:["近戰","位移"],fxKind:"derive",fxStep:i,fxPower:.55},
+      {martial:true,resGain:["fanhua",5]}));
+    floater(p.x,p.y-66,"袖劍連刺！F 傘旋掃","#e8b8c4",16);
+    ma2OpenDerive(art);
   }else if(art.id==="yinhunSan"){
     const paired=maOtherArt()&&maOtherArt().id==="yaodianShan"&&styleInfo().active;
     buff.dmgBuffT=12+(maXinfaLv(art)>=5?6:0);
@@ -795,19 +908,39 @@ function ma2Special(art){
   const bd=effBaseDmg();
   const swing=(o,ctx)=>ma2Swing(Object.assign({angle:aimAngle(),weaponDef:def,baseDmg:bd},o),ctx||{special:true});
   if(art.id==="zhibiShan"){
-    if(!ma2Spend("dew",30,"露水"))return false;
+    if(buff.shadowT>0){ /* 留影期間再按：閃回水影 */
+      ghostAt(p.x,p.y,p.z,sg,def.id);
+      p.x=clampStageX(buff.shadowX);p.y=beltY(buff.shadowY);
+      p.invuln=Math.max(p.invuln,.3);buff.shadowT=0;
+      floater(p.x,p.y-66,"閃回水影！","#7fd8b8",16);
+      updateHud();return true;
+    }
     const cheng=buff.chengfengT>0;
-    const n=nearestEnemy(460);
-    if(n){p.x=clampStageX(n.x-signOf(n.x-p.x||sg)*66);p.y=beltY(n.y);
+    const chase=G.enemies.filter(e=>e.hp>0&&dist(p,e)<520&&
+      (e.z>60||(e.zhiguT||0)>0||e.root>0))
+      .sort((a,b)=>dist(p,a)-dist(p,b))[0];
+    if(chase){ /* 感知追擊：浮空/滯骨/定身目標騰空三連，乘風五連 */
+      p.x=clampStageX(chase.x-signOf(chase.x-p.x||sg)*66);p.y=beltY(chase.y);
       p.z=Math.max(p.z,120);p.vz=Math.max(p.vz,160);
-      p.faceSign=signOf(n.x-p.x||sg);p.face=p.faceSign>0?0:Math.PI;}
-    else{p.vz=Math.max(p.vz,520);p.jumps=Math.max(p.jumps,1);dashBelt(sg*180,0,.22);}
-    const hitsN=cheng?5:3;
-    ma2Multi(hitsN,.15,i=>{p.vz=Math.max(p.vz,40);
-      swing({range:150,arc:96,dmgMult:i===hitsN-1?1.7:1.15,knock:170,postureMult:1.5,flow:6,
-        launch:i<hitsN-1?380:0,tags:["近戰","浮空"],fxKind:"air",fxStep:i%3,fxPower:.5},
-        {special:true,resGain:["dew",maXinfaLv(art)>=15?34:5]});});
-    floater(p.x,p.y-66,"騰空追擊 "+hitsN+" 連！"+(cheng?"乘風強化":""),"#7fd8b8",16);
+      p.faceSign=signOf(chase.x-p.x||sg);p.face=p.faceSign>0?0:Math.PI;
+      const hitsN=cheng?5:3;
+      ma2Multi(hitsN,.15,i=>{p.vz=Math.max(p.vz,40);
+        swing({range:150,arc:96,dmgMult:i===hitsN-1?1.7:1.15,knock:170,postureMult:1.5,flow:6,
+          launch:i<hitsN-1?380:0,tags:["近戰","浮空"],fxKind:"air",fxStep:i%3,fxPower:.5},
+          {special:true,resGain:["dew",maXinfaLv(art)>=15?34:5]});});
+      floater(p.x,p.y-66,"感知追擊 "+hitsN+" 連！"+(cheng?"乘風強化":""),"#7fd8b8",16);
+    }else{ /* 突進挑擊浮空上滯骨，留水影可閃回 */
+      buff.shadowX=p.x;buff.shadowY=p.y;buff.shadowT=5;
+      const n=nearestEnemy(460);
+      if(n){p.x=clampStageX(n.x-signOf(n.x-p.x||sg)*70);p.y=beltY(n.y);
+        p.faceSign=signOf(n.x-p.x||sg);p.face=p.faceSign>0?0:Math.PI;}
+      else dashBelt(sg*220,0,.2);
+      p.vz=Math.max(p.vz,380);p.jumps=Math.max(p.jumps,1);
+      swing({range:152,arc:100,dmgMult:1.45,knock:200,postureMult:1.7,flow:8,launch:520,
+        tags:["近戰","浮空","位移"],fxKind:"launch",fxPower:.65},
+        {special:true,zhigu:1,resGain:["dew",8]});
+      floater(p.x,p.y-66,"突進挑擊·滯骨！再按 ←+K 閃回水影","#7fd8b8",15);
+    }
   }else if(art.id==="yaodianShan"){
     if(!ma2Spend("dew",50,"露水"))return false;
     buff.healT=4;buff.healRate=26;
@@ -826,12 +959,26 @@ function ma2Special(art){
     buff.liufengT=6*(maXinfaLv(art)>=5?2:1);
     floater(p.x,p.y-66,"瞬移揮扇！獲流風 E 二段風場","#a8d8a8",16);
   }else if(art.id==="chunseSan"){
-    const cost=maXinfaLv(art)>=5?20:40;
-    if(!ma2Spend("fanhua",cost,"繁花"))return false;
-    buff.umbrellaT=8;buff.umbrellaKind="chunse";
+    if(buff.umbrellaT>0&&buff.umbrellaKind==="chunse"){
+      buff.umbrellaT=0;buff.umbrellaKind=null;
+      floater(p.x,p.y-66,"收傘","#e8b8c4",15);
+      updateHud();return true;
+    }
+    const gate=maXinfaLv(art)>=5?25:50;
+    if(st.res.fanhua<gate){
+      toast("繁花不足——脫手傘需繁花≥"+gate+"（升空射擊/傘擊/飛花定身累積）。");
+      return false;}
+    buff.umbrellaKind="chunse";
+    buff.umbrellaT=st.res.fanhua/(maXinfaLv(art)>=5?5:10);
     buff.umbrellaX=p.x+sg*90;buff.umbrellaY=p.y;buff.umbrellaAtkT=0;
-    floater(p.x,p.y-66,"脫手傘！自動彈道，持袖劍可易武","#e8b8c4",16);
+    floater(p.x,p.y-66,"脫手傘！自動射擊維持（每秒耗繁花 "+(maXinfaLv(art)>=5?5:10)+"，再按收傘）","#e8b8c4",15);
     airRing(buff.umbrellaX,p.y,70,56,"#e8b8c4",.55);
+  }else if(art.id==="sanJichu"){
+    if(!ma2Spend("fanhua",10,"繁花"))return false;
+    dashBelt(-sg*150,0,.22);p.invuln=Math.max(p.invuln,.25);
+    maCone(175,92,1.0,{knock:140,posture:42,fxKind:"martial",fxPower:.5},
+      {special:true,rootDur:1.2});
+    floater(p.x,p.y-66,"後躍飛花·短定身","#e8b8c4",15);
   }else if(art.id==="yinhunSan"){
     if(!ma2Spend("dew",40,"露水"))return false;
     buff.umbrellaT=8;buff.umbrellaKind="yinhun";
@@ -962,6 +1109,11 @@ function ma2Derive(art){
     ma2Multi(3,.14,i=>swing({range:210,arc:90,dmgMult:1.25,knock:260,postureMult:1.6,flow:7,
       tags:["投射","範圍"],fxKind:"martial",fxStep:i,fxPower:.6},{derive:true}));
     groundRing(p.x,p.y,220,"#7fa06a",.65,5);
+  }else if(art.id==="sanJichu"){
+    swing({range:158,arc:175,dmgMult:1.75,knock:400,postureMult:2.1,flow:9,
+      tags:["近戰","範圍"],fxKind:"spin",fxPower:.8},
+      {derive:true,resGain:["fanhua",8]});
+    airRing(p.x,p.y,p.z+58,105,weaponVfx(def).c2,.55);
   }else if(art.id==="chunseSan"||art.id==="yinhunSan"){
     ma2Multi(3,.14,i=>{dashBelt(aimSign()*46,0,.1);
       swing({range:124,arc:72,dmgMult:1.2,knock:170,postureMult:1.5,flow:7,
@@ -1031,8 +1183,12 @@ function ma2SwapIn(art){
     ma2Heal(26,24);
     swing({range:130,arc:120,dmgMult:1.0,knock:240,postureMult:1.4,flow:7,tags:["近戰","範圍"],fxKind:"swap",fxPower:.5});
   }else if(art.id==="chunseSan"){
-    swing({range:150,arc:100,dmgMult:1.15,knock:180,postureMult:1.6,flow:7,tags:["控制"],fxKind:"swap",fxPower:.55},
-      {swap:true,rootDur:1.2});
+    ma2Shoot({mult:.95,speed:790,range:430,knock:30,posture:44,
+      ctx:{swap:true,rootDur:1.2,resGain:["fanhua",8]}});
+  }else if(art.id==="sanJichu"){
+    swing({range:142,arc:145,dmgMult:1.25,knock:310,postureMult:1.7,flow:7,
+      tags:["近戰","範圍"],fxKind:"spin",fxPower:.55},
+      {swap:true,resGain:["fanhua",6]});
   }else if(art.id==="youchunSan"){
     ma2Proj({mult:1.25,speed:760,life:.5,ctx:{swap:true,resGain:["canhong",6]}});
     G.pending.push({t:.35,fn:()=>{if(!G.dead)ma2Proj({mult:1.25,speed:760,life:.5,sg:-aimSign(),ctx:{}});}});
@@ -1129,7 +1285,7 @@ function ma2PerceptReady(art){
   const st=ma2Ensure(),buff=st.buff,p=G.player;
   if(G.perceptWindow>0)return true;
   switch(art.id){
-    case "zhibiShan":return G.enemies.some(e=>e.hp>0&&e.z>60);
+    case "zhibiShan":return G.enemies.some(e=>e.hp>0&&(e.z>60||(e.zhiguT||0)>0||e.root>0));
     case "yaodianShan":return p.hp<maxHp()*.4;
     case "caoyeShan":return G.enemies.filter(e=>e.hp>0&&dist(p,e)<260).length>=3;
     case "chunseSan":return buff.umbrellaT>0&&G.enemies.some(e=>e.hp>0&&e.z>60);
@@ -1150,11 +1306,15 @@ function ma2ResInfo(art){
   const key=ma2ResKey(art),max=ma2ResMax(art);
   const v=key==="enzipai"||key==="tianzhi"?Math.floor(st.res[key]):Math.floor(st.res[key]||0);
   let extra="";
-  if(art.id==="zhibiShan")extra=(buff.chengfengT>0?" · 乘風":"")+(buff.windwallT>0?" · 風牆 "+buff.windwallT.toFixed(1)+"s":"");
+  if(art.id==="zhibiShan")extra=(buff.chengfengT>0?" · 乘風":"")+(buff.windwallT>0?" · 風牆 "+buff.windwallT.toFixed(1)+"s":"")+
+    (buff.projBuffT>0?" · 彈道增傷 +"+(buff.projBuffStacks*20)+"%":"")+
+    (buff.shadowT>0?" · 水影 "+buff.shadowT.toFixed(1)+"s（←+K 閃回）":"");
   if(art.id==="yaodianShan")extra=buff.waterManT>0?" · 水人 "+buff.waterManT.toFixed(1)+"s":"";
   if(art.id==="caoyeShan")extra=buff.liufengT>0?" · 流風 "+buff.liufengT.toFixed(1)+"s（E 二段風場）":
     buff.windfieldT>0?" · 風場 "+buff.windfieldT.toFixed(1)+"s":"（←+K 瞬移獲流風）";
-  if(art.id==="chunseSan")extra=buff.umbrellaT>0?" · 脫手傘 "+buff.umbrellaT.toFixed(1)+"s":"（←+K 脫手傘）";
+  if(art.id==="chunseSan")extra=buff.umbrellaT>0?" · 脫手傘維持 "+buff.umbrellaT.toFixed(1)+"s（←+K 收傘）":
+    "（繁花≥"+(maXinfaLv(art)>=5?25:50)+" ←+K 脫手傘）";
+  if(art.id==="sanJichu")extra="（基礎傘：近身招式組）";
   if(art.id==="yinhunSan")extra=(buff.dmgBuffT>0?" · 增傷 "+buff.dmgBuffT.toFixed(0)+"s":"")+
     (buff.umbrellaT>0?" · 脫手傘治療 "+buff.umbrellaT.toFixed(1)+"s":"");
   if(art.id==="youchunSan")extra=(buff.zanghuaT>0?" · 葬花 "+buff.zanghuaT.toFixed(1)+"s":"")+
@@ -1251,6 +1411,7 @@ hitEnemy=function(e,dmg,opts){
     if(ctx.luopo){e.luopoT=Math.max(e.luopoT||0,5+(maXinfaLv(MA_BY_ID.xingyunBiao)>=5?3:0));
       e.shihun=5;floater(e.x,e.y-e.r-44,"失魂落魄！","#c9a0e0",15);}
     if(ctx.chousha){e.choushaT=6;floater(e.x,e.y-e.r-44,"仇殺令！","#ff8a70",14);}
+    if(ctx.zhigu){e.zhiguT=5;floater(e.x,e.y-e.r-44,"滯骨！","#7fd8b8",14);}
     if(ctx.extendExhaust&&e.exhausted>0){
       const cap=maXinfaLv(MA_BY_ID.yinhunSan)>=15?4:2;
       e.exhausted=Math.min(cap,e.exhausted+.8);
@@ -1302,10 +1463,15 @@ update=function(dt){
   _ma2PrevUpdate(dt);
   if(!G||G.dead)return;
   const st=ma2Ensure(),buff=st.buff,p=G.player,art=maCurArt();
+  const wwPrev=buff.windwallT;
   const dec=k=>{if(buff[k]>0)buff[k]=Math.max(0,buff[k]-dt);};
   ["chengfengT","windwallT","waterManT","healT","shieldT","windfieldT","liufengT",
    "umbrellaT","dmgBuffT","zanghuaT","yehuoFormT","mingdingT","powangT","ratT",
-   "huirenT","stanceT","drunkT","rootLockT"].forEach(dec);
+   "huirenT","stanceT","drunkT","rootLockT","projBuffT","shadowT"].forEach(dec);
+  if(wwPrev>0&&buff.windwallT<=0){ /* 風牆結束得乘風 */
+    buff.chengfengT=Math.max(buff.chengfengT,maXinfaLv(MA_BY_ID.zhibiShan)>=10?99:4);
+    floater(p.x,p.y-70,"乘風！追擊五連","#7fd8b8",15);}
+  if(buff.projBuffT<=0)buff.projBuffStacks=0;
   if(buff.shieldT<=0)buff.shieldAmt=0;
   if(buff.mingdingT<=0&&st.res.kuangyin>=60)st.res.kuangyin=30;
   if(buff.chengfengT>90&&p.z<=0)buff.chengfengT=0;
@@ -1347,7 +1513,14 @@ update=function(dt){
     if(st._windAtkT<=0){st._windAtkT=.8;
       maAoe(p.x,p.y,190,.55,{knock:180,posture:22},{windfield:true});}
   }
-  /* 脫手傘：固定深度帶、延遲跟隨 */
+  /* 脫手傘：固定深度帶、延遲跟隨；春色維持每秒耗繁花，耗盡收傘 */
+  if(buff.umbrellaT>0&&buff.umbrellaKind==="chunse"){
+    const drainRate=maXinfaLv(MA_BY_ID.chunseSan)>=5?5:10;
+    st.res.fanhua-=drainRate*dt;
+    if(st.res.fanhua<=0){st.res.fanhua=0;buff.umbrellaT=0;buff.umbrellaKind=null;
+      floater(p.x,p.y-66,"繁花耗盡·脫手傘收回","#e8b8c4",14);}
+    else buff.umbrellaT=st.res.fanhua/drainRate;
+  }
   if(buff.umbrellaT>0){
     buff.umbrellaY+=(p.y-buff.umbrellaY)*dt*.55;
     const dx=p.x-buff.umbrellaX;
@@ -1363,7 +1536,8 @@ update=function(dt){
         for(let i=0;i<shots;i++){
           spawnProj({x:buff.umbrellaX,y:beltY(buff.umbrellaY+(i?18:-6)),
             vx:signOf(n.x-buff.umbrellaX||1)*720,vy:clamp((n.y-buff.umbrellaY)*1.6,-70,70),
-            r:10,life:.7,z:64,dmg:skillDmg(airborne?1.25:.85),kind:"swordqi",pierce:true,
+            r:10,life:.7,z:64,knock:40,dmg:skillDmg((airborne?1.25:.85)*
+              (buff.projBuffT>0?1+.2*(buff.projBuffStacks||1):1)),kind:"swordqi",pierce:true,
             posture:22,maCtx:{umbrella:true,artId:"chunseSan"}});}
         if(airborne)n.vz=Math.max(n.vz,120);
         floater(buff.umbrellaX,buff.umbrellaY-76,airborne?"脫手傘強化彈道！":"脫手傘彈道","#e8b8c4",12);
@@ -1388,6 +1562,7 @@ update=function(dt){
     if(e.luopoT>0)e.luopoT-=dt;
     if(e.choushaT>0)e.choushaT-=dt;
     if(e.tianweiT>0)e.tianweiT-=dt;
+    if(e.zhiguT>0)e.zhiguT-=dt;
   });
 };
 /* 移速：風場/業火形態 */
@@ -1444,6 +1619,15 @@ render=function(){
     ctx.fillStyle="#bfe6f2";ctx.font="700 13px 'Noto Serif TC'";ctx.textAlign="center";
     ctx.fillText("水人",sx,gy-122*sc);
   }
+  if(buff.shadowT>0){
+    const sx=projX(buff.shadowX,vw),gy=projY(buff.shadowY,vh),sc=projScale(buff.shadowY);
+    ctx.save();ctx.globalAlpha=.5;ctx.translate(sx,gy);ctx.scale(sc,sc);
+    ctx.fillStyle="rgba(127,216,184,.7)";
+    ctx.beginPath();ctx.ellipse(0,-52,17,34,0,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.arc(0,-96,13,0,6.29);ctx.fill();ctx.restore();
+    ctx.fillStyle="#bfe3d8";ctx.font="700 12px 'Noto Serif TC'";ctx.textAlign="center";
+    ctx.fillText("水影·閃回",sx,gy-122*sc);
+  }
   if(buff.umbrellaT>0)
     drawUmbrella(buff.umbrellaX,buff.umbrellaY,72,
       buff.umbrellaKind==="yinhun"?"rgba(168,216,190,.92)":"rgba(232,184,196,.92)",.95);
@@ -1478,6 +1662,7 @@ drawEnemy=function(e,vw,vh){
   if(e.luopoT>0)marks.push("失魂落魄！");
   if(e.choushaT>0)marks.push("仇殺令");
   if(e.tianweiT>0)marks.push("天威");
+  if(e.zhiguT>0)marks.push("滯骨");
   if(!marks.length)return;
   const x=projX(e.x,vw),gy=projY(e.y,vh),sc=projScale(e.y);
   ctx.fillStyle="#c9a0e0";ctx.font="900 "+Math.round(13*sc)+"px 'Noto Serif TC'";
@@ -1624,7 +1809,7 @@ function ma2QueueSpecial(){
   if(can.wait){comboEnsure().buffer=entry;return false;}
   return comboExec(entry,false);
 }
-const MA2_SPECIAL_COST={zhibiShan:"露水30",yaodianShan:"露水50",chunseSan:"繁花40",
+const MA2_SPECIAL_COST={zhibiShan:"突進/追擊",yaodianShan:"露水50",chunseSan:"繁花≥50·耗10/s",sanJichu:"繁花10",
   yinhunSan:"露水40",youchenBiao:"恩字牌1",suotianBiao:"聚怪縛足",chuixiangQuan:"拳風",
   xuanshenQuan:"酩酊限定",sangouDao:"踢刀旋斬",duanshuiDao:"霸體突進"};
 buildSkillBar=function(){

@@ -319,7 +319,7 @@ let alive=true;
 G.enemies.slice().forEach(e=>{if(e.hp<=0||pr.hitSet.has(e))return;
 if(Math.abs(e.x-pr.x)<e.r+pr.r+8&&Math.abs(e.y-pr.y)<36&&Math.abs((e.z+42)-(pr.z||46))<58){
 pr.hitSet.add(e);
-hitEnemy(e,pr.dmg,{knock:150,knockAngle:pr.vx>=0?0:Math.PI,posture:pr.posture||12,gemMods:pr.gemMods});
+hitEnemy(e,pr.dmg,{knock:pr.knock!=null?pr.knock:150,knockAngle:pr.vx>=0?0:Math.PI,posture:pr.posture||12,gemMods:pr.gemMods,launch:pr.launch||0});
 if(pr.mark)e.mark=6;
 if(pr.poison)e.poison=Math.max(e.poison,pr.poison);
 if(!pr.pierce)alive=false;

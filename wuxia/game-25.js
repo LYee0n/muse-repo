@@ -466,7 +466,7 @@ return (b.title||"").split("\n蓄力不中斷（來源")[0]
 .split("\n蓄力可被受擊中斷")[0].split("\n浮空力（基礎")[0];};
 document.querySelectorAll("#skillBar [data-slot]").forEach(function(b){
 const slot=b.dataset.slot;
-const isCharge=slot==="heavy"||(slot==="light"&&art&&art.id==="chunseSan");
+const isCharge=slot==="heavy"||(slot==="light"&&art&&(art.id==="chunseSan"||art.id==="zhibiShan"));
 if(isCharge){
 let badge=b.querySelector(".cf-badge");
 if(!badge){badge=document.createElement("span");badge.className="cf-badge";b.appendChild(badge);}
