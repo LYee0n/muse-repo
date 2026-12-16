@@ -47,7 +47,7 @@ function gemShapeNote(g){
 /* ---- 更多招式 / 輔助寶石（覆蓋標籤與連技，每顆有等級量變與消耗取捨） ---- */
 const NEW_SUPPORTS=[
  {id:"liuyun",name:"流雲訣",cat:"ying",mods:{cancelWindow:.09,bufferBonus:.05,dmg:-.08},desc:"連技：取消窗提前開啟、輸入緩衝延長，招式傷害 -8%"},
- {id:"fukong",name:"浮空訣",cat:"ying",mods:{juggleBonus:2,airDmg:.25,costMult:1.15},desc:"浮空段數上限 +2，對浮空敵人傷害 +25%，內力消耗 +15%"},
+ {id:"fukong",name:"浮空訣",cat:"ying",mods:{juggleBonus:2,airDmg:.25,floatPower:70,floatTime:.12,costMult:1.15},desc:"浮空力 +70、浮空時間延長、浮空段數上限 +2，對浮空敵人傷害 +25%，內力消耗 +15%"},
  {id:"cuozhao",name:"搓招訣",cat:"ying",mods:{commandDerive:1,cancelWindow:.04,costMult:1.2},desc:"連技：搓招命中追加派生一擊、取消窗提前，內力消耗 +20%"},
  {id:"pozhenyiwu",name:"破陣易武訣",cat:"kuang",mods:{swapBuff:1.7,swapCdCut:.25,dmg:-.1},desc:"易武後第一擊強化 +85%、易武冷卻 -25%，招式傷害 -10%"},
  {id:"shunxu",name:"瞬蓄訣",cat:"lei",mods:{chargeRate:1,heavyDmg:-.2,cdMult:.85},desc:"重擊蓄力快 100%、寶石招式冷卻 -15%，但重擊傷害 -20%"},

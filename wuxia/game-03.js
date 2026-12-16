@@ -3,7 +3,7 @@ const PATHS={
 feng:{name:"鋒銳",style:"裂空鋒流",res:"鋒意",color:"#bfe3d8",
 bonus:"暴擊率 +8%，派生技必定暴擊",full:"鋒意滿溢：暴擊傷害大增"},
 zhong:{name:"重勢",style:"鎮岳重流",res:"勢壓",color:"#d9a441",
-bonus:"削架勢 +60%，重擊蓄力不被打斷",full:"勢壓滿溢：重擊瞬間蓄滿並震地"},
+bonus:"削架勢 +60%，蓄力期間減傷 +15%（蓄力不中斷需詞條/護盾/霸體狀態）",full:"勢壓滿溢：重擊瞬間蓄滿並震地"},
 ji:{name:"疾影",style:"追風疾流",res:"疾勁",color:"#b98ae0",
 bonus:"易武冷卻大減，易武技附帶突進，移速 +6%",full:"疾勁滿溢：招式冷卻快速回復"},
 rou:{name:"柔控",style:"化勁柔流",res:"柔勁",color:"#4d9a82",

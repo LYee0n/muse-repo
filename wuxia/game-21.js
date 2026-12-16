@@ -56,7 +56,7 @@ const KG_GRAMMAR={
  suotianBiao:{martial:"dash-derive",special:"control",note:"武學鍵滑鏟位移派生、特殊鍵繩圈聚怪縛足控制"},
  chuixiangQuan:{heavy:"spend",note:"重擊蓄力＝耗天志花費（資源花費型，非免費重劈）"},
  xuanshenQuan:{special:"stance",note:"特殊鍵＝醉臥姿態（酩酊限定閃避姿態）"},
- jiehuDao:{martial:"state",special:"control",note:"武學鍵＝護盾狀態（蓄力霸體）、特殊鍵吸附聚怪"},
+ jiehuDao:{martial:"state",special:"control",note:"武學鍵＝護盾狀態（護盾期間蓄力不中斷，破裂即中斷）、特殊鍵吸附聚怪"},
  pozhenDao:{special:"state",note:"特殊鍵＝鐵衣姿態開關（持續耗內力，關閉後冷卻）"},
  zhanxueDao:{martial:"dash-derive",note:"武學鍵＝滑鏟派生器（取消接輕擊/派生/寶石）"},
 };
@@ -127,7 +127,7 @@ function kgRetuneMoves(){
     delete a._movesObj;
   }
   if(a=A("chunseSan")){
-    a.moves.light[0].desc="點按 J 傘擊連段；按住 J 蓄力（春飛燕型）：蓄檔鬆開升空傘旋，滿檔春飛燕升空定身（耗繁花 20）";
+    a.moves.light[0].desc="點按 J 傘擊連段；按住 J 蓄力（春飛燕型）：蓄檔鬆開升空傘旋，滿檔春飛燕升空定身（耗繁花 20）；輕擊蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）";
     a.routes.unshift("按住 J 蓄力春飛燕升空定身 → 空中輕擊 → ←+K 脫手傘維持彈道 → 易武切扇浮空強化");
     delete a._movesObj;
   }
@@ -172,13 +172,13 @@ function kgL(name,range,arc,tags){
 }
 const KG_DAO_ARTS=[
 {id:"jiehuDao",name:"嗟夫刀式",weaponType:"dao",path:"zhong",role:"護盾蓄力 · 吸附聚怪",
- desc:"護盾狀態式：武學鍵開護盾（非攻擊），護盾期間蓄力霸體增傷、受擊反震；特殊鍵吸附聚怪。與風雷槍式同屬重勢流派。",
+ desc:"護盾狀態式：武學鍵開護盾（非攻擊），護盾期間蓄力不中斷增傷（護盾破裂即中斷）、受擊反震；特殊鍵吸附聚怪。與風雷槍式同屬重勢流派。",
  resource:{name:"盾勢",max:100,gain:"輕擊命中 +5、護盾吸收傷害累積",spend:"開護盾耗盾勢 40",cycle:"輕擊累積盾勢 → E 開護盾狀態 → 護盾中蓄力下劈/吸附聚怪 → F 震盾派生"},
  moves:{
   light:[kgL("嗟夫橫掃",96,120),kgL("嗟夫回劈",98,116),kgL("嗟夫沉劈",102,104,["近戰","範圍"])],
   heavy:{name:"沉刀下劈",desc:"點按 K：沉刀下劈擊退",tags:["近戰","範圍"]},
-  charged:{name:"蓄力震劈",desc:"按住 K 蓄力：震地蓄力劈；護盾存在時霸體並增傷（護盾三檔蓄力）",tags:["近戰","範圍","蓄力"]},
-  martial:{name:"嗟夫護盾",cd:9,cost:0,desc:"護盾狀態（非攻擊）：耗盾勢 40 開護盾 6 秒吸收傷害，護盾期間蓄力霸體增傷，受擊反震開派生",tags:["護盾","狀態"]},
+  charged:{name:"蓄力震劈",desc:"按住 K 蓄力：震地蓄力劈；僅護盾存在時蓄力不中斷並增傷，護盾破裂即中斷（無護盾可被中斷）",tags:["近戰","範圍","蓄力"]},
+  martial:{name:"嗟夫護盾",cd:9,cost:0,desc:"護盾狀態（非攻擊）：耗盾勢 40 開護盾 6 秒吸收傷害，護盾期間蓄力不中斷並增傷（護盾破裂即中斷），受擊反震開派生",tags:["護盾","狀態"]},
   special:{name:"吸附聚怪",desc:"←+K：吸附周圍敵人至身前並旋斬，獲盾勢；F 震盾派生",tags:["控制","範圍"]},
   derivative:[{trigger:"護盾反震/吸附後",name:"震盾派生",desc:"震地派生擊退周身，護盾越厚傷害越高"}],
   perception:{condition:"護盾存在時被攻擊",name:"護盾反震",desc:"自動反震周身並開啟派生窗（冷卻 8 秒）"},
@@ -199,7 +199,7 @@ const KG_DAO_ARTS=[
  moves:{
   light:[kgL("破陣掃劈",98,124),kgL("破陣橫掃",100,120),kgL("破陣回身劈",102,110,["近戰","範圍"])],
   heavy:{name:"破陣下砸",desc:"點按 K：下砸擊倒，高破勢",tags:["近戰","範圍"]},
-  charged:{name:"蓄力衝鋒斬",desc:"按住 K 蓄力：衝鋒斬貫穿整列，鐵衣期間霸體",tags:["近戰","位移","蓄力"]},
+  charged:{name:"蓄力衝鋒斬",desc:"按住 K 蓄力：衝鋒斬貫穿整列；僅鐵衣開啟期間蓄力不中斷（霸體狀態），未開鐵衣可被中斷",tags:["近戰","位移","蓄力"]},
   martial:{name:"破陣衝鋒",cd:6.5,cost:0,desc:"衝鋒撞擊擊倒，結束感應 F 破陣追劈",tags:["近戰","位移"]},
   special:{name:"鐵衣姿態",desc:"←+K：鐵衣狀態開關——開啟減傷 45% 且霸體不僵直，每秒耗內力 3；再按關閉，關閉後冷卻 6 秒才可再開",tags:["狀態","護盾"]},
   derivative:[{trigger:"衝鋒命中後",name:"破陣追劈",desc:"追劈兩段，鐵衣期間增傷"}],
@@ -221,7 +221,7 @@ const KG_DAO_ARTS=[
  moves:{
   light:[kgL("斬雪一式",92,96),kgL("斬雪二式",94,100),kgL("斬雪三式",96,104),kgL("斬雪收刀",98,96)],
   heavy:{name:"斬雪快斬",desc:"點按 K：快斬擊退",tags:["近戰"]},
-  charged:{name:"居合蓄力",desc:"按住 K 蓄力：居合拔刀斬，蓄滿必暴傾向",tags:["近戰","蓄力"]},
+  charged:{name:"居合蓄力",desc:"按住 K 蓄力：居合拔刀斬，蓄滿必暴傾向；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）",tags:["近戰","蓄力"]},
   martial:{name:"滑鏟派生",cd:4,cost:0,desc:"滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗，可接 F 派生、輕擊或寶石秘技任意接續",tags:["近戰","位移","派生"]},
   special:{name:"瞬身刀光",desc:"←+K：耗雪意 30 瞬身至敵後刀光必暴傾向",tags:["近戰","位移"]},
   derivative:[{trigger:"滑鏟命中後",name:"雪落追斬",desc:"追斬兩段，命中回雪意"}],
