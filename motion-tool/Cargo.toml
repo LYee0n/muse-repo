@@ -1,0 +1,19 @@
+[package]
+name = "motion-tool"
+version = "0.1.0"
+edition = "2021"
+description = "影片/圖片序列 → 遊戲骨架動作定義 JSON（YOLO pose ONNX + ort）"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# ort 2.0 仍為 RC，API 在 RC 間變動，必須釘版。
+# download-binaries: 建置時下載預編譯 ONNX Runtime 並靜態連結，
+# Windows 上不需另外部署 onnxruntime.dll（見 README）。
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+
+[profile.release]
+opt-level = 3

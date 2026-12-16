@@ -1,0 +1,167 @@
+# motion-tool — 影片轉骨架動作定義
+
+把武術/動作影片轉成遊戲骨架動作定義 JSON：逐幀姿態估計（YOLO pose ONNX + ort）
+→ COCO 17 關節點換算骨架角度 → 平滑去抖 → 分段 → 關鍵幀抽稀。
+附火柴人預覽與武器尖端推論，方便人工檢查推論品質。
+
+## 用法
+
+```sh
+motion-tool <輸入> [選項]
+# 輸入:影片檔(mp4/mov/webm,需 ffmpeg)/ 圖片目錄 / 單張圖片
+
+# 例:燕雲招式影片,12fps 抽幀,自動分段,輸出 JSON + 火柴人 GIF
+motion-tool yanyun-skill.mp4 --fps 12 --auto-segment \
+  --preview stick.gif -o skill.json
+
+# 只取 3.5~7 秒
+motion-tool yanyun-skill.mp4 --start 3.5 --end 7 -o skill.json
+```
+
+選項：`--model`、`--fps`（預設 12）、`--conf`（預設 0.35）、
+`--smooth`（平滑窗格，預設 5）、`--threshold`（關鍵幀抽稀角度門檻，預設 8°，0=全幀）、
+`--start/--end`（秒）、`--auto-segment`（依停頓切段）、
+`--preview <路徑>`（`.gif` / `.mp4` / 目錄=PNG 序列）、
+`--no-weapon`、`--weapon-len <倍數>`（武器長=前臂長×倍數，預設 2.2 約劍長）、
+`--name`、`-o`（預設 stdout）。`--help` 看完整說明。
+
+## 輸出格式 motion-def/v1
+
+```jsonc
+{
+  "name": "skill",
+  "format": "motion-def/v1",
+  "fps": 12, "duration": 3.5,
+  "frameCount": 42, "detectedFrames": 42,
+  "segments": [              // 每段一個招式;--auto-segment 時多段
+    {
+      "index": 0, "name": "skill_1",
+      "start": 0.0, "end": 1.83,
+      "linkFromPrev": "start",   // start | pause(停頓切分) | cut
+      "keyframes": [
+        {
+          "t": 0.0,                       // 秒
+          "root": [0.0, 0.0],             // 髖中心位移,軀幹長單位,相對首幀,+x 朝向側 +y 向下
+          "rootHeight": 1.12,             // 髖高(軀幹長單位,相對雙踝平均)
+          "facing": 1,                    // 1=面朝畫面右 -1=左
+          "angles": {                     // 度;骨段 0=朝下,正=朝向側
+            "torso": -4.52,               // 0=直立,正=前傾
+            "head": -0.22,
+            "upperArmL": 53.11, "upperArmR": 59.82,
+            "forearmL": 111.14, "forearmR": 127.04,  // 90=水平向前,>90 上舉
+            "thighL": -15.6, "thighR": 20.74,
+            "shinL": -24.46, "shinR": -1.54,
+            "elbowFlexL": 121.97, "elbowFlexR": 112.77,  // 內角,180=伸直
+            "kneeFlexL": 171.14, "kneeFlexR": 157.72
+          },
+          "weapon": {                     // 推論值,非偵測真值
+            "hand": "R",
+            "angleDeg": 127.04,           // 武器方向角,同骨段慣例
+            "tip": [506.91, 85.17],       // 尖端原圖像素座標
+            "tipFromRoot": [1.49, -1.47], // 尖端相對根節點(軀幹長單位)
+            "confidence": 0.34,
+            "inferred": true,
+            "method": "wrist-extension+frame-diff"
+          },
+          "keypoints": [[x, y, conf], ...]  // COCO 17 點原圖座標,供除錯
+        }
+      ]
+    }
+  ]
+}
+```
+
+角度已鏡像正規化：不論人物面朝左或右，「正」一律朝向側，遊戲端不用再翻。
+
+## 分段
+
+- `--start/--end`：手動取時間段（影片以 ffmpeg `-ss/-t` 抽幀；圖片目錄以 fps 換算幀號）。
+- `--auto-segment`：關節角速度＋根速度持續低於門檻 ≥0.4 秒視為停頓，
+  在停頓中點切段，每段一個招式，`linkFromPrev: "pause"` 標記銜接。
+  招式連綿無停頓（如太極套路）會整段不切，屬預期行為。
+
+## 火柴人預覽
+
+`--preview stick.gif` / `stick.mp4`（需 ffmpeg）/ `stick-dir/`（PNG 序列）。
+骨架線條＋關節點＋地面線，藍線為推論武器。先看預覽確認推論品質再用 JSON。
+
+## 武器尖端推論
+
+MVP 法：挑腕速較大（或信心較高）的手，沿前臂方向延伸
+（長度=前臂長×`--weapon-len`），再沿射線找影格差分支持的最遠點修正尖端。
+輸出標 `inferred: true` 與信心（差分支持度×腕信心）。
+靜止持劍、劍與背景同色、特效遮擋時信心低，僅供參考；
+後續可加武器物件偵測模型輔助。
+
+## 建置
+
+需求：Rust stable、ffmpeg（影片輸入與 MP4 預覽時）、ONNX Runtime 共享庫。
+
+本專案用 ort `load-dynamic`：建置不需 ONNX Runtime，執行時動態載入。
+程式依序尋找：`ORT_DYLIB_PATH` 環境變數 → 執行檔同目錄 →
+`runtime/lib/` → 當前目錄（`onnxruntime.dll` / `libonnxruntime.so` / `.dylib`）。
+
+### Linux
+
+```sh
+cargo build --release
+# 下載 ONNX Runtime 官方版(版本需 >= ort 釘版對應的 1.31)
+curl -fsSL -o ort.tgz https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz
+mkdir -p runtime && tar xzf ort.tgz -C runtime --strip-components=1
+./target/release/motion-tool examples/taichi-cells/cell_r0_c7.png
+```
+
+### Windows
+
+```powershell
+# 1. 安裝 Rust(https://rustup.rs)與 ffmpeg
+winget install Gyan.FFmpeg
+# 2. 編譯
+cargo build --release
+# 3. 下載 ONNX Runtime Windows 版,把 onnxruntime.dll 放到 exe 同目錄
+#    https://github.com/microsoft/onnxruntime/releases
+#    onnxruntime-win-x64-1.32.0.zip → lib\onnxruntime.dll
+copy ort-dist\onnxruntime-win-x64-1.32.0\lib\onnxruntime.dll target\release\
+# 4. 模型放 models\yolo11n-pose.onnx(見下),執行
+.\target\release\motion-tool.exe skill.mp4 --auto-segment --preview stick.gif -o skill.json
+```
+
+或用 repo 內 GitHub Actions（`.github/workflows/build.yml`）：
+push 或手動觸發後在 windows-latest runner 編譯，
+artifact 含 exe + onnxruntime.dll，下載即用（模型另放 `models/`）。
+
+> 註：ort 的 `download-binaries` 靜態連結在部分網路環境下載被擋（403），
+> 故採 load-dynamic + 官方共享庫，部署多一個 dll/so 檔，行為可預期。
+
+## 模型與授權
+
+- 姿態模型 `models/yolo11n-pose.onnx`：Ultralytics YOLO11n-pose，
+  **AGPL-3.0**（https://github.com/ultralytics/ultralytics）。
+  商用或閉源散布需取得 Ultralytics 企業授權，或換用其他授權的 pose 模型
+  （同為 [1,56,8400] 輸出格式者可直接 `--model` 替換）。
+- ONNX Runtime：MIT。ffmpeg：LGPL/GPL 依建置而定（外部呼叫）。
+- 本工具程式碼：MIT OR Apache-2.0（模型授權獨立，見上）。
+
+下載模型：
+
+```sh
+mkdir -p models
+curl -fsSL -o models/yolo11n-pose.onnx \
+  https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n-pose.onnx
+```
+
+## 限度
+
+- **鏡頭運動**：運鏡/跟拍會污染 root 位移與角度；固定機位、人物全身入鏡最佳。
+- **遮擋與特效**：武器光效、披風、煙霧遮住關節時該點信心低、角度跳動；
+  平滑與信心加權只能緩解。看 `keypoints` 的 conf 判斷可用幀。
+- **2D 投影**：單鏡頭無深度，轉身/朝向鏡頭的招式角度失真；
+  側面或 3/4 視角素材最適合側面骨架遊戲。
+- **多人**：追蹤上一幀中心最近者，交叉走位可能換人。
+- **武器推論**：見上，推論值非真值。
+
+## 範例
+
+`examples/`：太極 24 式圖表裁切單格與 66 格序列的推論輸出
+（`taichi-pose.json`、`taichi-seq.json`、`taichi-stick.gif`）。
+參考圖僅作驗證，未作遊戲資產。

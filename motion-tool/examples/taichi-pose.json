@@ -1,0 +1,149 @@
+{
+  "name": "taichi-pose",
+  "format": "motion-def/v1",
+  "source": "examples/taichi-cells/cell_r0_c7.png",
+  "model": "models/yolo11n-pose.onnx",
+  "fps": 12.0,
+  "duration": 0.08,
+  "frameCount": 1,
+  "detectedFrames": 1,
+  "angleConvention": "degrees; limb/weapon segment 0=pointing down, positive=toward facing side; torso/head 0=upright, positive=lean forward; flex 180=straight; weapon is inferred (wrist extension + frame diff)",
+  "segments": [
+    {
+      "index": 0,
+      "name": "taichi-pose",
+      "start": 0.0,
+      "end": 0.0,
+      "linkFromPrev": "start",
+      "keyframes": [
+        {
+          "t": 0.0,
+          "root": [
+            0.0,
+            0.0
+          ],
+          "rootHeight": 1.12,
+          "facing": 1,
+          "angles": {
+            "torso": -4.52,
+            "head": -0.22,
+            "upperArmL": 53.11,
+            "upperArmR": 59.82,
+            "forearmL": 111.14,
+            "forearmR": 127.04,
+            "thighL": -15.6,
+            "thighR": 20.74,
+            "shinL": -24.46,
+            "shinR": -1.54,
+            "elbowFlexL": 121.97,
+            "elbowFlexR": 112.77,
+            "kneeFlexL": 171.14,
+            "kneeFlexR": 157.72
+          },
+          "weapon": {
+            "hand": "R",
+            "angleDeg": 127.04,
+            "tip": [
+              506.91,
+              85.17
+            ],
+            "tipFromRoot": [
+              1.49,
+              -1.47
+            ],
+            "confidence": 0.34,
+            "inferred": true,
+            "method": "wrist-extension"
+          },
+          "keypoints": [
+            [
+              276.11,
+              89.52,
+              0.85
+            ],
+            [
+              268.17,
+              82.38,
+              0.08
+            ],
+            [
+              267.76,
+              81.23,
+              0.92
+            ],
+            [
+              230.48,
+              94.85,
+              0.02
+            ],
+            [
+              238.78,
+              96.5,
+              0.99
+            ],
+            [
+              218.2,
+              163.14,
+              0.97
+            ],
+            [
+              251.62,
+              170.79,
+              1.0
+            ],
+            [
+              271.7,
+              203.3,
+              0.56
+            ],
+            [
+              331.75,
+              217.38,
+              0.99
+            ],
+            [
+              353.23,
+              171.78,
+              0.52
+            ],
+            [
+              386.48,
+              176.07,
+              0.97
+            ],
+            [
+              233.43,
+              337.4,
+              1.0
+            ],
+            [
+              263.76,
+              342.87,
+              1.0
+            ],
+            [
+              207.3,
+              430.96,
+              1.0
+            ],
+            [
+              299.9,
+              438.31,
+              1.0
+            ],
+            [
+              161.75,
+              531.09,
+              0.97
+            ],
+            [
+              297.22,
+              537.98,
+              0.99
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
