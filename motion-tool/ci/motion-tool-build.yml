@@ -1,0 +1,51 @@
+name: motion-tool build
+
+on:
+  push:
+    paths:
+      - "motion-tool/**"
+      - ".github/workflows/motion-tool-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: motion-tool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release
+        run: cargo build --release
+      - name: Download ONNX Runtime (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip" -OutFile ort.zip
+          Expand-Archive ort.zip -DestinationPath ort-dist
+          Copy-Item ort-dist/onnxruntime-win-x64-1.32.0/lib/onnxruntime.dll target/release/
+      - name: Download ONNX Runtime (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o ort.tgz https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz
+          mkdir -p runtime && tar xzf ort.tgz -C runtime --strip-components=1
+          cp runtime/lib/libonnxruntime.so* target/release/ || true
+      - name: Download pose model
+        shell: bash
+        run: |
+          mkdir -p target/release/models
+          curl -fsSL -o target/release/models/yolo11n-pose.onnx \
+            https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n-pose.onnx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion-tool-${{ matrix.os }}
+          path: |
+            motion-tool/target/release/motion-tool*
+            motion-tool/target/release/onnxruntime.dll
+            motion-tool/target/release/libonnxruntime.so*
+            motion-tool/target/release/models/yolo11n-pose.onnx
+          if-no-files-found: ignore
