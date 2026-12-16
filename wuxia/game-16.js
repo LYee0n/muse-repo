@@ -1,3 +1,4 @@
+
 /* 武學層面板重新綁定（覆寫版函數） */
 (function(){
   const wb=$("#weaponsBtn");if(wb)wb.onclick=openWeapons;
