@@ -961,6 +961,8 @@ function labBuildPanel(){
    '<button class="lab-btn" id="labNoCdBtn">無冷卻</button>'+
    '<button class="lab-btn" id="labApplyReplayBtn">重播套用配裝</button></div>'+
    '<h4>配裝（自由試）</h4><div class="lab-row">'+
+   '<button class="lab-btn" id="labPoseBtn">動作檢視：待機＋蓄力架勢＋輕擊連段＋重擊＋武學技＋特殊＋派生＋絕學</button></div>'+
+   '<div class="lab-row">'+
    '<button class="lab-btn" id="labArtsBtn">變更武學</button>'+
    '<button class="lab-btn" id="labGemsBtn">寶石</button>'+
    '<button class="lab-btn" id="labWeaponsBtn">兵器庫</button>'+
@@ -1021,6 +1023,14 @@ function labBuildPanel(){
     LAB.applyOnReplay=!LAB.applyOnReplay;labRefreshPanel(true);};
   panel.querySelector("#labArtsBtn").onclick=function(){
     openMartialArts(G.activeSlot===1?1:0);};
+  panel.querySelector("#labPoseBtn").onclick=function(){
+    const art=typeof maCurArt==="function"?maCurArt():null;
+    if(!art||!window.SKEL||!SKEL.previewSeq)return;
+    if(art.id==="taijiQuan"){toast("太極拳式請用選角「太極演示」檢視套路。");return;}
+    const n=SKEL.previewSeq(art.id,
+      ["idle","charge","light","heavy","martial","special","derive","ult"],1.05);
+    toast("<b>動作檢視</b>："+art.name+" 共 "+n+
+      " 招慢速播放（待機→蓄力架勢→輕擊每段→重擊→武學技→特殊→派生→絕學），換武學再按可逐套檢視。");};
   panel.querySelector("#labGemsBtn").onclick=function(){openGems();};
   panel.querySelector("#labWeaponsBtn").onclick=function(){openWeapons();};
   panel.querySelector("#labBuildBtn").onclick=function(){openBuild();};

@@ -82,6 +82,7 @@ function kgEnsure(){if(G)G.kg=KG;return KG;}
 function kgPose(anim,dur){
   if(!anim||!G)return;
   KG.poseAnim=anim;KG.poseStart=G.time;KG.poseUntil=G.time+(dur||.6);
+  KG.poseFrom=0;KG.poseTo=1;
 }
 const KG_POSE_OF={stance:"stance",taunt:"taunt",terrain:"terrain",summon:"summon",
  maintain:"summon",heal:"heal",detonate:"detonate",state:"state",

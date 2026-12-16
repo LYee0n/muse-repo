@@ -116,16 +116,58 @@ const SKEL_ART_POSE={
   xuanshenQuan:{torso:12,head:10,rootY:7},
   jiehuDao:{torso:2,rootY:9,thF:8,thB:-8},pozhenDao:{torso:8,rootY:7},
   zhanxueDao:{torso:12,rootY:4,uaB:-40},
+  taijiQuan:{torso:-7,rootY:5,uaF:14,faF:20,uaB:18,faB:24,thF:7,thB:-5},
 };
-/* 姿勢：角度（度，前傾/前擺為正）；rootY 下沉為正 */
-const POSE0={torso:4,head:0,uaF:14,faF:34,uaB:-16,faB:6,thF:12,shF:-8,thB:-14,shB:10,rootY:0,rootX:0,wrist:0,rot:0};
+/* 姿勢：角度（度，前傾/前擺為正）；rootY 下沉為正。
+   太極專用參數（楊式24式照片校正，見 TAICHI_POSE_ANALYSIS.md）：
+   waist 腰胯轉向（+向正面/-向背面，肩胯反向微移呈現轉腰帶手、胯不外頂）；
+   chest 含胸拔背量；dropF/dropB 沉肩（肩點下移）；
+   handF/handB 手型 0握持 1掌 2勾手 3拳；finF/finB 指尖領勁絕對角（0下垂 90前指 180上指）；
+   toeF/toeB 腳尖向（0平放 +趾點地 -跟著地翹趾）；weight 前腳承重比（虛實）；
+   gaze 眼神隨手（+向前）；breath 呼吸相位（+吸 -呼，胸廓微張合）。 */
+const POSE0={torso:4,head:0,uaF:14,faF:34,uaB:-16,faB:6,thF:12,shF:2,thB:-14,shB:-4,
+  rootY:0,rootX:0,wrist:0,rot:0,waist:0,chest:0,dropF:0,dropB:0,handF:0,handB:0,
+  finF:90,finB:90,toeF:0,toeB:0,weight:.5,gaze:0,breath:0};
 function P(o){return Object.assign({},POSE0,o);}
+/* 太極步型預設（想像中的大開大合，非現實套路投影）：步幅拉滿、沉身蓄勢。
+   小腿 sh 為絕對角（與 FK 一致）：弓步前腳落點 +43、後腳 -29，步幅約 72；
+   虛步前趾高抬輕點、重心全壓後腿；開步/坐步雙腳大開。rootY 依腿長補償貼地。 */
+const TJ_STANCE={
+  parallel:{thF:12,shF:4,thB:-12,shB:-4,rootY:0,rootX:0,weight:.5,toeF:0,toeB:0},
+  sit:{thF:38,shF:6,thB:-38,shB:-6,rootY:5,rootX:0,weight:.5,toeF:0,toeB:0},
+  bow:{thF:52,shF:16,thB:-38,shB:-40,rootY:11,rootX:10,weight:.74,toeF:0,toeB:0},
+  bowDeep:{thF:58,shF:20,thB:-42,shB:-44,rootY:14,rootX:12,weight:.78,toeF:0,toeB:0},
+  empty:{thF:44,shF:2,thB:-30,shB:-12,rootY:3,rootX:-10,weight:.14,toeF:55,toeB:0},
+  heel:{thF:40,shF:8,thB:-28,shB:-16,rootY:5,rootX:-8,weight:.2,toeF:-35,toeB:0},
+  follow:{thF:30,shF:6,thB:-24,shB:-20,rootY:3,rootX:-4,weight:.3,toeF:40,toeB:0},
+  gather:{thF:16,shF:2,thB:-16,shB:-2,rootY:1,rootX:0,weight:.45,toeF:0,toeB:0},
+  open:{thF:40,shF:10,thB:-40,shB:-10,rootY:6,rootX:0,weight:.5,toeF:0,toeB:0}
+};
+function TP(o,stance){
+  return P(Object.assign({torso:2,head:-2,chest:6,dropF:4,dropB:4,
+    handF:1,handB:1,finF:90,finB:90,gaze:10},
+    TJ_STANCE[stance||"sit"]||{},o||{}));
+}
 /* 劍文法動作庫：關鍵幀角度曲線（t 為 0–1 正規化時間） */
 const SKEL_ANIM={
-  idle:{loop:true,dur:2.2,keys:[[0,P({})],[.5,P({torso:6,uaF:17,faF:38,rootY:2})],[1,P({})]]},
-  run:{loop:true,dur:.52,keys:[[0,P({torso:14,uaF:-32,faF:18,uaB:36,faB:52,thF:42,shF:-18,thB:-36,shB:34,rootY:2})],
-    [.5,P({torso:14,uaF:36,faF:52,uaB:-32,faB:18,thF:-36,shF:34,thB:42,shB:-18,rootY:5})],
-    [1,P({torso:14,uaF:-32,faF:18,uaB:36,faB:52,thF:42,shF:-18,thB:-36,shB:34,rootY:2})]]},
+  idle:{loop:true,dur:2.2,keys:[[0,P({torso:5,head:-2,waist:-10,uaF:42,faF:94,wrist:-10,dropF:5,uaB:-36,faB:0,dropB:3,thF:20,shF:2,thB:-20,shB:-4,gaze:18})],
+    [.5,P({torso:7,head:-2,waist:-8,uaF:45,faF:97,wrist:-10,dropF:5,uaB:-34,faB:2,dropB:3,thF:21,shF:1,thB:-21,shB:-5,rootY:2,breath:1,gaze:18})],
+    [1,P({torso:5,head:-2,waist:-10,uaF:42,faF:94,wrist:-10,dropF:5,uaB:-36,faB:0,dropB:3,thF:20,shF:2,thB:-20,shB:-4,gaze:18})]]},
+  /* 步態四相位：接觸（前腳落、後腳蹬地離）→ passing（擺動腿屈膝抬腳過支撐腿）
+     → 換邊接觸 → passing。小腿為絕對角，腳掌真前後跨開；toe 表現蹬地/抬腳，
+     rootY 接觸沉、passing 升，重心起伏；手臂與同側腿反向擺。相位由移動速度推進。 */
+  walk:{loop:true,dur:.72,keys:[
+    [0,P({torso:8,waist:-9,uaF:-30,faF:22,uaB:34,faB:58,thF:32,shF:20,toeF:-16,thB:-26,shB:-44,toeB:52,rootY:5,weight:.78})],
+    [.25,P({torso:9,waist:0,uaF:-6,faF:40,uaB:8,faB:44,thF:2,shF:-4,toeF:0,thB:30,shB:-30,toeB:38,rootY:1,weight:.92})],
+    [.5,P({torso:8,waist:9,uaF:34,faF:58,uaB:-30,faB:22,thF:-26,shF:-44,toeF:52,thB:32,shB:20,toeB:-16,rootY:5,weight:.22})],
+    [.75,P({torso:9,waist:0,uaF:8,faF:44,uaB:-6,faB:40,thF:30,shF:-30,toeF:38,thB:2,shB:-4,toeB:0,rootY:1,weight:.08})],
+    [1,P({torso:8,waist:-9,uaF:-30,faF:22,uaB:34,faB:58,thF:32,shF:20,toeF:-16,thB:-26,shB:-44,toeB:52,rootY:5,weight:.78})]]},
+  run:{loop:true,dur:.46,keys:[
+    [0,P({torso:16,waist:-12,uaF:-44,faF:30,uaB:48,faB:76,thF:44,shF:30,toeF:-20,thB:-40,shB:-64,toeB:62,rootY:10,weight:.82})],
+    [.25,P({torso:18,waist:0,uaF:-10,faF:58,uaB:14,faB:62,thF:52,shF:-20,toeF:44,thB:-34,shB:-58,toeB:58,rootY:2,weight:.5})],
+    [.5,P({torso:16,waist:12,uaF:48,faF:76,uaB:-44,faB:30,thF:-40,shF:-64,toeF:62,thB:44,shB:30,toeB:-20,rootY:10,weight:.18})],
+    [.75,P({torso:18,waist:0,uaF:14,faF:62,uaB:-10,faB:58,thF:-34,shF:-58,toeF:58,thB:52,shB:-20,toeB:44,rootY:2,weight:.5})],
+    [1,P({torso:16,waist:-12,uaF:-44,faF:30,uaB:48,faB:76,thF:44,shF:30,toeF:-20,thB:-40,shB:-64,toeB:62,rootY:10,weight:.82})]]},
   jump:{dur:.4,keys:[[0,P({torso:8,thF:30,shF:-46,thB:-8,shB:-30,uaF:-40,faF:10,uaB:-30})],
     [1,P({torso:10,thF:38,shF:-52,thB:6,shB:-58,uaF:64,faF:40,uaB:-42,faB:0})]]},
   air:{loop:true,dur:.9,keys:[[0,P({torso:10,thF:34,shF:-48,thB:4,shB:-54,uaF:58,faF:44,uaB:-38,rootY:1})],
@@ -162,13 +204,71 @@ const SKEL_ANIM={
     [.4,P({torso:26,head:8,uaF:104,faF:88,uaB:-58,faB:4,thF:52,shF:-34,thB:-46,shB:8,rootY:2,rootX:26})],
     [.68,P({torso:32,uaF:128,faF:96,uaB:-70,thF:58,thB:-52,rootY:4,rootX:32})],
     [1,P({torso:12,uaF:70,faF:70,uaB:-28,thF:36,thB:-34,rootX:26})]]},
+  /* DNF 女格鬥家普攻參考（點陣改版三幀：寬步直拳全伸展/高踢後仰/弓步收勢）：
+     拳掌六段各有剪影——左直拳（遠手直線伸滿）→右擺拳（扭腰橫掃肘彎）→
+     前踢（提膝→高踢軀幹後仰）→勾拳（沉身→上挑）→肘擊（肘尖領勁）→衝拳（大弓步直貫）。
+     每段前踏 rootX 位移、軀幹扭轉送肩、命中幀定格（curve 蓄—爆—停）。 */
+  fist1:{dur:.34,keys:[
+    [0,P({torso:6,waist:-14,uaB:24,faB:132,uaF:20,faF:138,handF:3,handB:3,thF:36,shF:14,thB:-34,shB:-36,rootY:7,rootX:0,weight:.65})],
+    [.38,P({torso:17,waist:20,uaB:88,faB:92,uaF:18,faF:138,handF:3,handB:3,thF:42,shF:18,thB:-38,shB:-40,toeB:34,rootY:10,rootX:15,weight:.76})],
+    [.64,P({torso:18,waist:22,uaB:90,faB:94,uaF:18,faF:140,handF:3,handB:3,thF:43,shF:19,thB:-39,shB:-41,toeB:38,rootY:10,rootX:17,weight:.78})],
+    [1,P({torso:10,waist:2,uaB:30,faB:118,uaF:24,faF:130,handF:3,handB:3,thF:38,shF:15,thB:-35,shB:-37,rootY:8,rootX:11,weight:.68})]]},
+  fist2:{dur:.36,keys:[
+    [0,P({torso:2,waist:-28,uaF:-58,faF:28,uaB:26,faB:132,handF:3,handB:3,thF:36,shF:14,thB:-34,shB:-36,rootY:8,rootX:2,weight:.6})],
+    [.38,P({torso:21,waist:26,uaF:80,faF:122,uaB:24,faB:134,handF:3,handB:3,thF:44,shF:20,thB:-40,shB:-42,toeB:40,rootY:11,rootX:18,weight:.78})],
+    [.64,P({torso:23,waist:29,uaF:82,faF:126,uaB:24,faB:136,handF:3,handB:3,thF:45,shF:21,thB:-41,shB:-43,toeB:44,rootY:11,rootX:20,weight:.8})],
+    [1,P({torso:11,waist:4,uaF:36,faF:112,uaB:26,faB:128,handF:3,handB:3,thF:38,shF:15,thB:-35,shB:-37,rootY:8,rootX:13,weight:.68})]]},
+  fist3:{dur:.44,keys:[
+    [0,P({torso:8,waist:-8,uaF:52,faF:104,uaB:-34,faB:40,handF:3,handB:3,thF:64,shF:-16,toeF:48,thB:-16,shB:-22,rootY:5,rootX:4,weight:.12})],
+    [.36,P({torso:-14,head:-8,waist:-16,uaF:-52,faF:16,uaB:64,faB:96,handF:3,handB:3,thF:86,shF:82,toeF:58,thB:-14,shB:-24,rootY:3,rootX:10,weight:.06})],
+    [.62,P({torso:-16,head:-9,waist:-18,uaF:-56,faF:12,uaB:66,faB:98,handF:3,handB:3,thF:88,shF:84,toeF:60,thB:-15,shB:-25,rootY:3,rootX:12,weight:.06})],
+    [.84,P({torso:4,uaF:44,faF:96,uaB:-24,faB:48,handF:3,handB:3,thF:58,shF:-10,toeF:44,thB:-18,shB:-24,rootY:5,rootX:8,weight:.18})],
+    [1,P({torso:10,uaF:30,faF:118,uaB:26,faB:128,handF:3,handB:3,thF:40,shF:16,thB:-36,shB:-38,rootY:8,rootX:10,weight:.7})]]},
+  fist4:{dur:.38,keys:[
+    [0,P({torso:14,waist:-16,uaF:-24,faF:66,uaB:30,faB:130,handF:3,handB:3,thF:40,shF:16,thB:-36,shB:-38,rootY:13,rootX:2,weight:.66})],
+    [.4,P({torso:6,head:-6,waist:16,uaF:96,faF:150,uaB:-40,faB:30,handF:3,handB:3,thF:30,shF:8,thB:-30,shB:-34,toeB:42,rootY:4,rootX:14,weight:.72})],
+    [.66,P({torso:4,head:-7,waist:18,uaF:100,faF:154,uaB:-44,faB:26,handF:3,handB:3,thF:29,shF:7,thB:-31,shB:-35,toeB:46,rootY:3,rootX:16,weight:.74})],
+    [1,P({torso:10,uaF:34,faF:114,uaB:26,faB:128,handF:3,handB:3,thF:38,shF:15,thB:-35,shB:-37,rootY:8,rootX:11,weight:.68})]]},
+  fist5:{dur:.36,keys:[
+    [0,P({torso:0,waist:-24,uaF:-66,faF:-20,uaB:28,faB:132,handF:3,handB:3,thF:36,shF:14,thB:-34,shB:-36,rootY:8,rootX:2,weight:.6})],
+    [.38,P({torso:24,waist:30,uaF:86,faF:168,uaB:20,faB:136,handF:3,handB:3,thF:46,shF:22,thB:-42,shB:-44,toeB:44,rootY:12,rootX:18,weight:.8})],
+    [.64,P({torso:26,waist:32,uaF:88,faF:170,uaB:20,faB:138,handF:3,handB:3,thF:47,shF:23,thB:-43,shB:-45,toeB:48,rootY:12,rootX:20,weight:.82})],
+    [1,P({torso:11,waist:4,uaF:36,faF:112,uaB:26,faB:128,handF:3,handB:3,thF:38,shF:15,thB:-35,shB:-37,rootY:8,rootX:13,weight:.68})]]},
+  fist6:{dur:.42,keys:[
+    [0,P({torso:4,waist:-20,uaF:22,faF:134,uaB:24,faB:130,handF:3,handB:3,thF:38,shF:15,thB:-36,shB:-38,rootY:9,rootX:0,weight:.62})],
+    [.4,P({torso:23,waist:30,uaF:90,faF:94,uaB:-58,faB:24,handF:3,handB:3,thF:50,shF:24,thB:-44,shB:-46,toeB:46,rootY:12,rootX:24,weight:.82})],
+    [.68,P({torso:25,waist:32,uaF:92,faF:96,uaB:-62,faB:20,handF:3,handB:3,thF:51,shF:25,thB:-45,shB:-47,toeB:50,rootY:12,rootX:26,weight:.84})],
+    [1,P({torso:12,waist:6,uaF:38,faF:110,uaB:24,faB:126,handF:3,handB:3,thF:40,shF:16,thB:-36,shB:-38,rootY:8,rootX:16,weight:.7})]]},
+  /* 太極輕擊四段剪影（大開大合版）：直推掌→擺掌橫掃→白鶴蹬腳→雙掌前按，
+     不再四段都像推掌；掌型 fin 指尖領勁，步型弓步/開步拉滿。 */
+  tj_palm1:{dur:.5,keys:[
+    [0,TP({torso:4,waist:-20,uaF:30,faF:118,finF:150,uaB:24,faB:96,finB:120,rootX:2},"bow")],
+    [.4,TP({torso:15,waist:24,uaF:86,faF:90,finF:90,uaB:-44,faB:30,finB:40,rootX:16,gaze:20},"bow")],
+    [.66,TP({torso:16,waist:26,uaF:88,faF:92,finF:90,uaB:-48,faB:26,finB:36,rootX:18,gaze:20},"bowDeep")],
+    [1,TP({torso:8,waist:4,uaF:52,faF:84,finF:120,uaB:20,faB:72,finB:96,rootX:10},"bow")]]},
+  tj_palm2:{dur:.52,keys:[
+    [0,TP({torso:0,waist:-30,uaF:-62,faF:24,finF:30,uaB:28,faB:104,finB:132,rootX:0},"open")],
+    [.4,TP({torso:17,waist:28,uaF:78,faF:124,finF:128,uaB:28,faB:110,finB:138,rootX:18,gaze:20},"bowDeep")],
+    [.66,TP({torso:18,waist:30,uaF:80,faF:128,finF:130,uaB:28,faB:112,finB:140,rootX:20,gaze:20},"bowDeep")],
+    [1,TP({torso:8,waist:4,uaF:50,faF:88,finF:118,uaB:24,faB:80,finB:104,rootX:10},"bow")]]},
+  tj_kick:{dur:.58,keys:[
+    [0,P({torso:6,waist:-8,chest:6,dropF:4,dropB:4,uaF:58,faF:112,finF:150,uaB:24,faB:72,finB:96,handF:1,handB:1,thF:64,shF:-16,toeF:48,thB:-16,shB:-22,rootY:5,rootX:4,weight:.12,gaze:14})],
+    [.38,P({torso:-12,head:-8,waist:-16,chest:6,dropF:4,dropB:4,uaF:118,faF:156,finF:172,uaB:16,faB:52,finB:62,handF:1,handB:1,thF:86,shF:82,toeF:58,thB:-14,shB:-24,rootY:3,rootX:10,weight:.06,gaze:16})],
+    [.64,P({torso:-14,head:-9,waist:-18,chest:6,dropF:4,dropB:4,uaF:122,faF:160,finF:174,uaB:15,faB:50,finB:60,handF:1,handB:1,thF:88,shF:84,toeF:60,thB:-15,shB:-25,rootY:3,rootX:12,weight:.06,gaze:16})],
+    [.86,TP({torso:4,waist:-6,uaF:72,faF:118,finF:148,uaB:26,faB:76,finB:100,rootX:6},"empty")],
+    [1,TP({torso:8,waist:4,uaF:52,faF:84,finF:120,uaB:20,faB:72,finB:96,rootX:10},"bow")]]},
+  tj_push:{dur:.56,keys:[
+    [0,TP({torso:6,waist:-12,uaF:34,faF:116,finF:150,uaB:30,faB:112,finB:146,rootX:0},"sit")],
+    [.42,TP({torso:17,waist:10,uaF:84,faF:88,finF:92,uaB:80,faB:86,finB:90,rootX:18,gaze:20},"bowDeep")],
+    [.68,TP({torso:18,waist:11,uaF:86,faF:90,finF:92,uaB:82,faB:88,finB:90,rootX:20,gaze:20},"bowDeep")],
+    [1,TP({torso:8,waist:2,uaF:52,faF:84,finF:120,uaB:44,faB:78,finB:108,rootX:10},"bow")]]},
   heavy:{dur:.5,keys:[[0,P({torso:-18,uaF:-104,faF:-64,uaB:36,faB:44,thF:12,thB:-20,rootY:2})],
     [.42,P({torso:34,head:12,uaF:118,faF:104,uaB:-64,thF:54,shF:-36,thB:-50,rootY:12,rootX:20})],
     [.7,P({torso:40,uaF:140,faF:112,uaB:-76,thF:60,thB:-56,rootY:16,rootX:26})],
     [1,P({torso:14,uaF:76,faF:76,uaB:-32,thF:38,thB:-36,rootY:6,rootX:20})]]},
-  charged:{loop:true,dur:.7,keys:[[0,P({torso:-14,uaF:-72,faF:-20,uaB:48,faB:88,thF:30,shF:-38,thB:-34,shB:16,rootY:9})],
-    [.5,P({torso:-17,uaF:-78,faF:-26,uaB:52,faB:94,thF:32,shF:-40,thB:-36,rootY:11})],
-    [1,P({torso:-14,uaF:-72,faF:-20,uaB:48,faB:88,thF:30,shF:-38,thB:-34,shB:16,rootY:9})]]},
+  charged:{loop:true,dur:.7,keys:[[0,P({torso:12,head:4,waist:-20,uaF:-26,faF:82,wrist:158,dropF:6,uaB:-12,faB:56,dropB:5,thF:46,shF:-32,thB:-42,shB:-44,toeF:44,rootY:15,rootX:-12,weight:.24,gaze:20})],
+    [.5,P({torso:15,head:5,waist:-23,uaF:-24,faF:85,wrist:158,dropF:6,uaB:-10,faB:59,dropB:5,thF:48,shF:-34,thB:-44,shB:-46,toeF:46,rootY:17,rootX:-13,weight:.22,breath:-1,gaze:20})],
+    [1,P({torso:12,head:4,waist:-20,uaF:-26,faF:82,wrist:158,dropF:6,uaB:-12,faB:56,dropB:5,thF:46,shF:-32,thB:-42,shB:-44,toeF:44,rootY:15,rootX:-12,weight:.24,gaze:20})]]},
   martial:{dur:.56,keys:[[0,P({torso:-10,uaF:-64,faF:-16,uaB:32,thF:22,shF:-30,thB:-26,rootY:6})],
     [.34,P({torso:20,uaF:96,faF:92,uaB:-46,thF:58,shF:-58,thB:-20,rootY:-2,rootX:22})],
     [.66,P({torso:28,uaF:124,faF:104,uaB:-60,thF:44,shF:-24,thB:-42,rootY:6,rootX:34})],
@@ -238,6 +338,109 @@ const SKEL_ANIM={
   sustain:{loop:true,dur:.34,keys:[[0,P({torso:16,uaF:104,faF:92,uaB:-48,thF:34,shF:-26,thB:-30,rootY:6,rootX:12})],
     [.5,P({torso:-10,uaF:-72,faF:-30,uaB:52,faB:58,thF:22,thB:-20,rootY:7,rootX:16})],
     [1,P({torso:16,uaF:104,faF:92,uaB:-48,thF:34,shF:-26,thB:-30,rootY:6,rootX:12})]]},
+  /* 太極拳式姿勢庫（楊式24式照片逐格校正：chart24 編號見 TAICHI_POSE_ANALYSIS.md）。
+     flow:true＝Hermite 連續插值（勻速連綿、無頓點）；dur 為套路速度，
+     戰鬥以 tjPose 相位縮放同一組關鍵幀。軀幹近直立（torso -1..6）、
+     沉肩墜肘（drop + 肘低於肩）、腰胯帶動（waist 先轉、手隨腰走）。 */
+  tj_idle:{loop:true,flow:true,dur:4.4,keys:[
+    [0,TP({uaF:38,faF:78,finF:104,uaB:30,faB:66,finB:78,waist:-4,breath:-.7,gaze:8},"sit")],
+    [.5,TP({uaF:40,faF:80,finF:106,uaB:32,faB:68,finB:80,waist:4,breath:.8,gaze:10,rootY:5},"sit")],
+    [1,TP({uaF:38,faF:78,finF:104,uaB:30,faB:66,finB:78,waist:-4,breath:-.7,gaze:8},"sit")]]},
+  /* 起勢（照片1–2）：並步垂手→兩臂平舉至肩高掌心向下（吸）→屈膝下按至腹前（呼） */
+  tj_qishi:{flow:true,dur:1.9,keys:[
+    [0,TP({torso:1,head:0,uaF:6,faF:10,finF:8,uaB:4,faB:8,finB:6,gaze:2,breath:0},"parallel")],
+    [.18,TP({uaF:34,faF:42,finF:55,uaB:30,faB:38,finB:50,breath:.5,rootY:2},"parallel")],
+    [.42,TP({uaF:76,faF:86,finF:88,uaB:72,faB:82,finB:86,dropF:5,dropB:5,breath:1,rootY:2,gaze:12},"parallel")],
+    [.58,TP({uaF:62,faF:72,finF:90,uaB:58,faB:68,finB:88,breath:.4,rootY:3},"parallel")],
+    [.82,TP({uaF:38,faF:56,finF:92,uaB:34,faB:52,finB:90,breath:-1,gaze:8},"sit")],
+    [1,TP({uaF:34,faF:52,finF:94,uaB:30,faB:48,finB:90,waist:-6,breath:-.6,gaze:8},"sit")]]},
+  /* 攬雀尾（照片15–21）：抱球跟步15→掤弓步16→捋後坐前跟17→擠弓步18→分手19→後坐20→按弓步21 */
+  tj_lanquewei:{flow:true,dur:2.2,keys:[
+    [0,TP({uaF:34,faF:52,finF:94,uaB:30,faB:48,finB:90,waist:-6,breath:-.6},"sit")],
+    [.12,TP({uaF:48,faF:92,finF:96,uaB:24,faB:58,finB:72,waist:-14,breath:.6,gaze:10},"follow")],
+    [.26,TP({uaF:46,faF:104,finF:152,uaB:-8,faB:28,finB:55,waist:12,breath:-.2,gaze:16},"bow")],
+    [.42,TP({torso:1,uaF:-16,faF:30,finF:35,uaB:-22,faB:24,finB:30,waist:-24,breath:.7,gaze:-6,rootX:-9},"heel")],
+    [.56,TP({uaF:48,faF:88,finF:132,uaB:40,faB:80,finB:122,waist:8,breath:-.4,gaze:14},"bow")],
+    [.68,TP({uaF:50,faF:90,finF:138,uaB:42,faB:82,finB:128,waist:14,breath:-.7,gaze:16},"bowDeep")],
+    [.80,TP({uaF:54,faF:70,finF:90,uaB:46,faB:64,finB:88,waist:-10,breath:.8,gaze:12},"heel")],
+    [.92,TP({uaF:58,faF:82,finF:158,uaB:52,faB:78,finB:154,waist:10,breath:-.6,gaze:18},"bow")],
+    [1,TP({uaF:56,faF:80,finF:156,uaB:50,faB:76,finB:152,waist:8,breath:-.8,gaze:16},"bow")]]},
+  /* 單鞭（照片28）：勾手高在頭側、推掌肩高指尖領勁、弓步軀幹轉正 */
+  tj_danbian:{flow:true,dur:1.8,keys:[
+    [0,TP({uaF:56,faF:80,finF:156,uaB:50,faB:76,finB:152,waist:8,breath:-.6},"bow")],
+    [.16,TP({uaF:42,faF:92,finF:140,uaB:-24,faB:-70,handB:2,finB:-30,waist:-18,breath:.6,gaze:6,weight:.55,rootX:2},"bow")],
+    [.38,TP({uaF:50,faF:84,finF:155,uaB:-64,faB:-128,handB:2,finB:-35,waist:-8,breath:.2,gaze:14},"bow")],
+    [.68,TP({uaF:62,faF:86,finF:162,uaB:-82,faB:-158,handB:2,finB:-28,waist:10,breath:-.7,gaze:18},"bowDeep")],
+    [1,TP({uaF:60,faF:84,finF:160,uaB:-80,faB:-155,handB:2,finB:-28,waist:8,breath:-.9,gaze:16},"bowDeep")]]},
+  /* 白鶴亮翅（照片7）：上手指天過頭、下手按於胯側、虛步前趾點地、重心在後 */
+  tj_baihe:{flow:true,dur:1.8,keys:[
+    [0,TP({uaF:60,faF:84,finF:160,uaB:-80,faB:-155,handB:2,finB:-28,waist:8,breath:-.6},"bowDeep")],
+    [.18,TP({uaF:82,faF:118,finF:160,uaB:10,faB:36,finB:60,waist:-10,breath:.6,gaze:12,weight:.35,rootX:-2},"follow")],
+    [.45,TP({uaF:132,faF:158,finF:172,uaB:14,faB:48,finB:68,waist:-6,breath:.9,gaze:14},"empty")],
+    [.72,TP({torso:1,head:-4,uaF:150,faF:168,finF:176,uaB:18,faB:54,finB:62,waist:-4,breath:-.3,gaze:14},"empty")],
+    [1,TP({torso:1,head:-4,uaF:146,faF:166,finF:174,uaB:17,faB:52,finB:62,waist:-4,breath:-.7,gaze:12},"empty")]]},
+  /* 摟膝拗步（照片8–10）：跟步抱球9→上步弓步推掌耳高、摟膝手護膝8/10 */
+  tj_louxi:{flow:true,dur:1.9,keys:[
+    [0,TP({uaF:146,faF:166,finF:174,uaB:17,faB:52,finB:62,waist:-4,breath:-.6},"empty")],
+    [.16,TP({uaF:96,faF:126,finF:150,uaB:28,faB:72,finB:96,waist:-18,breath:.6,gaze:8},"heel")],
+    [.34,TP({uaF:54,faF:96,finF:110,uaB:30,faB:62,finB:80,waist:-12,breath:.9,gaze:10},"follow")],
+    [.58,TP({uaF:58,faF:84,finF:158,uaB:16,faB:36,finB:55,waist:10,breath:-.4,gaze:16},"bow")],
+    [.80,TP({uaF:64,faF:88,finF:164,uaB:12,faB:32,finB:48,waist:14,breath:-.7,gaze:18},"bowDeep")],
+    [1,TP({uaF:62,faF:86,finF:162,uaB:13,faB:34,finB:50,waist:12,breath:-.9,gaze:16},"bowDeep")]]},
+  /* 手揮琵琶（照片11）：虛步前跟、重心在後、上手鼻高下手胸前、雙掌相對如抱琵琶 */
+  tj_pipa:{flow:true,dur:1.8,keys:[
+    [0,TP({uaF:62,faF:86,finF:162,uaB:13,faB:34,finB:50,waist:12,breath:-.6},"bowDeep")],
+    [.18,TP({uaF:56,faF:96,finF:150,uaB:34,faB:78,finB:120,waist:-12,breath:.6,gaze:12},"heel")],
+    [.42,TP({uaF:68,faF:110,finF:158,uaB:38,faB:88,finB:132,waist:-6,breath:.9,gaze:14},"heel")],
+    [.72,TP({uaF:72,faF:114,finF:162,uaB:40,faB:92,finB:138,waist:-4,breath:-.4,gaze:14},"heel")],
+    [1,TP({uaF:70,faF:112,finF:160,uaB:39,faB:90,finB:136,waist:-4,breath:-.7,gaze:12},"heel")]]},
+  /* 倒卷肱/倒攆猴（照片12–14）：退步虛步、推掌與卷肱過耳交替、轉腰帶手 */
+  tj_daonian:{flow:true,dur:2.0,keys:[
+    [0,TP({uaF:70,faF:112,finF:160,uaB:39,faB:90,finB:136,waist:-4,breath:-.6},"heel")],
+    [.14,TP({uaF:62,faF:86,finF:160,uaB:-36,faB:116,finB:150,waist:-16,breath:.6,gaze:16},"empty")],
+    [.36,TP({uaF:64,faF:88,finF:162,uaB:-44,faB:126,finB:156,waist:-18,breath:-.5,gaze:18,rootX:-10},"empty")],
+    [.54,TP({uaF:84,faF:128,finF:158,uaB:54,faB:84,finB:155,waist:14,breath:.6,gaze:12},"follow")],
+    [.78,TP({uaF:76,faF:138,finF:162,uaB:62,faB:88,finB:160,waist:16,breath:-.5,gaze:16,rootX:-11},"empty")],
+    [1,TP({uaF:58,faF:92,finF:140,uaB:34,faB:70,finB:105,waist:-8,breath:-.8,gaze:10},"gather")]]},
+  /* 雲手（照片29–32）：側行開步/並步交替、轉腰帶手、上手面高下手腹前、眼隨上手 */
+  tj_yunshou:{flow:true,dur:2.2,keys:[
+    [0,TP({uaF:52,faF:96,finF:130,uaB:28,faB:62,finB:85,waist:-12,breath:.6,gaze:12},"gather")],
+    [.18,TP({uaF:66,faF:108,finF:150,uaB:24,faB:56,finB:70,waist:16,breath:.9,gaze:18,weight:.62,rootX:6},"open")],
+    [.38,TP({uaF:58,faF:118,finF:145,uaB:48,faB:96,finB:125,waist:-8,breath:-.4,gaze:10},"gather")],
+    [.58,TP({uaF:24,faF:56,finF:70,uaB:66,faB:108,finB:150,waist:-18,breath:.8,gaze:-8,weight:.38,rootX:-6},"open")],
+    [.80,TP({uaF:48,faF:104,finF:135,uaB:38,faB:82,finB:110,waist:8,breath:-.5,gaze:12},"follow")],
+    [1,TP({uaF:-10,faF:42,handF:3,finF:80,uaB:58,faB:86,finB:150,waist:-10,breath:-.7,gaze:14},"heel")]]},
+  /* 搬攔捶（照片58–60）：拳抱腰、掌攔前58→上步弓步搬攔59→捶出胸高60、另一掌護肘 */
+  tj_banlan:{flow:true,dur:1.8,keys:[
+    [0,TP({uaF:-10,faF:42,handF:3,finF:80,uaB:58,faB:86,finB:150,waist:-10,breath:-.6},"heel")],
+    [.18,TP({uaF:-28,faF:64,handF:3,finF:70,uaB:50,faB:92,finB:145,waist:-20,breath:.6,gaze:10},"follow")],
+    [.42,TP({uaF:18,faF:66,handF:3,finF:82,uaB:60,faB:88,finB:150,waist:8,breath:.2,gaze:16},"bow")],
+    [.68,TP({uaF:34,faF:78,handF:3,finF:88,uaB:62,faB:90,finB:152,waist:12,breath:-.3,gaze:18},"bow")],
+    [.86,TP({uaF:62,faF:88,handF:3,finF:90,uaB:38,faB:84,finB:140,waist:16,breath:-.8,gaze:20},"bowDeep")],
+    [1,TP({uaF:60,faF:86,handF:3,finF:90,uaB:37,faB:82,finB:138,waist:14,breath:-1,gaze:18},"bowDeep")]]},
+  /* 如封似閉（照片61–62）：收腳跟步雙掌封閉胸前61→後坐收掌→弓步雙掌前按62 */
+  tj_rufeng:{flow:true,dur:1.9,keys:[
+    [0,TP({uaF:60,faF:86,handF:3,finF:90,uaB:37,faB:82,finB:138,waist:14,breath:-.6},"bowDeep")],
+    [.16,TP({uaF:44,faF:96,finF:135,uaB:40,faB:92,finB:130,waist:-6,breath:.5,gaze:12,weight:.55,rootX:2},"bow")],
+    [.38,TP({uaF:48,faF:108,finF:140,uaB:42,faB:116,finB:150,waist:-8,breath:-.6,gaze:10},"follow")],
+    [.58,TP({uaF:42,faF:102,finF:138,uaB:36,faB:108,finB:146,waist:-10,breath:-1,gaze:8},"heel")],
+    [.80,TP({uaF:56,faF:84,finF:152,uaB:50,faB:80,finB:148,waist:8,breath:.7,gaze:16},"bow")],
+    [1,TP({uaF:60,faF:84,finF:160,uaB:54,faB:80,finB:156,waist:10,breath:-.3,gaze:18},"bow")]]},
+  /* 十字手（照片63–64）：開步搭腕於頷下63（合呼）→分手開掌64（開吸） */
+  tj_shizi:{flow:true,dur:1.9,keys:[
+    [0,TP({uaF:60,faF:84,finF:160,uaB:54,faB:80,finB:156,waist:10,breath:-.4},"bow")],
+    [.16,TP({uaF:72,faF:92,finF:120,uaB:66,faB:88,finB:116,waist:-14,breath:.8,gaze:10},"gather")],
+    [.38,TP({uaF:58,faF:124,finF:150,uaB:52,faB:132,finB:160,waist:-6,breath:-.6,gaze:8},"open")],
+    [.58,TP({uaF:62,faF:128,finF:154,uaB:56,faB:136,finB:164,waist:-4,breath:-1,gaze:8},"open")],
+    [.80,TP({uaF:72,faF:90,finF:122,uaB:-58,faB:-78,finB:-118,waist:10,breath:.8,gaze:14},"open")],
+    [1,TP({uaF:70,faF:88,finF:120,uaB:-56,faB:-76,finB:-116,waist:8,breath:.3,gaze:12},"open")]]},
+  /* 收勢（照片65–66）：翻掌下按65→兩臂垂落並步還原66 */
+  tj_shoushi:{flow:true,dur:1.8,keys:[
+    [0,TP({uaF:70,faF:88,finF:120,uaB:-56,faB:-76,finB:-116,waist:8,breath:.2},"open")],
+    [.20,TP({uaF:58,faF:76,finF:90,uaB:-34,faB:-20,finB:40,waist:-4,breath:-.4,gaze:8},"gather")],
+    [.45,TP({uaF:38,faF:56,finF:92,uaB:32,faB:52,finB:90,waist:0,breath:-1,gaze:6},"sit")],
+    [.72,TP({uaF:18,faF:28,finF:45,uaB:14,faB:24,finB:40,breath:-.6,gaze:3,rootY:3},"parallel")],
+    [1,TP({torso:1,head:0,uaF:6,faF:10,finF:8,uaB:4,faB:8,finB:6,gaze:2,breath:0},"parallel")]]},
   /* DNF 敵人反應姿勢庫：後仰/浮空翻滾/倒地彈跳/擊飛旋轉（rot=全身旋轉，剪影優先） */
   reactBack:{dur:.38,keys:[[0,P({torso:-34,head:-24,uaF:-78,faF:-24,uaB:-66,thF:-26,shF:10,thB:30,rootY:5,rootX:-14,rot:-13})],
     [.45,P({torso:-46,head:-32,uaF:-98,faF:-38,uaB:-84,thF:-36,thB:40,rootY:7,rootX:-22,rot:-20})],
@@ -256,20 +459,397 @@ const SKEL_ANIM={
     [.76,P({torso:-86,head:-38,uaF:-106,uaB:-90,thF:72,shF:-86,thB:30,rootY:50,rot:-21})],
     [1,P({torso:-80,head:-36,uaF:-96,uaB:-78,thF:62,shF:-76,thB:26,rootY:46,rot:-18})]]},
 };
+/* ===== 全武學招式剪影庫（太極/拳掌同標準推及其他武學） =====
+   做法：步型庫（弓步拉滿/虛步點地/馬步沉身/滑鏟/踢腿…）× 動作原語庫
+   （突刺/橫斬/回斬/縱劈/上挑/迴旋/掃堂/擲出/扇揮/撐傘/雙刀交叉/繩鏢弧甩/
+   響指/召喚/治療/架勢/狂飲/居合收刀…）× 逐套武學風味（幅度/前傾/沉身/速度）。
+   每套武學逐招定義：輕擊連段每段原語不同（剪影分明）、重擊沉身蓄勢、
+   武學技/特殊技/派生/絕學各自招牌原語、蓄力與待機專屬架勢。
+   基礎武學依 23 種武器文法同樣生成（劍點刺/刀大開大合/槍突刺旋槍/棍掃掄/
+   鞭繩鏢弧線/扇傘開合/雙刀交叉/錘斧重砸…）。全部帶蓄—爆—停曲線與命中定格。 */
+const SKEL_STANCE={
+  bow:{thF:52,shF:16,thB:-38,shB:-40,rootY:11,rootX:10,weight:.74,toeF:0,toeB:34},
+  bowDeep:{thF:58,shF:20,thB:-42,shB:-44,rootY:14,rootX:13,weight:.8,toeF:0,toeB:42},
+  lunge:{thF:62,shF:24,thB:-46,shB:-48,rootY:15,rootX:18,weight:.84,toeF:0,toeB:50},
+  open:{thF:42,shF:8,thB:-42,shB:-8,rootY:8,rootX:0,weight:.5,toeF:0,toeB:0},
+  horse:{thF:44,shF:-16,thB:-44,shB:-16,rootY:17,rootX:0,weight:.5,toeF:0,toeB:0},
+  empty:{thF:46,shF:-2,thB:-32,shB:-14,rootY:4,rootX:-9,weight:.13,toeF:56,toeB:0},
+  heel:{thF:42,shF:6,thB:-30,shB:-18,rootY:6,rootX:-7,weight:.2,toeF:-36,toeB:0},
+  back:{thF:30,shF:-8,thB:-36,shB:-32,rootY:9,rootX:-13,weight:.24,toeF:42,toeB:0},
+  low:{thF:50,shF:-30,thB:-38,shB:-50,rootY:19,rootX:4,weight:.62,toeF:0,toeB:40},
+  slide:{thF:70,shF:-14,thB:-46,shB:38,rootY:28,rootX:22,weight:.7,toeF:-20,toeB:56},
+  kick:{thF:88,shF:84,thB:-15,shB:-25,rootY:3,rootX:10,weight:.05,toeF:60,toeB:0},
+  sweepLeg:{thF:76,shF:68,thB:-30,shB:-52,rootY:25,rootX:6,weight:.15,toeF:44,toeB:0},
+  air:{thF:40,shF:-54,thB:2,shB:-60,rootY:-2,rootX:6,weight:.5,toeF:48,toeB:48},
+  kneel:{thF:34,shF:-62,thB:-20,shB:-72,rootY:31,rootX:-2,weight:.6,toeF:0,toeB:52},
+  tall:{thF:18,shF:4,thB:-18,shB:-4,rootY:-1,rootX:0,weight:.5,toeF:0,toeB:0},
+  gather:{thF:24,shF:-6,thB:-24,shB:-6,rootY:7,rootX:0,weight:.5,toeF:0,toeB:0}
+};
+/* 原語：[時長, 蓄勢步型, 命中步型, 蓄勢上身, 命中上身, 選項]
+   上身角度：ua 肩（90前平舉/0下垂/負後擺/180上舉）、fa 肘前臂絕對角
+   （武器角=90-fa+wrist：劍身與前臂成線，fa90武器水平前指、fa>90前上、fa<90前下；
+   wrist 為腕翻偏移，居合納刀 wrist≈160 使刃口朝後收腰側）、waist 腰胯扭轉。 */
+const SKEL_PRIM={
+  thrust:[.36,"back","lunge",{torso:2,waist:-26,uaF:30,faF:124,uaB:36,faB:118,head:-4},
+    {torso:22,head:6,waist:28,uaF:90,faF:92,wrist:0,uaB:-52,faB:26,rootX:24,gaze:20}],
+  thrustLow:[.36,"bow","bowDeep",{torso:8,waist:-22,uaF:22,faF:104,uaB:30,faB:100},
+    {torso:30,head:10,waist:26,uaF:62,faF:66,wrist:0,uaB:-50,faB:16,rootX:26,rootY:16,gaze:16}],
+  thrustHigh:[.36,"empty","bow",{torso:-4,waist:-24,uaF:44,faF:140,uaB:20,faB:96,head:-8},
+    {torso:16,head:-2,waist:28,uaF:110,faF:106,wrist:0,uaB:-62,faB:12,rootX:24,gaze:22}],
+  dashThrust:[.44,"back","lunge",{torso:0,waist:-30,uaF:24,faF:130,uaB:40,faB:110,rootX:-10},
+    {torso:30,head:10,waist:32,uaF:92,faF:90,wrist:0,uaB:-64,faB:14,rootX:36,gaze:22}],
+  hSlash:[.38,"back","lunge",{torso:-10,head:-8,waist:-36,uaF:-104,faF:-104,wrist:0,uaB:48,faB:72,rootX:-8,gaze:16},
+    {torso:24,head:7,waist:34,uaF:92,faF:74,wrist:-4,uaB:-56,faB:14,rootX:26,gaze:20}], /* 過頭大弧→斜下 20°，前腳墊步送肩 */
+  backSlash:[.38,"bow","back",{torso:16,waist:30,uaF:102,faF:134,uaB:-40,faB:24},
+    {torso:-10,head:-6,waist:-34,uaF:-62,faF:-38,wrist:-14,uaB:58,faB:74,rootX:-16,gaze:-8}],
+  chop:[.42,"back","lunge",{torso:-18,head:-10,waist:-22,uaF:-128,faF:-118,wrist:-6,uaB:42,faB:58,rootX:-10,gaze:16},
+    {torso:36,head:12,waist:24,uaF:100,faF:46,wrist:-2,uaB:-66,faB:8,rootX:28,rootY:16,gaze:18}], /* 劍過頭頂後仰→墊步弓步斜劈至前下 46° */
+  chopLow:[.5,"back","horse",{torso:-20,head:-12,waist:-18,uaF:-132,faF:-122,wrist:-6,uaB:46,faB:62,rootX:-10,gaze:14},
+    {torso:44,head:16,waist:18,uaF:78,faF:12,wrist:0,uaB:-72,faB:0,rootX:24,rootY:22,gaze:14}],
+  upper:[.4,"low","bow",{torso:26,head:10,waist:-18,uaF:24,faF:12,wrist:2,uaB:36,faB:72,rootX:-4,rootY:20,gaze:18},
+    {torso:-16,head:-12,waist:24,uaF:132,faF:156,wrist:8,uaB:-58,faB:6,rootX:22,rootY:0,gaze:24}], /* 低身劍尖前下→墊步上挑過頭 */
+  spinSlash:{dur:.52,keys:[[0,"open",{torso:-8,waist:-38,uaF:-74,faF:-30,uaB:52,faB:78,head:-8}],
+    [.34,"bow",{torso:14,waist:6,uaF:88,faF:96,wrist:20,uaB:-40,faB:30,rootX:16,gaze:18}],
+    [.58,"open",{torso:18,head:6,waist:38,uaF:-58,faF:-44,wrist:-16,uaB:66,faB:88,rootX:24,gaze:10}],
+    [.8,"bowDeep",{torso:22,waist:18,uaF:92,faF:118,wrist:14,uaB:-52,faB:20,rootX:28,gaze:20}],
+    [1,"bow",{torso:10,waist:2,uaF:54,faF:74,uaB:-22,faB:34,rootX:18}]]},
+  sweepLow:[.44,"bow","slide",{torso:12,waist:-26,uaF:-48,faF:-8,uaB:40,faB:60},
+    {torso:38,head:12,waist:30,uaF:60,faF:26,wrist:0,uaB:-58,faB:8,rootX:24,gaze:16}],
+  throwPose:[.42,"back","lunge",{torso:-10,head:-8,waist:-30,uaF:-88,faF:-64,uaB:48,faB:80,rootX:-8},
+    {torso:26,head:8,waist:30,uaF:98,faF:112,wrist:24,uaB:-58,faB:18,rootX:26,gaze:22}],
+  retreatSlash:[.46,"bow","back",{torso:14,waist:24,uaF:92,faF:120,uaB:-36,faB:30,rootX:8},
+    {torso:-8,head:-6,waist:-30,uaF:-70,faF:-42,wrist:-12,uaB:62,faB:84,rootX:-30,gaze:14}],
+  leapSmash:[.52,"air","low",{torso:-14,head:-10,waist:-14,uaF:-128,faF:-84,uaB:40,faB:56,rootY:-6},
+    {torso:40,head:14,waist:18,uaF:82,faF:22,wrist:0,uaB:-66,faB:6,rootX:18,rootY:20,gaze:16}],
+  shoulder:[.46,"back","lunge",{torso:8,waist:-24,uaF:36,faF:96,uaB:-44,faB:30,rootX:-12},
+    {torso:40,head:14,waist:26,uaF:34,faF:104,wrist:0,uaB:-72,faB:6,rootX:34,gaze:18}],
+  kickPose:[.48,"bow","kick",{torso:10,waist:-18,uaF:52,faF:96,uaB:24,faB:72,rootX:2},
+    {torso:-16,head:-8,waist:-20,uaF:-56,faF:12,uaB:68,faB:100,rootX:14,gaze:20}],
+  slidePose:[.5,"bow","slide",{torso:16,waist:-20,uaF:64,faF:72,uaB:-30,faB:36},
+    {torso:42,head:12,waist:24,uaF:-48,faF:24,wrist:0,uaB:60,faB:80,rootX:34,gaze:18}],
+  sheathe:{dur:.5,keys:[[0,"back",{torso:14,head:5,waist:-24,uaF:-26,faF:82,wrist:158,dropF:6,uaB:-12,faB:56,dropB:5,thF:46,shF:-32,thB:-42,shB:-44,toeF:44,rootX:-12,rootY:15,weight:.24,gaze:21}],
+    [.3,"back",{torso:17,head:6,waist:-27,uaF:-24,faF:85,wrist:158,dropF:6,uaB:-10,faB:59,dropB:5,thF:48,shF:-34,thB:-44,shB:-46,toeF:46,rootX:-14,rootY:17,weight:.22,gaze:22}], /* 半蹲沉氣納刀腰側 */
+    [.52,"lunge",{torso:32,head:10,waist:34,uaF:94,faF:94,wrist:0,uaB:-66,faB:10,rootX:38,gaze:24}],
+    [.74,"lunge",{torso:34,head:10,waist:36,uaF:96,faF:98,wrist:6,uaB:-70,faB:6,rootX:42,gaze:24}],
+    [1,"bow",{torso:12,waist:4,uaF:40,faF:66,uaB:-18,faB:40,rootX:24}]]},
+  /* 扇：開合揮灑，虛步點地、腕翻送風 */
+  fanWave:[.4,"empty","bow",{torso:-4,waist:-30,uaF:-58,faF:6,wrist:-30,uaB:36,faB:88,head:-6},
+    {torso:14,head:4,waist:30,uaF:80,faF:128,wrist:38,uaB:-62,faB:-24,rootX:16,gaze:20}],
+  fanFlickUp:[.4,"bow","empty",{torso:16,waist:-14,uaF:30,faF:34,wrist:-20,uaB:28,faB:84,rootY:14},
+    {torso:-12,head:-12,waist:20,uaF:126,faF:162,wrist:30,uaB:-58,faB:-16,rootX:10,gaze:24}],
+  fanSweepLow:[.42,"open","low",{torso:2,waist:-28,uaF:-52,faF:-16,wrist:-24,uaB:42,faB:78},
+    {torso:32,head:10,waist:28,uaF:64,faF:52,wrist:26,uaB:-54,faB:6,rootX:18,gaze:16}],
+  fanOpen:[.54,"gather","open",{torso:10,head:8,waist:0,uaF:36,faF:96,wrist:0,uaB:36,faB:96,rootY:10},
+    {torso:-12,head:-14,waist:14,uaF:122,faF:164,wrist:22,uaB:-74,faB:-30,rootX:8,gaze:24}],
+  /* 傘：傘尖刺/傘面撐開/旋傘 */
+  umbSlash:[.38,"open","bowDeep",{torso:-4,waist:-32,uaF:-62,faF:-14,wrist:-18,uaB:40,faB:70,head:-6},
+    {torso:18,head:6,waist:30,uaF:86,faF:118,wrist:26,uaB:-52,faB:14,rootX:18,gaze:20}],
+  umbOpen:[.54,"gather","bow",{torso:8,head:6,waist:-8,uaF:44,faF:84,wrist:-10,uaB:30,faB:80,rootY:10},
+    {torso:-10,head:-12,waist:16,uaF:100,faF:156,wrist:-34,uaB:-66,faB:-22,rootX:12,gaze:22}],
+  /* 雙刀/雙持：左右交替與交叉 */
+  dualF:[.34,"open","bowDeep",{torso:-4,waist:-30,uaF:-64,faF:-28,uaB:64,faB:104,head:-6},
+    {torso:20,head:6,waist:30,uaF:88,faF:120,wrist:14,uaB:18,faB:128,rootX:20,gaze:20}],
+  dualB:[.34,"bow","bowDeep",{torso:14,waist:28,uaF:84,faF:122,uaB:-58,faB:-20},
+    {torso:-6,head:-4,waist:-32,uaF:16,faF:132,uaB:92,faB:116,wrist:14,rootX:22,gaze:20}],
+  crossDual:[.44,"open","lunge",{torso:-8,waist:-20,uaF:-56,faF:-96,uaB:72,faB:150,head:-8},
+    {torso:24,head:8,waist:18,uaF:90,faF:124,wrist:18,uaB:88,faB:58,wristB:0,rootX:26,gaze:22}],
+  /* 繩鏢/鞭/流星：弧線甩出、纏繞拉回 */
+  whipArc:[.44,"back","bowDeep",{torso:-12,head:-8,waist:-32,uaF:-100,faF:-126,wrist:-44,uaB:46,faB:78,rootX:-8},
+    {torso:24,head:8,waist:32,uaF:74,faF:100,wrist:58,uaB:-54,faB:16,rootX:20,gaze:22}],
+  whipLow:[.42,"open","low",{torso:4,waist:-30,uaF:-72,faF:-60,wrist:-36,uaB:42,faB:72},
+    {torso:34,head:12,waist:28,uaF:52,faF:40,wrist:44,uaB:-58,faB:8,rootX:18,gaze:16}],
+  whipWrap:{dur:.56,keys:[[0,"back",{torso:-8,waist:-30,uaF:-92,faF:-110,wrist:-40,uaB:44,faB:76,rootX:-6}],
+    [.36,"lunge",{torso:22,head:8,waist:28,uaF:90,faF:90,wrist:36,uaB:-50,faB:20,rootX:24,gaze:22}],
+    [.62,"bow",{torso:6,waist:6,uaF:64,faF:118,wrist:10,uaB:30,faB:96,rootX:8,gaze:18}],
+    [.82,"back",{torso:-12,head:-6,waist:-24,uaF:24,faF:132,uaB:52,faB:110,rootX:-18,gaze:14}],
+    [1,"bow",{torso:6,waist:0,uaF:48,faF:82,uaB:-16,faB:44,rootX:2}]]},
+  /* 非攻擊招牌：指向定身/召喚/治療/護盾/聚怪/引爆/響指/狂飲/醉臥 */
+  pointPose:[.56,"gather","tall",{torso:8,waist:-12,uaF:40,faF:110,uaB:24,faB:84,head:4},
+    {torso:2,head:-2,waist:18,uaF:94,faF:94,wrist:0,uaB:-64,faB:-18,rootX:10,gaze:24}],
+  summonPose:[.6,"gather","open",{torso:14,head:12,waist:0,uaF:24,faF:72,uaB:24,faB:72,rootY:12},
+    {torso:-14,head:-14,waist:0,uaF:126,faF:156,uaB:126,faB:156,rootX:0,gaze:20}],
+  summonLow:[.6,"gather","kneel",{torso:16,head:12,waist:0,uaF:30,faF:80,uaB:30,faB:80,rootY:12},
+    {torso:30,head:14,waist:0,uaF:82,faF:64,uaB:82,faB:64,rootX:10,gaze:14}],
+  healPose:[.6,"gather","empty",{torso:16,head:14,waist:0,uaF:20,faF:84,uaB:20,faB:84,rootY:10},
+    {torso:6,head:6,waist:10,uaF:52,faF:122,uaB:52,faB:122,rootX:6,gaze:8}],
+  shieldPose:[.56,"open","horse",{torso:10,waist:0,uaF:30,faF:80,uaB:30,faB:80,rootY:10},
+    {torso:4,head:-4,waist:0,uaF:58,faF:102,uaB:58,faB:102,rootX:0,gaze:20}],
+  gatherPose:{dur:.6,keys:[[0,"open",{torso:-6,waist:0,uaF:96,faF:96,uaB:96,faB:96,head:-6}],
+    [.4,"horse",{torso:10,head:6,waist:0,uaF:56,faF:124,uaB:56,faB:124,rootY:16,gaze:16}],
+    [.68,"horse",{torso:16,head:8,waist:0,uaF:34,faF:138,uaB:34,faB:138,rootY:18,gaze:14}],
+    [1,"bow",{torso:8,waist:0,uaF:50,faF:86,uaB:20,faB:70,rootX:4}]]},
+  burstPose:[.54,"gather","open",{torso:18,head:12,waist:0,uaF:26,faF:88,uaB:26,faB:88,rootY:14},
+    {torso:-18,head:-16,waist:0,uaF:-98,faF:-40,uaB:-98,faB:-40,rootX:0,gaze:16}],
+  snapPose:[.5,"bow","empty",{torso:10,waist:-16,uaF:36,faF:104,uaB:28,faB:88,head:4},
+    {torso:-8,head:-10,waist:16,uaF:108,faF:150,wrist:52,uaB:-60,faB:-20,rootX:8,gaze:22}],
+  drinkPose:[.62,"bow","back",{torso:12,head:8,waist:-10,uaF:44,faF:96,uaB:-24,faB:36},
+    {torso:-18,head:-22,waist:8,uaF:98,faF:172,uaB:-70,faB:-24,rootX:-10,gaze:6}],
+  drunkFall:{dur:.7,keys:[[0,"bow",{torso:14,head:8,waist:-12,uaF:72,faF:84,uaB:-34,faB:40}],
+    [.42,"sweepLeg",{torso:-34,head:-18,waist:14,uaF:-72,faF:-30,uaB:-52,faB:-6,rootY:30,rootX:12,gaze:8}],
+    [.7,"sweepLeg",{torso:-46,head:-24,waist:18,uaF:-86,faF:-42,uaB:-62,faB:-16,rootY:38,rootX:16,gaze:4}],
+    [1,"low",{torso:-20,head:-12,waist:8,uaF:-40,faF:10,uaB:-30,faB:20,rootY:24,rootX:10}]]},
+  palmPush:[.46,"open","bowDeep",{torso:6,waist:-16,uaF:34,faF:122,handF:1,finF:150,uaB:34,faB:122,handB:1,finB:150},
+    {torso:22,head:8,waist:14,uaF:86,faF:88,handF:1,finF:90,uaB:82,faB:86,handB:1,finB:90,rootX:24,gaze:20}],
+  eagleClaw:[.44,"empty","bowDeep",{torso:2,waist:-24,uaF:58,faF:118,wrist:20,uaB:-66,faB:-30,head:-6},
+    {torso:20,head:6,waist:26,uaF:98,faF:136,wrist:34,uaB:-58,faB:4,rootX:22,gaze:22}]
+};
+/* 架勢（蓄力/待機循環）：[步型, 上身]，呼吸微沉微起 */
+const SKEL_GUARD={
+  sword:["tall",{torso:5,head:-2,waist:-12,uaF:46,faF:96,wrist:-12,dropF:5,uaB:-44,faB:-6,dropB:3,gaze:20}], /* 閒置：沉肩肘微屈、劍身與前臂成線、劍尖前上微指敵 */
+  swordCharge:["back",{torso:14,head:5,waist:-25,uaF:-27,faF:83,wrist:160,dropF:6,uaB:-13,faB:57,dropB:5,thF:47,shF:-33,thB:-43,shB:-45,toeF:45,rootY:10,weight:.23,gaze:22}], /* 蓄力：半蹲沉氣、劍收腰側如居合納刀、重心後坐 */
+  swordLow:["low",{torso:16,head:6,waist:-18,uaF:32,faF:90,wrist:-10,dropF:5,uaB:36,faB:88,rootY:12,gaze:22}],
+  spear:["bow",{torso:8,head:0,waist:-10,uaF:46,faF:168,uaB:30,faB:96,gaze:20}],
+  spearHorse:["horse",{torso:10,head:2,waist:0,uaF:52,faF:104,uaB:36,faB:84,gaze:20}],
+  fan:["empty",{torso:0,head:-6,waist:-16,uaF:56,faF:118,wrist:24,uaB:-58,faB:-20,gaze:20}],
+  fanHeal:["empty",{torso:6,head:6,waist:-8,uaF:44,faF:116,uaB:44,faB:116,gaze:10}],
+  umb:["bow",{torso:4,head:-4,waist:-12,uaF:62,faF:140,wrist:-24,uaB:-48,faB:-10,gaze:20}],
+  umbOpen:["empty",{torso:-6,head:-10,waist:10,uaF:96,faF:156,wrist:-34,uaB:-62,faB:-20,gaze:22}],
+  dual:["open",{torso:10,head:2,waist:-12,uaF:54,faF:110,uaB:30,faB:128,gaze:20}],
+  dualCross:["horse",{torso:12,head:4,waist:0,uaF:64,faF:140,uaB:64,faB:44,gaze:22}],
+  whip:["back",{torso:6,head:0,waist:-18,uaF:-36,faF:-70,wrist:-30,uaB:44,faB:88,gaze:20}],
+  whipSpin:["open",{torso:2,head:-8,waist:-10,uaF:112,faF:158,wrist:44,uaB:-52,faB:-12,gaze:22}],
+  fist:["bow",{torso:12,head:2,waist:-14,uaF:30,faF:132,handF:3,uaB:26,faB:130,handB:3,gaze:20}],
+  eagle:["empty",{torso:6,head:-4,waist:-16,uaF:64,faF:124,wrist:24,uaB:-70,faB:-34,gaze:22}],
+  drunk:["back",{torso:14,head:10,waist:12,uaF:38,faF:104,uaB:-44,faB:20,gaze:10}],
+  dao:["horse",{torso:12,head:2,waist:-12,uaF:34,faF:96,uaB:-36,faB:30,gaze:20}],
+  daoLow:["low",{torso:20,head:8,waist:-18,uaF:30,faF:92,wrist:-10,dropF:5,uaB:38,faB:90,rootY:12,gaze:22}],
+  daoCharge:["back",{torso:15,head:6,waist:-27,uaF:-28,faF:84,wrist:162,dropF:6,uaB:-14,faB:58,dropB:5,thF:48,shF:-34,thB:-44,shB:-46,toeF:45,rootY:9,weight:.22,gaze:22}], /* 斬雪居合：半蹲沉氣納刀腰側 */
+  heavy:["horse",{torso:16,head:4,waist:-10,uaF:28,faF:84,uaB:22,faB:76,gaze:20}],
+  staff:["bow",{torso:8,head:0,waist:-12,uaF:52,faF:112,uaB:34,faB:88,gaze:20}],
+  soft:["back",{torso:8,head:0,waist:-16,uaF:-28,faF:-56,wrist:-26,uaB:42,faB:86,gaze:20}]
+};
+/* 逐套定義：f=風味（amp 幅度/lean 前傾/sink 沉身/spd 速度），
+   light 每段原語依招名文法區分；heavy/martial/special/derive/ult 招牌原語 */
+const SKEL_ART_DEF={
+  wumingJian:{w:"jian",f:{amp:1.05,lean:-2,spd:1.05},light:["hSlash","upper","thrust","backSlash"],
+    heavy:"chop",martial:"dashThrust",special:"retreatSlash",derive:"spinSlash",ult:"summonPose",
+    charge:"swordCharge",idle:"sword",note:"閒置劍尖前上指敵、蓄力半蹲沉氣居合納刀、揮劍過頭大弧墊步斜劈；劍輕靈點刺：橫斬→上挑→突刺→回斬，飛劍身隨劍突進，退身劍氣後躍回斬"},
+  jiuhengJian:{w:"jian",f:{amp:1.1,lean:6,sink:4,spd:1.12},light:["thrust","hSlash","upper","thrustLow"],
+    heavy:"chopLow",martial:"dashThrust",special:"burstPose",derive:"spinSlash",ult:"burstPose",
+    charge:"swordCharge",idle:"swordLow",note:"閒置低身劍尖水平、蓄力半蹲沉氣居合納刀、揮劍過頭大弧墊步斜劈；貼身疾刺疊層：疾刺→橫斬→上挑→回刺低身，後閃血爆張臂爆發"},
+  wumingQiang:{w:"qiang",f:{amp:1.05,spd:1},light:["thrust","spinSlash","thrustLow"],
+    heavy:["thrust",{amp:1.25}],martial:"pointPose",special:"spinSlash",derive:"dashThrust",ult:"upper",
+    charge:"spear",idle:"spear",note:"槍突刺旋槍：扎喉直貫→橫攔迴旋→回馬拿槍低刺，定身槍勢指向靜止"},
+  jingshenQiang:{w:"qiang",f:{amp:1.12,lean:2,spd:1.1},light:["thrust","hSlash","upper","chop"],
+    heavy:"chopLow",martial:"spinSlash",special:["spinSlash",{amp:1.3}],derive:"thrust",ult:"spinSlash",
+    charge:"spear",idle:"spear",note:"舞槍連段：扎→掃→挑→劈四段剪影全異，舞槍驚神迴旋不止"},
+  fengleiQiang:{w:"qiang",f:{amp:1.15,lean:4,sink:6,spd:.92},light:["thrust","hSlash","upper"],
+    heavy:"chopLow",martial:"chopLow",special:"kickPose",derive:"chop",ult:"chopLow",
+    charge:"spearHorse",idle:"spearHorse",note:"重勢坦克：馬步沉身扎掃挑，迴旋踢高踢下砸，摧鼓震天砸地"},
+  xuanfengQiang:{w:"qiang",f:{amp:1.1,lean:4,spd:1.08},light:["thrust","hSlash","chop","upper"],
+    heavy:"dashThrust",martial:"gatherPose",special:"throwPose",derive:"thrust",ult:"dashThrust",
+    charge:"spear",idle:"spear",note:"強攻破陣：扎掃崩挑，轉槍聚攏收槍聚怪，擲槍閃身全伸展擲出"},
+  quyeQiang:{w:"qiang",f:{amp:.95,lean:-2,sink:5,spd:.95},light:["hSlash","backSlash","thrust"],
+    heavy:"chopLow",martial:"shieldPose",special:"spinSlash",derive:"upper",ult:"shieldPose",
+    charge:"spearHorse",idle:"spearHorse",note:"守禦架勢：攔槍橫格→拿槍回撥→扎槍反擊，立架馬步沉身不動如山"},
+  zhibiShan:{w:"shan",f:{amp:1,lean:-3,spd:1.02},light:["fanWave","fanFlickUp","fanSweepLow"],
+    heavy:"spinSlash",martial:"fanOpen",special:"upper",derive:"fanWave",ult:"fanOpen",
+    charge:"fan",idle:"fan",note:"扇開合風刃：橫揮→上挑腕→低掃三段風刃，風牆騰空開扇舉高"},
+  yaodianShan:{w:"shan",f:{amp:.92,lean:0,spd:.94},light:["fanWave","fanSweepLow","fanFlickUp","fanOpen"],
+    heavy:"healPose",martial:"summonPose",special:"healPose",derive:"fanWave",ult:"healPose",
+    charge:"fanHeal",idle:"fanHeal",note:"水袖治療：四段水袖揮灑方向各異，重擊特殊皆收袖治療，召喚水人雙臂舉高"},
+  caoyeShan:{w:"shan",f:{amp:1.08,lean:3,spd:1.06},light:["fanFlickUp","fanWave","fanSweepLow"],
+    heavy:"spinSlash",martial:"fanOpen",special:"dashThrust",derive:"fanWave",ult:"fanOpen",
+    charge:"fan",idle:"fan",note:"風場瞬移：扇揮上挑低掃，旋風扇迴旋，周身風場開扇，瞬移揮扇弓步前送"},
+  sanJichu:{w:"san",f:{amp:1,spd:1},light:["umbSlash","thrust","spinSlash"],
+    heavy:["spinSlash",{amp:1.25}],martial:"thrust",special:"retreatSlash",derive:"umbSlash",ult:"umbOpen",
+    charge:"umb",idle:"umb",note:"傘基礎文法：傘擊橫掃→袖劍突刺→傘旋掃迴旋，遮天蔽日撐傘舉高"},
+  chunseSan:{w:"san",f:{amp:1.06,lean:-2,spd:1.04},light:[["umbSlash",{lean:-6}],"thrustHigh",["spinSlash",{amp:1.2}]],
+    heavy:"spinSlash",martial:"throwPose",special:"umbOpen",derive:"fanWave",ult:"umbOpen",
+    charge:"umbOpen",idle:"umb",note:"春色近身傘擊同基礎但幅度放大，飛花勁擲花，脫手傘撐開，蓄力升空撐傘虛步"},
+  yinhunSan:{w:"san",f:{amp:.95,lean:0,spd:.96},light:["throwPose","fanWave","whipLow"],
+    heavy:"spinSlash",martial:"throwPose",special:"healPose",derive:"throwPose",ult:"healPose",
+    charge:"umb",idle:"umb",note:"引魂飛花遠程：擲花→揮扇→低甩三段投射，擲傘增傷全伸展，脫手治療收傘抱懷"},
+  youchunSan:{w:"san",f:{amp:1.12,lean:4,spd:1.12},light:["backSlash",["thrust",{amp:1.2}],"spinSlash"],
+    heavy:["spinSlash",{amp:1.2}],martial:"burstPose",special:"umbOpen",derive:"dashThrust",ult:"spinSlash",
+    charge:"umb",idle:"umb",note:"迴旋幻影：傘擊袖劍旋掃，葬花狀態張臂，撐傘旋轉，幻影換位突進"},
+  sangouDao:{w:"shuangdao",f:{amp:1.12,lean:6,sink:3,spd:1.14},light:["dualF","dualB","crossDual","spinSlash",["crossDual",{amp:1.3,sink:6}]],
+    heavy:"crossDual",martial:"spinSlash",special:"kickPose",derive:"crossDual",ult:"burstPose",
+    charge:"dualCross",idle:"dual",note:"雙刀交叉：左斬→右斬→交叉→旋身→收刀斷罪交叉，五段全異，嗔焰點燃交叉胸前"},
+  duanshuiDao:{w:"shuangdao",f:{amp:1.08,lean:8,sink:5,spd:1.06},light:["dualF","dualB","crossDual","backSlash"],
+    heavy:"spinSlash",martial:"upper",special:"sheathe",derive:"sheathe",ult:"sheathe",
+    charge:"dual",idle:"drunk",note:"醉刀：左右交叉回身，躍起挑擊上挑，拔刀突進居合收刀→瞬斬，待機醉態搖晃"},
+  youchenBiao:{w:"shengbiao",f:{amp:1.05,lean:3,spd:1.02},light:["whipArc","whipLow","whipWrap"],
+    heavy:["whipArc",{amp:1.3,sink:5}],martial:"whipWrap",special:"summonLow",derive:"whipArc",ult:"summonLow",
+    charge:"whipSpin",idle:"whip",note:"繩鏢弧線：高弧甩→低弧掃→纏繞拉回，拉拽收繩，召喚鼠鼠蹲身招手"},
+  xingyunBiao:{w:"shengbiao",f:{amp:1.02,lean:1,spd:1.05},light:["whipArc","whipWrap","whipLow"],
+    heavy:["whipArc",{amp:1.25}],martial:"spinSlash",special:"snapPose",derive:"whipArc",ult:"snapPose",
+    charge:"whipSpin",idle:"whip",note:"失魂引爆：弧甩纏繞低掃，攝魂橫掃迴旋，響指引爆單手高舉打響指"},
+  suotianBiao:{w:"shengbiao",f:{amp:1.1,lean:5,sink:4,spd:1},light:["whipLow","whipArc","whipWrap"],
+    heavy:["whipArc",{amp:1.3}],martial:"slidePose",special:"gatherPose",derive:"whipWrap",ult:"gatherPose",
+    charge:"whipSpin",idle:"whip",note:"聚怪縛足：低甩高弧纏拉，滑鏟下踢貼地，繩圈聚怪雙臂收繩"},
+  chuixiangQuan:{w:"shoujia",f:{amp:1.08,lean:-2,spd:1.04},light:["fist1","fist2","fist4","fist5","fist6","eagleClaw"],
+    heavy:"dashThrust",martial:"leapSmash",special:"palmPush",derive:"upper",ult:"eagleClaw",
+    charge:"eagle",idle:"eagle",note:"鷹隼拳：直拳擺拳勾拳肘擊衝拳（DNF剪影）收鷹爪，躍起砸拳，四道拳風雙掌前按"},
+  xuanshenQuan:{w:"shoujia",f:{amp:1.02,lean:8,sink:5,spd:.96,sway:10},light:["fist1","fist2","fist3","fist4","fist5","fist6"],
+    heavy:"spinSlash",martial:"shoulder",special:"drunkFall",derive:"sweepLow",ult:"drunkFall",
+    charge:"drunk",idle:"drunk",note:"醉拳地趟：拳掌六段帶醉態搖晃，鐵山靠肩撞，醉臥倒地掃腿"},
+  jiehuDao:{w:"dao",f:{amp:1.18,lean:5,sink:7,spd:.9},light:["hSlash","chop","chopLow"],
+    heavy:"chopLow",martial:"shieldPose",special:"gatherPose",derive:"chop",ult:"chop",
+    charge:"dao",idle:"dao",note:"刀大開大合：橫掃→回劈→沉劈，護盾馬步抱刀，吸附聚怪收刀聚敵"},
+  pozhenDao:{w:"dao",f:{amp:1.16,lean:7,sink:7,spd:.92},light:["chop","hSlash","spinSlash"],
+    heavy:"chopLow",martial:"shoulder",special:"shieldPose",derive:"shoulder",ult:"chopLow",
+    charge:"dao",idle:"dao",note:"破陣重刀：掃劈橫掃回身劈，衝鋒肩撞破陣，鐵衣馬步沉身"},
+  zhanxueDao:{w:"dao",f:{amp:1.1,lean:9,sink:5,spd:1.14},light:["hSlash","thrust","backSlash","sheathe"],
+    heavy:"dashThrust",martial:"slidePose",special:"dashThrust",derive:"slidePose",ult:"slidePose",
+    charge:"daoCharge",idle:"daoLow",note:"閒置低身刀尖水平、蓄力半蹲沉氣納刀腰側；居合滑鏟：橫斬突刺回斬收刀，滑鏟貼地，瞬身刀光弓步瞬斬"}
+};
+/* 基礎武學：23 種武器文法（十八般＋扇/傘/繩鏢/手甲/雙刀） */
+const SKEL_BASE_DEF={
+  dao:{f:{amp:1.18,lean:6,sink:5,spd:.92},light:["chop","hSlash","upper"],heavy:"chopLow",martial:"spinSlash",special:"retreatSlash",derive:"chop",charge:"dao",idle:"dao",note:"刀：迎風劈→橫掃千軍→回身撩斬，大開大合"},
+  qiang:{f:{amp:1.05,spd:.98},light:["thrust","spinSlash","thrustLow"],heavy:"dashThrust",martial:"thrust",special:"retreatSlash",derive:"thrust",charge:"spear",idle:"spear",note:"槍：扎喉→橫攔→回馬拿槍，突刺旋槍"},
+  jian:{f:{amp:1,lean:-2,spd:1.08},light:["thrust","upper","backSlash"],heavy:"thrustHigh",martial:"dashThrust",special:"retreatSlash",derive:"hSlash",charge:"swordCharge",idle:"sword",note:"劍：閒置劍尖前上指敵、蓄力半蹲沉氣居合納刀、白虹刺日→挑簾上挑→回風挽劍，輕靈點刺"},
+  ji:{f:{amp:1.12,lean:4,sink:4,spd:.92},light:["thrust","hSlash","whipWrap"],heavy:"chop",martial:"spinSlash",special:"upper",derive:"whipWrap",charge:"spear",idle:"spear",note:"戟：月牙啄刺→方天橫掃→鉤拖回戟拉回"},
+  fu:{f:{amp:1.24,lean:8,sink:8,spd:.84},light:["chop","hSlash","backSlash"],heavy:"chopLow",martial:"leapSmash",special:"burstPose",derive:"chop",charge:"heavy",idle:"heavy",note:"斧：開山劈→橫掄千鈞→回身劈浪，重砸破甲"},
+  yue:{f:{amp:1.16,lean:6,sink:6,spd:.9},light:["chop","spinSlash","backSlash"],heavy:"chopLow",martial:"spinSlash",special:"throwPose",derive:"backSlash",charge:"heavy",idle:"heavy",note:"鉞：迎頭斬→旋身月鉞→回鉞斷喉"},
+  gou:{f:{amp:1.02,lean:3,spd:1.08},light:["whipWrap","dualB","crossDual"],heavy:"crossDual",martial:"whipWrap",special:"shieldPose",derive:"whipWrap",charge:"dual",idle:"dual",note:"鉤：勾腕拉扯→倒鉤回拉→雙鉤鎖喉交叉"},
+  cha:{f:{amp:1.08,lean:2,spd:.96},light:["thrust","upper","spinSlash"],heavy:"upper",martial:"upper",special:"spinSlash",derive:"upper",charge:"spear",idle:"spear",note:"叉：三股扎→挑簾飛叉上挑→回叉橫掃"},
+  tang:{f:{amp:1.16,lean:6,sink:7,spd:.88},light:["hSlash","chop","backSlash"],heavy:"chopLow",martial:"spinSlash",special:"shieldPose",derive:"hSlash",charge:"spearHorse",idle:"spearHorse",note:"鏜：鳳翅震橫掃→下劈→回鏜震波，馬步沉身"},
+  gun:{f:{amp:1.12,lean:3,spd:1.04},light:["chop","hSlash","spinSlash"],heavy:"chopLow",martial:"spinSlash",special:"shieldPose",derive:"spinSlash",charge:"staff",idle:"staff",note:"棍：當頭劈→橫掃棍影→迴風棍影迴旋，掃掄成圓"},
+  shuo:{f:{amp:1.14,lean:6,sink:5,spd:.88},light:["thrust","hSlash","dashThrust"],heavy:"dashThrust",martial:"dashThrust",special:"leapSmash",derive:"thrust",charge:"spearHorse",idle:"spearHorse",note:"槊：破陣扎→橫攔重槊→衝鋒回槊弓步衝貫"},
+  bang:{f:{amp:1.06,lean:4,spd:1.06},light:["chop","sweepLow","dualF"],heavy:"chopLow",martial:"spinSlash",special:"drunkFall",derive:"sweepLow",charge:"staff",idle:"staff",note:"棒：當頭棒喝→掃絆低掃→連環敲打"},
+  bian:{f:{amp:1.08,lean:2,spd:1},light:["whipArc","whipWrap","whipLow"],heavy:"whipArc",martial:"whipWrap",special:"spinSlash",derive:"whipWrap",charge:"soft",idle:"soft",note:"鞭：靈蛇抽鞭高弧→纏身拉回→低弧掃腿"},
+  jian2:{f:{amp:1.16,lean:7,sink:7,spd:.9},light:["chop","hSlash","backSlash"],heavy:"chopLow",martial:"dashThrust",special:"shieldPose",derive:"chop",charge:"heavy",idle:"heavy",note:"鐧：迎頭砸→橫掄鐵鐧→回鐧破甲，重砸硬功"},
+  chui:{f:{amp:1.28,lean:10,sink:10,spd:.8},light:["spinSlash","chop","chopLow"],heavy:"chopLow",martial:"chopLow",special:"leapSmash",derive:"chopLow",charge:"heavy",idle:"heavy",note:"錘：掄錘開山迴旋→迎頭砸→震地雷錘，泰山壓頂"},
+  zhua:{f:{amp:1.04,lean:6,spd:1.1},light:["whipWrap","crossDual","throwPose"],heavy:"crossDual",martial:"whipWrap",special:"dashThrust",derive:"throwPose",charge:"fist",idle:"fist",note:"抓：擒拿拉回→分筋交叉鎖腕→摔投擲出"},
+  guai:{f:{amp:1.04,lean:4,spd:1.16},light:["dualF","dualB","crossDual"],heavy:"crossDual",martial:"spinSlash",special:"drunkFall",derive:"dualF",charge:"dual",idle:"dual",note:"拐：左拐橫打→右拐回打→雙拐連環交叉"},
+  liuxing:{f:{amp:1.14,lean:3,spd:.94},light:["whipArc","spinSlash","chop"],heavy:"chopLow",martial:"spinSlash",special:"throwPose",derive:"whipArc",charge:"whipSpin",idle:"soft",note:"流星：甩星探路高弧→繞身飛星迴旋→回星砸落"},
+  shan:{f:{amp:1,lean:-3,spd:1.02},light:["fanWave","fanFlickUp","fanSweepLow"],heavy:"spinSlash",martial:"fanOpen",special:"upper",derive:"fanWave",charge:"fan",idle:"fan",note:"扇基礎：橫揮上挑低掃，開扇風牆"},
+  san:{f:{amp:1,spd:1},light:["umbSlash","thrust","spinSlash"],heavy:"spinSlash",martial:"thrust",special:"retreatSlash",derive:"umbSlash",charge:"umb",idle:"umb",note:"傘基礎：傘擊袖劍旋掃，撐傘遮天"},
+  shengbiao:{f:{amp:1.06,lean:3,spd:1.02},light:["whipArc","whipLow","whipWrap"],heavy:"whipArc",martial:"whipWrap",special:"gatherPose",derive:"whipArc",charge:"whipSpin",idle:"whip",note:"繩鏢基礎：高弧低弧纏拉，弧線甩鏢"},
+  shoujia:{f:{amp:1.05,lean:4,spd:1.08},light:["fist1","fist2","fist3","fist4","fist5","fist6"],heavy:"dashThrust",martial:"leapSmash",special:"palmPush",derive:"upper",charge:"fist",idle:"fist",note:"手甲基礎：DNF拳掌六段直拳擺拳前踢勾拳肘擊衝拳"},
+  shuangdao:{f:{amp:1.1,lean:6,sink:3,spd:1.14},light:["dualF","dualB","crossDual","spinSlash"],heavy:"crossDual",martial:"spinSlash",special:"kickPose",derive:"crossDual",charge:"dualCross",idle:"dual",note:"雙刀基礎：左斬右斬交叉旋身"}
+};
+/* ---- 生成器：原語＋步型＋風味 → 關鍵幀（蓄勢→命中→定格→收招） ---- */
+const SKEL_ART_POSES={},SKEL_GEN_ANIMS=[];
+function skelGenPose(stanceName,upper,flavor,phase){
+  const st=SKEL_STANCE[stanceName]||SKEL_STANCE.bow;
+  const q=P(Object.assign({},st,upper||{}));
+  const amp=flavor.amp||1;
+  q.waist=(q.waist||0)*amp;
+  q.rootX=(q.rootX||0)*amp;
+  q.torso+=(flavor.lean||0)*(phase==="hit"?1:.45);
+  if(phase==="hit"||phase==="hold")q.rootY+=(flavor.sink||0);
+  if(flavor.sway)q.head+=(flavor.sway)*(phase==="hit"?1:-.6);
+  return q;
+}
+function skelGenAnim(ref,flavor,slotScale){
+  const name=Array.isArray(ref)?ref[0]:ref;
+  const f=Object.assign({},flavor,Array.isArray(ref)?ref[1]:null);
+  f.amp=(f.amp||1)*(slotScale.amp||1);
+  f.sink=(f.sink||0)+(slotScale.sink||0);
+  const prim=SKEL_PRIM[name];
+  let dur,keys;
+  if(prim&&Array.isArray(prim.keys)){
+    dur=prim.dur;
+    keys=prim.keys.map(k=>[k[0],skelGenPose(k[1],k[2],f,
+      k[0]>=.3&&k[0]<=.85?"hit":"wind")]);
+  }else if(prim){
+    dur=prim[0];
+    const wind=skelGenPose(prim[1],prim[3],f,"wind");
+    const hit=skelGenPose(prim[2],prim[4],f,"hit");
+    const hold=Object.assign({},hit,{torso:hit.torso+3,rootX:hit.rootX+3,
+      uaF:hit.uaF+4,waist:hit.waist+3});
+    const rec=skelGenPose("bow",{torso:9,waist:2,uaF:54,faF:76,uaB:-22,faB:36,gaze:16},f,"rec");
+    rec.rootX=Math.max(rec.rootX,hit.rootX*.55);
+    keys=[[0,wind],[.38,hit],[.64,hold],[1,rec]];
+  }else if(SKEL_ANIM[name]){ /* 拳掌六段克隆＋武學風味 */
+    const src=SKEL_ANIM[name];dur=src.dur;
+    keys=src.keys.map(k=>{
+      const q=Object.assign({},k[1]);
+      q.waist=(q.waist||0)*(f.amp||1);q.rootX=(q.rootX||0)*(f.amp||1);
+      q.torso+=(f.lean||0)*(k[0]>=.3&&k[0]<=.7?1:.4);
+      if(k[0]>=.3&&k[0]<=.7)q.rootY+=(f.sink||0);
+      if(f.sway)q.head+=(f.sway)*(k[0]>=.3&&k[0]<=.7?1:-.6);
+      return[k[0],q];});
+  }else{ /* 未知原語退回通用輕擊，避免空白 */
+    const src=SKEL_ANIM.light1;dur=src.dur;
+    keys=src.keys.map(k=>[k[0],Object.assign({},k[1])]);
+  }
+  dur=dur*(slotScale.dur||1)/((f.spd||1));
+  return{dur,keys,gen:true,prim:name,
+    fistLike:name.indexOf("fist")===0||name==="eagleClaw"||name==="palmPush",
+    skirtShort:["kickPose","slidePose","sweepLow","drunkFall","summonLow"].includes(name)};
+}
+function skelGenGuard(guardName,flavor,sinkExtra){
+  const g=SKEL_GUARD[guardName]||SKEL_GUARD.sword;
+  const base=skelGenPose(g[0],g[1],flavor,"hit");
+  base.rootY+=(sinkExtra||0);
+  const breathe=Object.assign({},base,{torso:base.torso+2.5,rootY:base.rootY+2.5,
+    uaF:base.uaF+4,faF:base.faF+4,breath:1});
+  return{dur:1.6,loop:true,gen:true,prim:"guard:"+guardName,
+    keys:[[0,base],[.5,breathe],[1,Object.assign({},base)]]};
+}
+const SKEL_SLOT_SCALE={
+  light:{amp:1,dur:1,hitstop:.03},heavy:{amp:1.16,dur:1.3,sink:4,hitstop:.06},
+  martial:{amp:1.12,dur:1.35,hitstop:.08},special:{amp:1.14,dur:1.3,hitstop:.08},
+  derive:{amp:1.1,dur:1.15,hitstop:.12},ult:{amp:1.38,dur:1.7,sink:3,hitstop:.14},
+  air:{amp:1.05,dur:1,hitstop:.03},launch:{amp:1.12,dur:1.2,hitstop:.08},
+  low:{amp:1.1,dur:1.15,hitstop:.05},swap:{amp:1.12,dur:1.1,hitstop:.03}};
+function skelRegisterArt(id,def,prefix){
+  const flavor=def.f||{};
+  const reg={note:def.note||"",light:[],prims:{}};
+  const put=(slot,ref)=>{
+    const animId=prefix+id+"_"+slot;
+    const a=skelGenAnim(ref,flavor,SKEL_SLOT_SCALE[slot]||SKEL_SLOT_SCALE.light);
+    a.hitstop=(SKEL_SLOT_SCALE[slot]||{}).hitstop||.05;
+    a.artId=id;a.slot=slot;
+    SKEL_ANIM[animId]=a;SKEL_GEN_ANIMS.push(animId);
+    reg[slot]=animId;reg.prims[slot]=Array.isArray(ref)?ref[0]:ref;
+    return animId;};
+  (def.light||[]).forEach((ref,i)=>{
+    const animId=prefix+id+"_light"+(i+1);
+    const a=skelGenAnim(ref,flavor,SKEL_SLOT_SCALE.light);
+    a.hitstop=i===(def.light.length-1)?.05:.03;a.artId=id;a.slot="light"+(i+1);
+    SKEL_ANIM[animId]=a;SKEL_GEN_ANIMS.push(animId);reg.light.push(animId);});
+  reg.prims.light=(def.light||[]).map(r=>Array.isArray(r)?r[0]:r);
+  put("heavy",def.heavy||"chop");
+  put("martial",def.martial||"spinSlash");
+  put("special",def.special||"retreatSlash");
+  put("derive",def.derive||def.martial||"spinSlash");
+  put("ult",def.ult||def.martial||"burstPose");
+  put("air",def.air||"upper");
+  put("launch",def.launch||"upper");
+  put("low",def.low||"sweepLow");
+  put("swap",def.swap||def.derive||"spinSlash");
+  const chargeId=prefix+id+"_charge",idleId=prefix+id+"_idle";
+  SKEL_ANIM[chargeId]=skelGenGuard(def.charge||"sword",flavor,4);
+  SKEL_ANIM[chargeId].artId=id;SKEL_ANIM[chargeId].slot="charge";
+  SKEL_ANIM[idleId]=skelGenGuard(def.idle||def.charge||"sword",flavor,0);
+  SKEL_ANIM[idleId].artId=id;SKEL_ANIM[idleId].slot="idle";
+  SKEL_GEN_ANIMS.push(chargeId,idleId);
+  reg.charge=chargeId;reg.idle=idleId;
+  SKEL_ART_POSES[id]=reg;
+  return reg;
+}
+Object.keys(SKEL_ART_DEF).forEach(id=>skelRegisterArt(id,SKEL_ART_DEF[id],"art_"));
+Object.keys(SKEL_BASE_DEF).forEach(wid=>skelRegisterArt("base_"+wid,SKEL_BASE_DEF[wid],""));
+function skelArtAnimId(artId,slot,step){
+  const reg=artId&&SKEL_ART_POSES[artId];
+  if(!reg)return null;
+  if(slot==="light")return reg.light.length?
+    reg.light[((step||0)%reg.light.length+reg.light.length)%reg.light.length]:null;
+  return reg[slot]||null;
+}
 /* ===== DNF 動作層：姿勢誇張化＋時間曲線模板（蓄—爆—停）＋命中標記 =====
    關鍵幀角度故意超出自然範圍（蓄勢後仰/揮擊伸展/收招定格），剪影優先，
    不升級仿人體骨架。每招動畫定義帶 markers：windup/hitStart/hitEnd/hold/hitstop，
    命中音效與停頓綁 hitStart（hitEnemy 命中幀），不綁輸入幀。 */
 const SKEL_DNF_ATTACK=new Set(["light1","light2","light3","heavy","martial","special",
   "derivative","swap","airLight","airFall","launcher","execute","deflect","slide",
-  "sustain","accumulate","detonate","charged","hit"]);
+  "sustain","accumulate","detonate","charged","hit",
+  "fist1","fist2","fist3","fist4","fist5","fist6",
+  "tj_palm1","tj_palm2","tj_kick","tj_push",...SKEL_GEN_ANIMS]);
 const SKEL_DNF_HITSTOP={light1:.03,light2:.03,light3:.03,airLight:.03,heavy:.06,
+  fist1:.03,fist2:.03,fist3:.05,fist4:.04,fist5:.04,fist6:.05,
+  tj_palm1:.04,tj_palm2:.04,tj_kick:.06,tj_push:.06,
   airFall:.06,martial:.08,special:.08,launcher:.08,derivative:.12,execute:.12,swap:.03};
 Object.keys(SKEL_ANIM).forEach(id=>{
   const a=SKEL_ANIM[id];
   if(id==="reactTumble"||id==="reactSpin")a.linear=true;
   if(!SKEL_DNF_ATTACK.has(id))return;
-  a.keys.forEach((key,idx)=>{
+  const preExaggerated=id.indexOf("fist")===0||id.indexOf("tj_")===0||!!a.gen;
+  if(!preExaggerated)a.keys.forEach((key,idx)=>{
     const f=idx===0?1.38:idx===1?1.30:idx===a.keys.length-1?1.16:1.24;
     const pose=key[1];
     for(const k in POSE0){if(k==="rot")continue;
@@ -278,8 +858,28 @@ Object.keys(SKEL_ANIM).forEach(id=>{
   const hitStart=a.keys.length>1?a.keys[1][0]:0;
   const hitEnd=a.keys.length>2?a.keys[2][0]:1;
   a.curve={type:"蓄—爆—停",windup:hitStart,hitStart,hitEnd,
-    hold:Math.max(0,hitEnd-hitStart),hitstop:SKEL_DNF_HITSTOP[id]||.05,
+    hold:Math.max(0,hitEnd-hitStart),hitstop:a.hitstop||SKEL_DNF_HITSTOP[id]||.05,
     exaggeration:[1.38,1.30,1.24,1.16]};
+});
+/* 太極大開大合放大：保留沉肩墜肘/白鶴亮翅/勾手推掌等可辨姿勢，但幅度拉滿——
+   軀幹俯仰、腰胯扭轉、雙臂開合、根節點前送全部誇張化，蓄勢沉身、發勁爆發。
+   輕擊四段（tj_palm/kick/push）與站樁已按最終幅度定義，不再放大。 */
+Object.keys(SKEL_ANIM).forEach(id=>{
+  if(id.indexOf("tj_")!==0||id==="tj_idle"||id==="tj_palm1"||id==="tj_palm2"||
+     id==="tj_kick"||id==="tj_push")return;
+  SKEL_ANIM[id].keys.forEach(key=>{
+    const q=key[1];
+    q.torso=2+(q.torso-2)*2.2;
+    q.head=(q.head||0)*1.6;
+    q.waist=clamp((q.waist||0)*1.9,-44,44);
+    q.rootX=(q.rootX||0)*1.7;
+    q.uaF=clamp(40+(q.uaF-40)*1.28,-120,168);
+    q.faF=clamp(70+(q.faF-70)*1.22,-175,178);
+    q.uaB=clamp(20+(q.uaB-20)*1.28,-118,168);
+    q.faB=clamp(60+(q.faB-60)*1.22,-175,178);
+    q.dropF=(q.dropF||0)*1.3;q.dropB=(q.dropB||0)*1.3;
+    q.gaze=(q.gaze||0)*1.3;
+  });
 });
 function skelSample(id,t){
   const a=SKEL_ANIM[id]||SKEL_ANIM.idle;
@@ -288,14 +888,28 @@ function skelSample(id,t){
   for(let i=0;i<keys.length-1;i++){
     const [t0,p0]=keys[i],[t1,p1]=keys[i+1];
     if(u>=t0&&u<=t1){
-      let f=t1>t0?(u-t0)/(t1-t0):0;
+      const h=Math.max(1e-6,t1-t0),f=clamp((u-t0)/h,0,1),out={};
+      if(a.flow){
+        /* 太極連綿：三次 Hermite，斜率取相鄰關鍵幀有限差分，
+           關鍵幀處速度不歸零——勻速不斷勁、圓弧過渡、無頓點。 */
+        const kp=keys[Math.max(0,i-1)],kn=keys[Math.min(keys.length-1,i+2)];
+        const fw=f-.55*Math.sin(6.2832*f)/6.2832; /* 蓄—爆—停：慢起、快發、定勢 */
+        const f2=fw*fw,f3=f2*fw;
+        const h00=2*f3-3*f2+1,h10=f3-2*f2+fw,h01=-2*f3+3*f2,h11=f3-f2;
+        for(const k in POSE0){
+          const m0=(p1[k]-kp[1][k])/Math.max(1e-6,t1-kp[0]);
+          const m1=(kn[1][k]-p0[k])/Math.max(1e-6,kn[0]-t0);
+          out[k]=h00*p0[k]+h10*h*m0+h01*p1[k]+h11*h*m1;
+        }
+        return out;
+      }
+      let ff=f;
       if(a.linear){/* 翻滾/旋轉：等速旋轉讀得出轉速 */}
-      else if(a.curve&&t1<=a.curve.hitStart+.001)f=Math.pow(f,2.6); /* 蓄：久留蓄勢姿勢，末端爆發 */
+      else if(a.curve&&t1<=a.curve.hitStart+.001)ff=Math.pow(f,2.6);
       else if(a.curve&&t0>=a.curve.hitStart-.001&&t1<=a.curve.hitEnd+.001)
-        f=1-Math.pow(1-f,3); /* 爆—停：瞬達伸展姿勢後定格 */
-      else f=f*f*(3-2*f); /* 收招 smoothstep */
-      const out={};
-      for(const k in POSE0)out[k]=p0[k]+(p1[k]-p0[k])*f;
+        ff=1-Math.pow(1-f,3);
+      else ff=f*f*(3-2*f);
+      for(const k in POSE0)out[k]=p0[k]+(p1[k]-p0[k])*ff;
       return out;
     }
   }
@@ -311,37 +925,84 @@ function skelPickAnim(p){
   if(p.dead)return["down",0];
   if(p.stagger>0||p.hurtT>.18)return["hit",.34-p.hurtT];
   if(p.deflectT>0)return["deflect",.32-p.deflectT];
-  if(window.KG&&window.KG.poseAnim&&G.time<window.KG.poseUntil)
-    return[window.KG.poseAnim,G.time-window.KG.poseStart];
-  if(G.heavyCharge)return["charged",G.heavyCharge.t];
-  if(p.blocking)return["block",G.time];
+  const artNow=typeof maCurArt==="function"?maCurArt():null;
+  const taijiNow=!!(artNow&&artNow.id==="taijiQuan");
+  if(window.KG&&window.KG.poseAnim&&G.time<window.KG.poseUntil){
+    /* 相位縮放：同一組關鍵幀在指定時長內完整播完（演示套路速度/戰鬥加速同源）；
+       poseFrom/poseTo 取片段（如如封似閉封閉段、十字手搭腕段）。
+       通用姿勢（絕學/非攻擊功能/輕蓄）翻譯成當前武學招牌姿勢。 */
+    let poseAnim=window.KG.poseAnim;
+    if(artNow&&SKEL_ART_POSES[artNow.id]&&poseAnim.indexOf("tj_")!==0){
+      const reg=SKEL_ART_POSES[artNow.id];
+      if(G.ult&&G.ult.casting>0)poseAnim=reg.ult;
+      else{
+        const cs0=typeof comboEnsure==="function"?comboEnsure():null;
+        const act0=cs0&&cs0.act;
+        const slotMap={martial:"martial",special:"special",heavy:"heavy",
+          derive:"derive",swap:"swap",percept:"derive"};
+        if(act0&&slotMap[act0.slot])poseAnim=reg[slotMap[act0.slot]];
+        else if(poseAnim==="lightCharge")poseAnim=reg.charge;
+        else if(["stance","taunt","terrain","summon","heal","detonate","state",
+          "swapPose","accumulate","ignite","slide","drunkLie","sustain"]
+          .includes(poseAnim))poseAnim=reg.martial;
+      }
+    }
+    const a=SKEL_ANIM[poseAnim];
+    const from=window.KG.poseFrom||0,to=window.KG.poseTo==null?1:window.KG.poseTo;
+    const span=Math.max(.05,window.KG.poseUntil-window.KG.poseStart);
+    const u=clamp((G.time-window.KG.poseStart)/span,0,1);
+    return[poseAnim,(from+(to-from)*u)*(a?a.dur:1)];
+  }
+  if(G.heavyCharge){
+    if(taijiNow)return["tj_shizi",.58*SKEL_ANIM.tj_shizi.dur];
+    const chId=artNow&&skelArtAnimId(artNow.id,"charge");
+    return[chId||"charged",G.heavyCharge.t];}
+  if(p.blocking)return taijiNow?["tj_rufeng",.58*SKEL_ANIM.tj_rufeng.dur]
+    :["block",G.time];
   const cs=typeof comboEnsure==="function"?comboEnsure():null;
   const act=cs&&cs.act;
   if(act&&G.time-act.start<act.dur+.12){
     const t=G.time-act.start;
-    if(act.kind==="light")return[(p.z>12?"airLight":"light"+((act.step||0)%3+1)),t];
-    if(act.kind==="heavy")return[p.z>12?"airFall":"heavy",t];
-    if(act.kind==="martial"||act.kind==="skill"||act.kind==="gem"||act.kind==="qishu")return["martial",t];
+    const artId=artNow?artNow.id:null;
+    if(act.kind==="light"){
+      if(p.z>12)return[skelArtAnimId(artId,"air")||"airLight",t];
+      return[skelArtAnimId(artId,"light",act.step||0)||
+        (artNow&&artNow.weaponType==="shoujia"?
+          "fist"+((act.step||0)%6+1):"light"+((act.step||0)%3+1)),t];}
+    if(act.kind==="heavy")return[p.z>12?"airFall":
+      (skelArtAnimId(artId,"heavy")||"heavy"),t];
+    if(act.kind==="martial"||act.kind==="skill"||act.kind==="gem"||act.kind==="qishu")
+      return[skelArtAnimId(artId,"martial")||"martial",t];
+    if(act.kind==="special")
+      return[skelArtAnimId(artId,"special")||"special",t];
     if(act.kind==="derive"){
       const ex=G.enemies.some(e=>e.hp>0&&e.exhausted>0&&dist(p,e)<190);
-      return[ex?"execute":"derivative",t];}
-    if(act.kind==="swap")return["swap",t];
+      return[ex?"execute":(skelArtAnimId(artId,"derive")||"derivative"),t];}
+    if(act.kind==="swap")return[skelArtAnimId(artId,"swap")||"swap",t];
     if(act.kind==="dodge")return["dodge",t];
     if(act.kind==="command"){
-      if(act.cmd==="launch"||act.cmd==="anti"||act.cmd==="airLaunch")return["launcher",t];
-      if(act.cmd==="back")return["special",t];
+      if(act.cmd==="launch"||act.cmd==="anti"||act.cmd==="airLaunch")
+        return[skelArtAnimId(artId,"launch")||"launcher",t];
+      if(act.cmd==="back")return[skelArtAnimId(artId,"special")||"special",t];
       if(act.cmd==="slam")return["airFall",t];
-      if(act.cmd==="dash"||act.cmd==="airDash")return["martial",t];
-      if(act.cmd==="groundSlam")return["heavy",t];
-      if(act.cmd==="low")return["derivative",t];
+      if(act.cmd==="dash"||act.cmd==="airDash")
+        return[skelArtAnimId(artId,"martial")||"martial",t];
+      if(act.cmd==="groundSlam")return[skelArtAnimId(artId,"heavy")||"heavy",t];
+      if(act.cmd==="low")return[skelArtAnimId(artId,"low")||"derivative",t];
     }
   }
   if(p.fallAtk&&p.z>12)return["airFall",.2];
-  if(p.swingT>0)return[(p.z>12?"airLight":"light"+((p.swingStep||0)%3+1)),.34-p.swingT];
+  if(p.swingT>0){
+    if(p.z>12)return[skelArtAnimId(artNow?artNow.id:null,"air")||"airLight",.34-p.swingT];
+    return[skelArtAnimId(artNow?artNow.id:null,"light",p.swingStep||0)||
+      (artNow&&artNow.weaponType==="shoujia"?
+        "fist"+((p.swingStep||0)%6+1):"light"+((p.swingStep||0)%3+1)),.34-p.swingT];}
   if(p.z>14)return[p.vz>140?"jump":p.vz<-300?"fall":"air",G.time];
   if(skelState.landT>0)return["land",.28-skelState.landT];
-  if(Math.abs(p.vx)>36||Math.abs(p.vy)>26)return["run",G.time];
-  return["idle",G.time];
+  const spd=Math.hypot(p.vx||0,(p.vy||0)*1.5);
+  if(spd>36)return[spd<185?"walk":"run",G.time]; /* 蓄力移形/慢速=走路，正常移動=跑 */
+  if(taijiNow)return["tj_idle",G.time]; /* 太極站樁抱球呼吸，不用通用待機 */
+  return[skelArtAnimId(artNow?artNow.id:null,"idle")||"idle",G.time];
 }
 function skelPickEnemyAnim(e,st){
   if(e.exhausted>0)return["down",.5];
@@ -351,18 +1012,35 @@ function skelPickEnemyAnim(e,st){
   if((e.z||0)>14&&(e.juggleCount||0)>=2)return["reactTumble",G.time%.72];
   if(e.stun>0||e.root>0||(e.flash>0&&e.swingT<=0))return["reactBack",.18];
   if(e.windup>0)return["charged",G.time];
-  if(e.swingT>0)return["light"+(((e.swingStep||0)%3)+1),.34-e.swingT];
+  if(e.swingT>0)return[skelArtAnimId("base_"+(e.weapon||"dao"),"light",e.swingStep||0)||
+    "light"+(((e.swingStep||0)%3)+1),.34-e.swingT];
   if((e.z||0)>14)return[e.vz>140?"jump":e.vz<-300?"fall":"air",G.time];
   if(st.landT>0)return["land",.28-st.landT];
-  if(Math.abs(e.vx||0)>26||Math.abs(e.vy||0)>20||e.state==="chase")return["run",G.time+(e.x%7)*.13];
+  const espd=Math.hypot(e.vx||0,(e.vy||0)*1.5);
+  if(espd>26||e.state==="chase")
+    return[(espd>0&&espd<150)?"walk":"run",G.time+(e.x%7)*.13];
   return["idle",G.time+(e.x%5)*.31];
 }
 const SKEL_ATTACK_ANIMS=new Set(["light1","light2","light3","heavy","martial","special",
-  "derivative","swap","airLight","airFall","launcher","execute","deflect","slide","sustain","accumulate","detonate"]);
+  "derivative","swap","airLight","airFall","launcher","execute","deflect","slide","sustain","accumulate","detonate",
+  "fist1","fist2","fist3","fist4","fist5","fist6","tj_palm1","tj_palm2","tj_kick","tj_push",
+  ...SKEL_GEN_ANIMS]);
 function skelApplyGrammar(pose,def,animId,artId){
+  /* 太極骨架不套武器文法：手甲前傾/站姿偏移會破壞虛領頂勁與虛實步 */
+  if(animId&&animId.indexOf("tj_")===0)return pose;
   const fam=skelFam(def),atk=SKEL_ATTACK_ANIMS.has(animId);
-  pose.torso+=(fam.lean||0)*(atk?1:.45);
-  if(fam.stance){pose.thF+=fam.stance;pose.thB-=fam.stance;}
+  const gait=animId==="walk"||animId==="run";
+  if(SKEL_ANIM[animId]&&SKEL_ANIM[animId].gen){
+    /* 招牌姿勢已烘焙步型/前傾/沉身，不再疊武器文法偏移；
+       只保留雙手握持跟隨與旋轉/軟兵腕部弧線。 */
+    if(fam.two&&atk&&!animId.endsWith("_idle")){
+      pose.uaB=pose.uaF-26;pose.faB=pose.faF-16;}
+    if(fam.spin&&atk)pose.wrist+=Math.sin(G.time*17)*30;
+    if(fam.soft&&atk)pose.wrist+=Math.sin(G.time*13)*20;
+    return pose;
+  }
+  pose.torso+=(fam.lean||0)*(atk?1:gait?.35:.45);
+  if(fam.stance&&!gait){pose.thF+=fam.stance;pose.thB-=fam.stance;}
   if(fam.arm)pose.uaF+=fam.arm*(atk?1:.4);
   if(fam.two&&(atk||animId==="charged"||animId==="block"||animId==="idle"||animId==="run")){
     /* 雙手握持：遠側手跟隨主手沿兵器軸 */
@@ -379,28 +1057,101 @@ function skelApplyGrammar(pose,def,animId,artId){
   return pose;
 }
 function skelFK(pose,bulk){
-  const hip={x:pose.rootX,y:-62+pose.rootY};
-  const ta=pose.torso*D2R;
-  const shoulder={x:hip.x+Math.sin(ta)*36,y:hip.y-Math.cos(ta)*36};
-  const ha=(pose.torso+pose.head)*D2R;
-  const head={x:shoulder.x+Math.sin(ha)*15,y:shoulder.y-Math.cos(ha)*15};
+  const waist=pose.waist||0,chest=pose.chest||0,breath=pose.breath||0;
+  /* 腰胯帶動：胯微反移、肩隨腰轉，胯不外頂；含胸拔背使肩點微前沉 */
+  const hip={x:pose.rootX-waist*.05,y:-62+pose.rootY};
+  const ta=(pose.torso+chest*.22)*D2R;
+  const shoulder={x:hip.x+Math.sin(ta)*36+waist*.16,
+    y:hip.y-Math.cos(ta)*36-breath*1.1};
+  const ha=(pose.torso+pose.head-chest*.18)*D2R;
+  const head={x:shoulder.x+Math.sin(ha)*15+(pose.gaze||0)*.05,
+    y:shoulder.y-Math.cos(ha)*15};
   const limb=(from,ua,fa,l1,l2)=>{
     const a1=ua*D2R,a2=fa*D2R;
     const mid={x:from.x+Math.sin(a1)*l1,y:from.y+Math.cos(a1)*l1};
     const end={x:mid.x+Math.sin(a2)*l2,y:mid.y+Math.cos(a2)*l2};
     return{mid,end};
   };
-  const armF=limb(shoulder,pose.uaF,pose.faF,25,23);
-  const armB=limb({x:shoulder.x-4*bulk,y:shoulder.y+2},pose.uaB,pose.faB,25,23);
-  const legF=limb({x:hip.x+3,y:hip.y+2},pose.thF,pose.shF,31,31);
-  const legB=limb({x:hip.x-3,y:hip.y+2},pose.thB,pose.shB,31,31);
-  return{hip,shoulder,head,armF,armB,legF,legB};
+  const shoulderF={x:shoulder.x,y:shoulder.y+(pose.dropF||0)};
+  const shoulderB={x:shoulder.x-4*bulk-waist*.08,
+    y:shoulder.y+2+(pose.dropB||0)};
+  const hipF={x:hip.x+3+waist*.04,y:hip.y+2};
+  const hipB={x:hip.x-3-waist*.04,y:hip.y+2};
+  const armF=limb(shoulderF,pose.uaF,pose.faF,25,23);
+  const armB=limb(shoulderB,pose.uaB,pose.faB,25,23);
+  const legF=limb(hipF,pose.thF,pose.shF,31,31);
+  const legB=limb(hipB,pose.thB,pose.shB,31,31);
+  return{hip,shoulder,shoulderF,shoulderB,hipF,hipB,head,armF,armB,legF,legB};
 }
 function skelLimb(a,b,w,color){
   ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
   ctx.strokeStyle="rgba(32,36,31,.5)";ctx.lineWidth=1.3;
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+}
+/* 太極手型：掌（指尖領勁 fin 絕對角）/勾手（五指捏攏腕屈）/拳（拳面領勁） */
+function skelHand(end,hand,fin,skin,far){
+  const type=Math.round(hand||0),a=(fin==null?90:fin)*D2R;
+  const dx=Math.sin(a),dy=Math.cos(a),px=dy,py=-dx;
+  ctx.fillStyle=skin.hand.skin;ctx.strokeStyle="#20241f";
+  ctx.lineWidth=far?1.1:1.35;ctx.lineCap="round";
+  if(type===3){ /* 拳 */
+    ctx.beginPath();
+    ctx.ellipse(end.x+dx*4.5,end.y+dy*4.5,6.2,5.2,Math.atan2(dy,dx),0,6.29);
+    ctx.fill();ctx.stroke();
+    ctx.strokeStyle="rgba(32,36,31,.55)";ctx.lineWidth=1.1;
+    for(let i=-1;i<=1;i++){ctx.beginPath();
+      ctx.moveTo(end.x+dx*7+px*i*3.2,end.y+dy*7+py*i*3.2);
+      ctx.lineTo(end.x+dx*10+px*i*3.2,end.y+dy*10+py*i*3.2);ctx.stroke();}
+    return;
+  }
+  if(type===2){ /* 勾手：腕屈、指尖捏攏下垂 */
+    ctx.beginPath();ctx.arc(end.x,end.y,4.4,0,6.29);ctx.fill();ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(end.x-3,end.y+2);
+    ctx.quadraticCurveTo(end.x+dx*8,end.y+dy*8+3,end.x+dx*10,end.y+dy*10+6);
+    ctx.quadraticCurveTo(end.x+dx*4,end.y+dy*4+6,end.x+3,end.y+3);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    return;
+  }
+  /* 掌：掌身沿指尖方向，舒指微分 */
+  ctx.beginPath();
+  ctx.moveTo(end.x-px*3.6,end.y-py*3.6);
+  ctx.lineTo(end.x+dx*9-px*3.1,end.y+dy*9-py*3.1);
+  ctx.quadraticCurveTo(end.x+dx*14,end.y+dy*14,end.x+dx*9+px*3.1,end.y+dy*9+py*3.1);
+  ctx.lineTo(end.x+px*3.6,end.y+py*3.6);
+  ctx.quadraticCurveTo(end.x-dx*2,end.y-dy*2,end.x-px*3.6,end.y-py*3.6);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(32,36,31,.5)";ctx.lineWidth=1;
+  for(let i=-1;i<=1;i++){ctx.beginPath();
+    ctx.moveTo(end.x+dx*8+px*i*2.4,end.y+dy*8+py*i*2.4);
+    ctx.lineTo(end.x+dx*13.5+px*i*2.7,end.y+dy*13.5+py*i*2.7);ctx.stroke();}
+}
+/* 太極腳型：toe 0平放/+趾點地（跟抬起）/-跟著地翹趾；weightShare 呈現虛實著地 */
+function skelFoot(end,toe,weightShare,skin,far){
+  const t=toe||0,share=clamp(weightShare==null?.5:weightShare,0,1);
+  ctx.save();
+  const groundK=clamp(1-Math.max(0,3.5-end.y)/64,0,1);
+  ctx.fillStyle="rgba(32,36,31,"+((0.10+share*.30)*groundK)+")";
+  ctx.beginPath();ctx.ellipse(end.x+5,3.5,13*groundK+3,3.6,0,0,6.29);ctx.fill();
+  ctx.fillStyle=skin.boots.main;ctx.strokeStyle="#20241f";
+  ctx.lineWidth=far?1.1:1.4;ctx.lineJoin="round";
+  ctx.beginPath();
+  if(t>18){ /* 虛步趾點：踝在上、趾尖觸地 */
+    ctx.moveTo(end.x-6,end.y-7);ctx.lineTo(end.x+3,end.y-3);
+    ctx.lineTo(end.x+10,end.y+4);ctx.lineTo(end.x+4,end.y+5);
+    ctx.lineTo(end.x-3,end.y-1);ctx.closePath();
+  }else if(t<-14){ /* 跟著地：趾翹起 */
+    ctx.moveTo(end.x-7,end.y+3);ctx.lineTo(end.x-2,end.y-4);
+    ctx.lineTo(end.x+9,end.y-7);ctx.lineTo(end.x+13,end.y-3);
+    ctx.lineTo(end.x+4,end.y+3);ctx.closePath();
+  }else{ /* 平放：跟到趾完整著地 */
+    ctx.moveTo(end.x-7,end.y+2);ctx.lineTo(end.x-5,end.y-4);
+    ctx.lineTo(end.x+6,end.y-4);ctx.lineTo(end.x+14,end.y+1);
+    ctx.lineTo(end.x+13,end.y+3.4);ctx.lineTo(end.x-6,end.y+3.4);
+    ctx.closePath();
+  }
+  ctx.fill();ctx.stroke();ctx.restore();
 }
 /* 通用骨架演員：玩家/敵人/殘影共用（皮膚、武器掛件、體型參數化） */
 function drawSkeletalActor(o){
@@ -410,9 +1161,20 @@ function drawSkeletalActor(o){
   if(o.z<=14&&st.wasAir)st.landT=.28;
   st.wasAir=o.z>14;
   if(st.landT>0)st.landT-=dt;
-  const target=skelApplyGrammar(skelSample(o.animId,o.animT*(fam.speed||1)),
+  const taijiPose=!!(o.animId&&o.animId.indexOf("tj_")===0);
+  const bareHands=taijiPose||o.artId==="taijiQuan"; /* 太極徒手，不掛手甲 */
+  const gaitAnim=o.animId==="walk"||o.animId==="run";
+  let sampleT=o.animT*(taijiPose?1:(fam.speed||1));
+  if(gaitAnim){
+    /* 相位依地面速度推進：一循環距離≈步幅（走108/跑124px），速度變步頻跟著變 */
+    const spd=Math.hypot(o.vx||0,(o.vy||0)*1.5);
+    st.gaitU=((st.gaitU||0)+dt*Math.max(spd,40)/(o.animId==="walk"?108:124))%1;
+    sampleT=st.gaitU*(SKEL_ANIM[o.animId]?SKEL_ANIM[o.animId].dur:.5);
+    st.gaitSpeed=spd;
+  }
+  const target=skelApplyGrammar(skelSample(o.animId,sampleT),
     def,o.animId,o.artId);
-  const blend=1-Math.exp(-dt/.045); /* 80–120ms 混合，取消截斷自然過渡 */
+  const blend=1-Math.exp(-dt/(taijiPose?.06:gaitAnim?.028:.045));
   for(const k in POSE0)st.pose[k]+=(target[k]-st.pose[k])*blend;
   const pose=st.pose,bulk=skin.bulk||1;
   /* DNF 骨架拖影（smear）：揮擊角速度大時取樣前幀姿勢，部件沿軌跡拉伸 */
@@ -425,9 +1187,10 @@ function drawSkeletalActor(o){
   const spring=(s,tgt,stiff,damp)=>{
     s.v+=((tgt-s.x)*stiff-s.v*damp)*dt;s.x+=s.v*dt;return s.x;};
   const sway=clamp(-(o.vx||0)*.045,-26,26)+pose.torso*.35;
-  const skirtA=spring(st.springs.skirt,sway,42,7);
-  const sleeveA=spring(st.springs.sleeve,sway*.8+(pose.uaF-pose.faF)*.22,54,8);
-  const hairA=spring(st.springs.hair,sway*1.15,36,6);
+  const damp=taijiPose?.28:1; /* 太極衣袖髮束不甩動，勁在腰胯不在衣擺 */
+  const skirtA=spring(st.springs.skirt,sway*damp,42,7);
+  const sleeveA=spring(st.springs.sleeve,(sway*.8+(pose.uaF-pose.faF)*.22)*damp,54,8);
+  const hairA=spring(st.springs.hair,sway*1.15*(taijiPose?.5:1),36,6);
   const x=o.x,gy=o.gy,sc=o.sc;
   ctx.fillStyle="rgba(32,36,31,.28)";
   ctx.beginPath();ctx.ellipse(x,gy+4,34*sc*bulk*(1-clamp(o.z/420,0,.45)),10*sc,0,0,6.29);ctx.fill();
@@ -436,15 +1199,22 @@ function drawSkeletalActor(o){
   ctx.translate(x,gy-o.z*.92);
   ctx.scale(o.sign*sc*1.12*(o.scaleMul||1),sc*1.12*(o.scaleMul||1));
   if(pose.rot){ctx.translate(0,-58);ctx.rotate(pose.rot*D2R);ctx.translate(0,58);}
-  const J=skelFK(pose,bulk),ink="#20241f",skirtLen=skin.skirtLen||42;
+  const J=skelFK(pose,bulk),ink="#20241f";
+  let skirtLen=bareHands?Math.min(skin.skirtLen||42,29):(skin.skirtLen||42);
+  if(gaitAnim)skirtLen=Math.min(skirtLen,23); /* 走跑露腿，跨步看得見 */
+  else if(o.animId==="fist3"||o.animId==="tj_kick"||
+    (SKEL_ANIM[o.animId]&&SKEL_ANIM[o.animId].skirtShort))
+    skirtLen=Math.min(skirtLen,24); /* 踢腿/滑鏟/掃堂露腿，剪影成立 */
+  const famLen=(o.animId&&(o.animId.indexOf("fist")===0||
+    (SKEL_ANIM[o.animId]&&SKEL_ANIM[o.animId].fistLike)))?fam.len*.52:fam.len;
   if(smearing&&st.smear.length>1&&Math.abs(dUa)>2.5){
     const ghosts=VFX_Q>=2?st.smear.slice(0,-1):st.smear.slice(-2,-1);
     ctx.save();ctx.lineCap="round";
     ghosts.forEach((snap,gi)=>{
       const GJ=skelFK(snap.pose,bulk);
-      const ga=(snap.pose.faF-90+snap.pose.wrist)*D2R;
-      const tip={x:GJ.armF.end.x+Math.cos(ga)*fam.len*1.22,
-                 y:GJ.armF.end.y+Math.sin(ga)*fam.len*1.22};
+      const ga=(90-snap.pose.faF+snap.pose.wrist)*D2R; /* 武器=前臂延長線 */
+      const tip={x:GJ.armF.end.x+Math.cos(ga)*famLen*1.22,
+                 y:GJ.armF.end.y+Math.sin(ga)*famLen*1.22};
       const alpha=.10+gi*.06;
       ctx.strokeStyle=hexA(o.trailColor||skin.torso.trim,alpha+.10);
       ctx.lineWidth=15-gi*3;
@@ -466,24 +1236,20 @@ function drawSkeletalActor(o){
     ctx.closePath();ctx.fill();ctx.stroke();
   }
   /* 遠側腿/臂（暗色後層）＋副手武器（雙持） */
-  skelLimb({x:J.hip.x-3,y:J.hip.y+2},J.legB.mid,11*bulk,skin.pants.mainFar);
+  skelLimb(J.hipB,J.legB.mid,11*bulk,skin.pants.mainFar);
   skelLimb(J.legB.mid,J.legB.end,9*bulk,skin.pants.mainFar);
-  ctx.fillStyle=skin.boots.main;
-  ctx.beginPath();ctx.ellipse(J.legB.end.x+5,J.legB.end.y-2,9,4.4,0,0,6.29);ctx.fill();
-  skelLimb({x:J.shoulder.x-4*bulk,y:J.shoulder.y+2},J.armB.mid,10*bulk,skin.sleeve.mainFar);
+  skelFoot(J.legB.end,pose.toeB,1-(pose.weight==null?.5:pose.weight),skin,true);
+  skelLimb(J.shoulderB,J.armB.mid,10*bulk,skin.sleeve.mainFar);
   skelLimb(J.armB.mid,J.armB.end,8*bulk,skin.sleeve.mainFar);
-  ctx.fillStyle=skin.hand.skin;ctx.beginPath();ctx.arc(J.armB.end.x,J.armB.end.y,4.6,0,6.29);ctx.fill();
-  if(fam.dual){
-    const wAngB=(pose.faB-90+pose.wrist)*D2R;
+  if(bareHands)skelHand(J.armB.end,pose.handB,pose.finB,skin,true);
+  else{ctx.fillStyle=skin.hand.skin;
+    ctx.beginPath();ctx.arc(J.armB.end.x,J.armB.end.y,4.6,0,6.29);ctx.fill();}
+  if(fam.dual&&!bareHands){
+    const wAngB=(90-pose.faB+pose.wrist)*D2R;
     ctx.save();ctx.translate(J.armB.end.x,J.armB.end.y);ctx.rotate(wAngB);
-    ctx.globalAlpha*=.92;drawWeaponShape(def,fam.len*.92);ctx.restore();
+    ctx.globalAlpha*=.92;drawWeaponShape(def,famLen*.92);ctx.restore();
   }
-  /* 近側腿 */
-  skelLimb({x:J.hip.x+3,y:J.hip.y+2},J.legF.mid,12*bulk,skin.pants.main);
-  skelLimb(J.legF.mid,J.legF.end,9.5*bulk,skin.pants.main);
-  ctx.fillStyle=skin.boots.main;ctx.strokeStyle=ink;ctx.lineWidth=1.4;
-  ctx.beginPath();ctx.ellipse(J.legF.end.x+6,J.legF.end.y-2,10,4.8,0,0,6.29);ctx.fill();ctx.stroke();
-  /* 衣擺（彈簧擺動） */
+  /* 衣擺（彈簧擺動，畫在近側腿之後層） */
   ctx.fillStyle=skin.skirt.main;ctx.strokeStyle=ink;ctx.lineWidth=1.9;
   ctx.beginPath();
   ctx.moveTo(J.hip.x-13*bulk,J.hip.y-4);
@@ -498,14 +1264,21 @@ function drawSkeletalActor(o){
   ctx.lineTo(J.hip.x+15-skirtA*.35,J.hip.y+skirtLen-2);ctx.stroke();
   if(skin.patch){ctx.fillStyle="rgba(138,122,74,.75)";
     ctx.fillRect(J.hip.x-9,J.hip.y+14,9,8);ctx.fillRect(J.hip.x+3,J.hip.y+24,7,7);}
+  /* 近側腿 */
+  skelLimb(J.hipF,J.legF.mid,12*bulk,skin.pants.main);
+  skelLimb(J.legF.mid,J.legF.end,9.5*bulk,skin.pants.main);
+  skelFoot(J.legF.end,pose.toeF,pose.weight,skin,false);
   /* 上身衣 */
   const ta=pose.torso*D2R;
   ctx.save();ctx.translate(J.hip.x,J.hip.y);ctx.rotate(ta);
   ctx.fillStyle=skin.torso.main;ctx.strokeStyle=ink;ctx.lineWidth=2;
+  const chestCurve=(pose.chest||0)*.55,breathW=(pose.breath||0)*1.1;
   ctx.beginPath();
-  ctx.moveTo(-13*bulk,4);ctx.lineTo(-11*bulk,-30);
-  ctx.quadraticCurveTo(0,-39,12*bulk,-31);
-  ctx.lineTo(14*bulk,4);ctx.quadraticCurveTo(0,9,-13*bulk,4);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.moveTo(-13*bulk,4);
+  ctx.quadraticCurveTo(-14*bulk-chestCurve,-16,-11*bulk,-30); /* 拔背：背部圓撐 */
+  ctx.quadraticCurveTo(0,-39-breathW,12*bulk,-31);
+  ctx.quadraticCurveTo(13*bulk-chestCurve*.7,-14,14*bulk,4); /* 含胸：胸前微凹 */
+  ctx.quadraticCurveTo(0,9,-13*bulk,4);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle=skin.torso.inner;
   ctx.beginPath();ctx.moveTo(-4,-36);ctx.lineTo(7,-34);ctx.lineTo(1,-16);ctx.closePath();ctx.fill();
   ctx.strokeStyle=skin.torso.trim;ctx.lineWidth=3;
@@ -571,46 +1344,54 @@ function drawSkeletalActor(o){
     ctx.beginPath();ctx.moveTo(J.head.x-7,J.head.y-12);
     ctx.quadraticCurveTo(J.head.x-16-hairA*.7,J.head.y+2,J.head.x-15-hairA,J.head.y+16);ctx.stroke();
   }
-  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(J.head.x+6.4,J.head.y-.6,1.5,0,6.29);ctx.fill();
+  ctx.fillStyle=ink;ctx.beginPath();
+  ctx.arc(J.head.x+6.2+clamp(pose.gaze||0,-12,22)*.07,
+    J.head.y-.6-clamp(pose.gaze||0,-12,22)*.035,1.5,0,6.29);ctx.fill();
   /* 近側臂＋袖 */
-  skelLimb(J.shoulder,J.armF.mid,(skin.sleeveW||11.5)*bulk,skin.sleeve.main);
-  const cuff={x:J.armF.mid.x+(J.armF.end.x-J.armF.mid.x)*.55,
-              y:J.armF.mid.y+(J.armF.end.y-J.armF.mid.y)*.55};
+  skelLimb(J.shoulderF,J.armF.mid,(skin.sleeveW||11.5)*bulk,skin.sleeve.main);
+  const cuff={x:J.armF.mid.x+(J.armF.end.x-J.armF.mid.x)*(bareHands?.34:.55),
+              y:J.armF.mid.y+(J.armF.end.y-J.armF.mid.y)*(bareHands?.34:.55)};
   ctx.fillStyle=skin.sleeve.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
+  const cw=bareHands?.62:1;
   ctx.beginPath();
-  ctx.moveTo(cuff.x-8,cuff.y-6);
-  ctx.quadraticCurveTo(cuff.x-13-sleeveA*.5,cuff.y+12,cuff.x-5-sleeveA,cuff.y+20);
-  ctx.lineTo(cuff.x+9-sleeveA*.4,cuff.y+15);
-  ctx.quadraticCurveTo(cuff.x+11,cuff.y+2,cuff.x+7,cuff.y-7);
+  ctx.moveTo(cuff.x-8*cw,cuff.y-6*cw);
+  ctx.quadraticCurveTo(cuff.x-13*cw-sleeveA*.5,cuff.y+12*cw,
+    cuff.x-5*cw-sleeveA,cuff.y+20*cw);
+  ctx.lineTo(cuff.x+9*cw-sleeveA*.4,cuff.y+15*cw);
+  ctx.quadraticCurveTo(cuff.x+11*cw,cuff.y+2*cw,cuff.x+7*cw,cuff.y-7*cw);
   ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle=skin.sleeve.trim;ctx.lineWidth=2.6;
-  ctx.beginPath();ctx.moveTo(cuff.x-5-sleeveA,cuff.y+20);
-  ctx.lineTo(cuff.x+9-sleeveA*.4,cuff.y+15);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cuff.x-5*cw-sleeveA,cuff.y+20*cw);
+  ctx.lineTo(cuff.x+9*cw-sleeveA*.4,cuff.y+15*cw);ctx.stroke();
   skelLimb(J.armF.mid,J.armF.end,8.5*bulk,skin.sleeve.main);
-  ctx.fillStyle=skin.hand.skin;ctx.strokeStyle=ink;ctx.lineWidth=1.3;
-  ctx.beginPath();ctx.arc(J.armF.end.x,J.armF.end.y,5,0,6.29);ctx.fill();ctx.stroke();
+  if(bareHands)skelHand(J.armF.end,pose.handF,pose.finF,skin,false);
+  else{ctx.fillStyle=skin.hand.skin;ctx.strokeStyle=ink;ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.arc(J.armF.end.x,J.armF.end.y,5,0,6.29);
+    ctx.fill();ctx.stroke();}
   /* 主手武器掛件（握點=手骨，長度依武器文法） */
-  const wAng=(pose.faF-90+pose.wrist)*D2R;
-  if(o.windupGlow){
+  const wAng=(90-pose.faF+pose.wrist)*D2R; /* 劍身與前臂成線，不再 V 形折腕 */
+  if(o.windupGlow&&!bareHands){
     ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);ctx.rotate(wAng);
     ctx.strokeStyle=o.windupGlow;ctx.globalAlpha*=.55+.3*Math.sin(now*18);
     ctx.lineWidth=9;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(fam.len,0);ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(famLen,0);ctx.stroke();ctx.restore();
   }
-  if(smearing&&Math.abs(dUa)>6){ /* 揮擊幀武器沿軌跡拉伸（拖影幀變形） */
+  if(smearing&&!bareHands&&Math.abs(dUa)>6){ /* 揮擊幀武器沿軌跡拉伸（拖影幀變形） */
     ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);
     ctx.rotate(wAng-clamp(dUa,-26,26)*D2R*.55);
     ctx.globalAlpha*=.30;ctx.scale(1.24,1.85);
-    drawWeaponShape(def,fam.len);ctx.restore();
+    drawWeaponShape(def,famLen);ctx.restore();
   }
-  ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);ctx.rotate(wAng);
-  drawWeaponShape(def,fam.len);
-  ctx.restore();
+  if(!bareHands){
+    ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);ctx.rotate(wAng);
+    drawWeaponShape(def,famLen);
+    ctx.restore();
+  }
   ctx.restore();
   /* 武器拖尾（玩家） */
-  if(o.trail){
-    const tipLocal={x:J.armF.end.x+Math.cos(wAng)*fam.len,
-                    y:J.armF.end.y+Math.sin(wAng)*fam.len};
+  if(o.trail&&!bareHands){
+    const tipLocal={x:J.armF.end.x+Math.cos(wAng)*famLen,
+                    y:J.armF.end.y+Math.sin(wAng)*famLen};
     const mul=sc*1.12*(o.scaleMul||1);
     st.trail.push({x:x+o.sign*tipLocal.x*mul,y:gy-o.z*.92+tipLocal.y*mul,t:now});
     st.trail=st.trail.filter(q=>now-q.t<.16);
@@ -656,8 +1437,10 @@ function drawSkeletalPlayer(vw,vh){
   if(p.invuln>0&&Math.floor(now*18)%2===0)alpha*=.6;
   if(G.buffs.stealth>0)alpha*=.55;
   drawSkeletalActor({state:skelState,skin,def,artId:art?art.id:null,
-    x,gy,sc,sign:p.faceSign,z:p.z,vx:p.vx,animId,animT,alpha,
-    trail:true,swinging:p.swingT>0||SKEL_DNF_ATTACK.has(animId),trailColor:PATHS[def.path].color});
+    x,gy,sc,sign:p.faceSign,z:p.z,vx:p.vx,vy:p.vy,animId,animT,alpha,
+    scaleMul:window.WUXIA_TAIJI_DEMO_SCALE||1,
+    trail:!(art&&art.id==="taijiQuan"),
+    swinging:p.swingT>0||SKEL_DNF_ATTACK.has(animId),trailColor:PATHS[def.path].color});
   ctx.globalAlpha=1;
   const bodyY=gy-p.z*.92-66*sc,buff=G.maBuff||{};
   if(buff.shieldT>0){
@@ -741,7 +1524,7 @@ function drawSkeletalEnemy(e,vw,vh){
   drawSkeletalActor({state:st,
     skin:SKEL_ENEMY_SKINS[e.boss?"boss":e.type]||SKEL_ENEMY_SKINS.bandit,
     def:WBY[e.weapon]||WBY.dao,artId:null,x,gy,sc,
-    sign:e.faceSign||1,z:e.z||0,vx:e.vx||0,animId,animT,
+    sign:e.faceSign||1,z:e.z||0,vx:e.vx||0,vy:e.vy||0,animId,animT,
     scaleMul:e.boss?1.3:e.elite?1.13:1,swinging:e.swingT>0,
     trail:!!e.swingT,trailColor:"#c94a38",
     windupGlow:e.windup>0?(e.windColor==="gold"?"#ffc740":"#ff4a34"):null});
@@ -854,6 +1637,9 @@ openBuild=function(){
   });
 };
 window.SKEL.anim=()=>skelState.animId;
+window.SKEL.sample=(id,u)=>{const a=SKEL_ANIM[id];return a?
+  skelSample(id,clamp(u==null?0:u,0,1)*a.dur):null;};
+window.SKEL.pose=()=>Object.assign({anim:skelState.animId},skelState.pose);
 window.SKEL.state=()=>({on:window.SKEL.on,fps:window.SKEL.fps,
   active:!!(window.SKEL.on&&G),mode:"skeleton-full",
   sect:G?G.sect.id:null,skin:skelState.skinId,weapon:skelState.wid,
@@ -862,7 +1648,39 @@ window.SKEL.state=()=>({on:window.SKEL.on,fps:window.SKEL.fps,
 window.SKEL.skins=SKEL_SKINS;window.SKEL.families=SKEL_FAM;
 window.SKEL.animDef=id=>{const a=SKEL_ANIM[id];return a?{id,dur:a.dur,loop:!!a.loop,
   curve:a.curve||null,keys:a.keys.map(k=>({t:k[0],pose:Object.assign({},k[1])}))}:null;};
+window.SKEL.gait=()=>({anim:skelState.animId,phase:+(skelState.gaitU||0).toFixed(3),
+  speed:Math.round(skelState.gaitSpeed||0)});
+window.SKEL.artPoses=SKEL_ART_POSES;
+window.SKEL.genAnims=SKEL_GEN_ANIMS.slice();
+window.SKEL.preview=function(artId,slot,step,dur){
+  const animId=skelArtAnimId(artId,slot,step||0);
+  if(!animId)return null;
+  if(window.KG&&typeof G!=="undefined"&&G){
+    KG.poseAnim=animId;KG.poseStart=G.time;
+    KG.poseUntil=G.time+(dur||1.1);KG.poseFrom=0;KG.poseTo=1;}
+  return animId;};
+window.SKEL.previewSeq=function(artId,slots,durEach){
+  const seq=(slots||["light","martial"]).flatMap(function(slot){
+    if(slot==="light"){
+      const reg=SKEL_ART_POSES[artId];
+      return reg?reg.light.map(function(_,i){return["light",i];}):[];}
+    return[[slot,0]];});
+  let i=0;const each=durEach||1.05;
+  const stepFn=function(){
+    if(i>=seq.length)return;
+    const cur=seq[i++];
+    const animId=window.SKEL.preview(artId,cur[0],cur[1],each);
+    if(typeof floater==="function"&&typeof G!=="undefined"&&G&&animId){
+      const zh={light:"輕擊",heavy:"重擊",martial:"武學技",special:"特殊技",
+        derive:"派生",ult:"絕學",charge:"蓄力架勢",idle:"待機架勢"};
+      floater(G.player.x,G.player.y-84,
+        "動作檢視 · "+(zh[cur[0]]||cur[0])+
+        (cur[0]==="light"?"第"+(cur[1]+1)+"段":""),"#e8cf96",15);}
+    setTimeout(stepFn,each*1000);};
+  stepFn();return seq.length;};
 window.SKEL.dnf={attackAnims:[...SKEL_DNF_ATTACK],hitstop:SKEL_DNF_HITSTOP,
+  fistAnims:["fist1","fist2","fist3","fist4","fist5","fist6"],
+  taijiLightAnims:["tj_palm1","tj_palm2","tj_kick","tj_push"],
   reactions:["reactBack","reactTumble","reactBounce","reactSpin"],
   curveOf:id=>(SKEL_ANIM[id]&&SKEL_ANIM[id].curve)||null,
   smear:()=>({amt:skelState._smearAmt||0,samples:skelState.smear.length})};

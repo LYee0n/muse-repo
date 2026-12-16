@@ -59,7 +59,9 @@ const ULT_DEFS={
  chuixiangQuan:{name:"垂象·鷹隼天志",color:"#8fc7dd",tags:["近戰","浮空"],pose:"launcher",
    desc:"天志回滿，鷹隼連環挑飛浮空連段，拳風破勢"},
  xuanshenQuan:{name:"懸身·醉臥山河",color:"#e8cf96",tags:["近戰","範圍"],pose:"special",
-   desc:"酩酊醉臥開啟，地趟連環掃腿擊倒全場並回復氣血"}
+   desc:"酩酊醉臥開啟，地趟連環掃腿擊倒全場並回復氣血"},
+ taijiQuan:{name:"太極·陰陽魚圖",color:"#7fd8b8",tags:["範圍","控制","卸勢"],pose:"tj_lanquewei",
+   desc:"陰陽魚圖展開：柔勁回滿、如封似閉架勢開啟，攬雀尾四勁全場結算，末段按勁擊倒並開派生單鞭"}
 };
 function ultEnsure(){
   if(!G)return null;
@@ -408,6 +410,16 @@ function ultExecute(art,def,inter){
           {knock:520,posture:80,stun:.7,launch:i===3});
       });})(i);
       break;
+    case "taijiQuan":{
+      if(window.WUXIA_TAIJI)WUXIA_TAIJI.ult();
+      for(let i=0;i<4;i++)(function(i){ultStep(i*.34,function(){
+        ultAoe(p.x+sg*70,p.y,250+i*30,(i===3?2.6:1.25)*M,
+          {knock:i===3?560:200,posture:56,stun:i===1?.5:0,
+           launch:i===3});
+        groundRing(p.x,p.y,200+i*46,"#7fd8b8",.7,4.6);
+        floater(p.x,p.y-84,["掤","捋","擠","按"][i],"#bfe3d8",30);
+      });})(i);
+      break;}
     default:
       ultStep(0,function(){
         ultSwing({range:230,arc:160,dmgMult:3.6*M,knock:640,
@@ -486,7 +498,7 @@ function castUlt(){
   G.slowmo=Math.max(G.slowmo,.42);          /* 短暫慢鏡，不全屏鎖定 */
   G.hitstop=Math.max(G.hitstop,.05);
   if(window.KG){KG.poseAnim=def.pose;KG.poseStart=G.time;
-    KG.poseUntil=G.time+.85;}               /* 骨架關鍵姿勢 */
+    KG.poseUntil=G.time+.85;KG.poseFrom=0;KG.poseTo=1;} /* 骨架關鍵姿勢 */
   ultFx(def);
   floater(p.x,p.y-92,"絕學·"+def.name,def.color,22);
   if(inter.notes.length)
