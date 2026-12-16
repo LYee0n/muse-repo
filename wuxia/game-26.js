@@ -1,4 +1,3 @@
-
 /* ================= 文法寶石 × 資源層寶石 × 戰鬥 HUD 精簡 =================
    GEM_MARTIAL_INTERACTION §2.3 資源層 / §2.4 文法層（BUILD_SYSTEM_CORE 質變層）：
    1) 文法寶石（傳奇級，每武器限一顆，進傳奇文法槽綁武器保存）改變鍵位功能本身：
@@ -118,7 +117,7 @@ function grResAgg(slot){
   return agg;
 }
 /* ---------- 武學資源統一介面（依當前武學資源名） ---------- */
-const GR_MA2_KEY={zhibiShan:"dew",yaodianShan:"dew",caoyeShan:"liufeng",
+const GR_MA2_KEY={zhibiShan:"chengfeng",yaodianShan:"dew",caoyeShan:"liufeng",
  chunseSan:"fanhua",sanJichu:"fanhua",yinhunSan:"dew",youchunSan:"canhong",sangouDao:"yehuo",
  duanshuiDao:"kuangyin",youchenBiao:"enzipai",xingyunBiao:"enzipai",
  suotianBiao:"tianzhi",chuixiangQuan:"tianzhi",xuanshenQuan:"kuangyin"};

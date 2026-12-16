@@ -1,4 +1,3 @@
-
 /* ================= 武學招式執行器（基礎招式，無寶石完整可玩） ================= */
 function maCtxSet(ctx,dur){
   if(!G)return;maEnsure();
@@ -297,14 +296,14 @@ function maMartial(art){
         {martial:true,tierCount:true});}});
     G.pending.push({t:1.08,fn:()=>{if(G.dead)return;
       const lv=maXinfaLv(art),cnt=buff.tierCount;
-      const tier=cnt>=(lv>=10?8:9)?3:cnt>=6?2:cnt>=3?1:0;
+      const tier=cnt>=(lv>=10?8:10)?3:cnt>=5?2:cnt>=1?1:0;
       buff.tierWindow=0;
       if(tier>0){buff.tier=tier;buff.tierT=12+(lv>=5?4:0);
         const names=["","滴水","湧泉","江流"];
         banner("驚神"+names[tier],"連擊 "+cnt+" · 增益 "+buff.tierT.toFixed(0)+" 秒");
         calliFx(names[tier],"#bfe3d8",38);
         floater(p.x,p.y-72,"舞槍連擊 "+cnt+" · "+names[tier]+"！","#bfe3d8",18);}
-      else floater(p.x,p.y-64,"舞槍連擊 "+cnt+"（未進階，需 3 連擊）","#e8cf96",14);
+      else floater(p.x,p.y-64,"舞槍連擊 "+cnt+"（未進階）","#e8cf96",14);
       updateHud();}});
     floater(p.x,p.y-58,"舞槍驚神！累積連擊","#bfe3d8",16);
   }else if(art.id==="fengleiQiang"){

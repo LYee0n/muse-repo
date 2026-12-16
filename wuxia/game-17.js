@@ -1,4 +1,3 @@
-
 /* ================= 二期：扇/傘/繩鏢/手甲/雙刀 + 招式列一致性 =================
    原則：門派不提供主動招式（只給被動/輕功/勁路傾向/偏好加成）；
    所有主動招式唯一來源＝當前武器綁定的武學（基礎招式，無寶石完整可玩）；
@@ -74,7 +73,7 @@ const MA2_ARTS=[
   light:[L2("扇風刃·一",330,36,["投射"]),L2("扇風刃·二",340,36,["投射"]),L2("扇風刃·三",360,42,["投射"])],
   heavy:{name:"執筆三段",desc:"點按 K：近身扇擊三段",tags:["近戰"]},
   charged:{name:"突進兩段斬",desc:"按住 K 蓄力：突進兩段斬，蓄滿吸附距離更遠",tags:["近戰","位移","蓄力"]},
-  martial:{name:"風牆騰空",cd:7,cost:0,desc:"耗露水 10：風牆 8 秒擊退近敵、阻擋投射與非精英敵人，騰空後跳帶閃避判定；彈道增傷 +20%（可疊 2 層，餵春色射擊），風牆結束得乘風，F 派生空中追擊",tags:["控制","位移"]},
+  martial:{name:"風牆騰空",cd:12,cost:0,desc:"耗露水 10：風牆 8 秒擊退近敵、阻擋投射與非精英敵人，騰空後跳帶閃避判定；彈道增傷 +20%（可疊 2 層，餵春色射擊），風牆結束得乘風，F 派生空中追擊",tags:["控制","位移"]},
   special:{name:"突進挑擊",desc:"←+K：突進挑擊浮空並上滯骨，留水影 5 秒再按閃回；敵人浮空/滯骨/定身時改感知追擊騰空三連，乘風五連",tags:["近戰","浮空","位移"]},
   derivative:[{trigger:"風牆騰空後",name:"乘風追擊",desc:"空中追擊連段，命中回復露水"}],
   perception:{condition:"敵人浮空/滯骨/定身",name:"感知追擊提示",desc:"特殊技亮起，騰空追擊三連（乘風五連）"} ,
@@ -96,7 +95,7 @@ const MA2_ARTS=[
   light:[L2("水袖扇擊·一",320,36,["投射"]),L2("水袖扇擊·二",330,36,["投射"]),L2("水袖扇擊·三",340,40,["投射"]),L2("水袖扇擊·四",360,44,["投射"])],
   heavy:{name:"水袖治療",desc:"點按 K：治療自身並回露水（非攻擊，治療鍵）",tags:["治療"]},
   charged:{name:"聚露蓄力",desc:"按住 K 蓄力：耗露水回復自身並給護盾，蓄滿護盾更厚",tags:["治療","護盾","蓄力"]},
-  martial:{name:"召喚水人",cd:12,cost:0,desc:"水人定點 7 秒：治療範圍內自身並攻擊同深度帶敵人；露水滿時 F 大治療",tags:["治療","持續","召喚"]},
+  martial:{name:"召喚水人",cd:15,cost:0,desc:"水人定點 7 秒：治療範圍內自身並攻擊同深度帶敵人；露水滿時 F 大治療",tags:["治療","持續","召喚"]},
   special:{name:"水流治療",desc:"←+K：耗露水 50 持續回復＋護盾",tags:["治療","護盾","持續"]},
   derivative:[{trigger:"露水滿且水人存在",name:"感知大治療",desc:"大範圍治療並給護盾"}],
   perception:{condition:"自身低血",name:"低血治療提示",desc:"特殊技亮起，水流治療優先"},
@@ -117,7 +116,7 @@ const MA2_ARTS=[
   light:[L2("風刃·一",195,46,["投射"]),L2("風刃·二",205,46,["投射"]),L2("風刃·三",215,54,["投射"])],
   heavy:{name:"旋風扇",desc:"點按 K：旋風扇小範圍聚怪",tags:["近戰","範圍","控制"]},
   charged:{name:"蓄力風刃",desc:"按住 K 蓄力：穿透風刃，蓄滿更遠更痛",tags:["投射","蓄力"]},
-  martial:{name:"周身風場",cd:9,cost:0,desc:"風場 5 秒：自身移速/攻速提升並傷敵；有流風時強化二段風場，F 派生",tags:["範圍","持續"]},
+  martial:{name:"周身風場",cd:12,cost:0,desc:"風場 5 秒：自身移速/攻速提升並傷敵；有流風時強化二段風場，F 派生",tags:["範圍","持續"]},
   special:{name:"瞬移揮扇",desc:"←+K：瞬移至敵側弧形風刃三段，獲流風，位移無敵幀",tags:["投射","位移"]},
   derivative:[{trigger:"流風狀態武學技後",name:"二段風場",desc:"風場擴大並追加風刃爆發"}],
   perception:{condition:"敵人聚集",name:"聚怪提示",desc:"重擊亮起，旋風扇聚怪"},
@@ -158,7 +157,7 @@ const MA2_ARTS=[
   light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("傘旋掃",118,120,["近戰","範圍"])],
   heavy:{name:"傘擊四段",desc:"點按 K：近身傘擊四段（前後搖大）；輕擊後搖點按改交叉派生旋傘回風（迴旋傘來回彈道）",tags:["近戰"]},
   charged:{name:"花天傘舞",desc:"按住 K 蓄力：撐傘飛起周身範圍傷並散射花瓣彈道，空中蓄力依時長分普通/強化下落；蓄力可被受擊中斷",tags:["投射","範圍","蓄力"]},
-  martial:{name:"飛花勁",cd:8,cost:0,desc:"飛花彈道定身非精英 3 秒（連續定身衰減），Boss/精英削架勢；命中回繁花，F 袖劍連刺",tags:["投射","控制"]},
+  martial:{name:"飛花勁",cd:12,cost:0,desc:"飛花彈道定身非精英 3 秒（連續定身衰減），Boss/精英削架勢；命中回繁花，F 袖劍連刺",tags:["投射","控制"]},
   special:{name:"脫手傘",desc:"←+K：繁花≥50 拋傘自動跟隨射擊（每秒耗繁花 10，再按收傘），自身持袖劍可易武；浮空敵強化彈道並延長浮空",tags:["投射","持續","召喚"]},
   derivative:[{trigger:"飛花定身命中後",name:"袖劍連刺",desc:"F 袖劍三連刺追擊定身敵人；交叉派生：輕後搖點按 K 旋傘回風（迴旋傘來回）、重後搖點按 J 袖劍追花突進"}],
   perception:{condition:"敵人浮空且脫手傘存在",name:"強化彈道提示",desc:"脫手傘彈道強化並延長浮空"},
@@ -179,7 +178,7 @@ const MA2_ARTS=[
   light:[L2("引魂飛花·一",320,36,["投射"]),L2("引魂飛花·二",330,36,["投射"]),L2("引魂飛花·三",350,44,["投射"])],
   heavy:{name:"旋傘掃擊",desc:"點按 K：旋傘掃擊擊退",tags:["近戰","範圍"]},
   charged:{name:"推傘旋轉",desc:"按住 K 蓄力：推傘旋轉多段，命中氣竭敵人延長氣竭，蓄滿強化",tags:["近戰","範圍","蓄力"]},
-  martial:{name:"擲傘增傷",cd:11,cost:0,desc:"自身增傷 12 秒＋治療；與藥典扇式同流派增傷提升；增傷期間 F 追加袖劍",tags:["治療","持續"]},
+  martial:{name:"擲傘增傷",cd:15,cost:0,desc:"自身增傷 12 秒＋治療；與藥典扇式同流派增傷提升；增傷期間 F 追加袖劍",tags:["治療","持續"]},
   special:{name:"脫手傘治療",desc:"←+K：耗露水 40，傘漂浮自動治療自身 8 秒、治療效果提升並回露水，自身持袖劍",tags:["治療","持續","召喚"]},
   derivative:[{trigger:"增傷期間",name:"追加袖劍",desc:"輕擊派生追加袖劍一段"}],
   perception:{condition:"敵人氣竭",name:"延長氣竭提示",desc:"蓄力技亮起，推傘延長氣竭"},
@@ -200,7 +199,7 @@ const MA2_ARTS=[
   light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("傘旋掃",118,120,["近戰","範圍"])],
   heavy:{name:"旋傘重掃",desc:"點按 K：旋傘重掃擊退",tags:["近戰","範圍"]},
   charged:{name:"擲迴旋傘",desc:"按住 K 蓄力：迴旋傘來回兩段傷，最遠處生成幻影傘 5 秒",tags:["投射","蓄力"]},
-  martial:{name:"葬花狀態",cd:14,cost:0,desc:"葬花 12 秒：霸體，輕擊自動丟迴旋傘來回傷（每把耗殘紅 15）",tags:["投射","持續"]},
+  martial:{name:"葬花狀態",cd:16,cost:0,desc:"葬花 12 秒：霸體，輕擊自動丟迴旋傘來回傷（每把耗殘紅 15）",tags:["投射","持續"]},
   special:{name:"撐傘旋轉",desc:"←+K：撐傘旋轉多段聚怪可移動；場上有幻影傘時與之交換位置與深度帶，再按換回並原地傷害",tags:["近戰","範圍","位移"]},
   derivative:[{trigger:"換位後",name:"旋傘掃",desc:"換位後派生旋傘掃擊"}],
   perception:{condition:"幻影傘存在",name:"換位提示",desc:"特殊技亮起，可與幻影傘換位"},
@@ -221,7 +220,7 @@ const MA2_ARTS=[
   light:[L2("左刀斬",88,96),L2("右刀斬",88,96),L2("交叉斬",92,104),L2("旋身斬",94,120,["近戰","範圍"]),L2("收刀斷罪",96,96)],
   heavy:{name:"交叉重斬",desc:"點按 K：交叉重斬擊退",tags:["近戰","範圍"]},
   charged:{name:"旋轉衝刺斬",desc:"按住 K 蓄力：長距離多段旋衝，業火形態前搖縮短帶閃避判定",tags:["近戰","位移","蓄力"]},
-  martial:{name:"旋衝斬",cd:5,cost:0,desc:"旋轉衝刺斬（儲存 2 次）；斷罪狀態直達派生段，F 追斬",tags:["近戰","位移"]},
+  martial:{name:"旋衝斬",cd:8,cost:0,desc:"旋轉衝刺斬（儲存 2 次）；斷罪狀態直達派生段，F 追斬",tags:["近戰","位移"]},
   special:{name:"踢刀旋斬",desc:"←+K：長刀踢至空中旋轉多段，再按大範圍橫斬，收刀進破妄派生兩段並減武學技冷卻",tags:["近戰","範圍"]},
   derivative:[{trigger:"斷罪/破妄狀態",name:"斷罪追斬",desc:"派生追斬兩段，命中回業火"}],
   perception:{condition:"業火滿",name:"業火形態提示",desc:"業火滿自動開強化形態"},
@@ -242,7 +241,7 @@ const MA2_ARTS=[
   light:[L2("左刀斬",88,96),L2("右刀斬",88,96),L2("交叉斬",92,104),L2("回身斬",94,112,["近戰","範圍"])],
   heavy:{name:"重斬連揮",desc:"點按 K：重斬後持續快速揮刀，末段轉身兩刀；酩酊時 F 傾杯逐浪",tags:["近戰"]},
   charged:{name:"蓄力拔刀斬",desc:"按住 K 蓄力：拔刀斬，酩酊時強化",tags:["近戰","蓄力"]},
-  martial:{name:"躍起挑擊",cd:6,cost:0,desc:"躍起挑擊兩段，空中再按擊落敵人；酩酊時感知輕/重派生",tags:["近戰","浮空"]},
+  martial:{name:"躍起挑擊",cd:10,cost:0,desc:"躍起挑擊兩段，空中再按擊落敵人；酩酊時感知輕/重派生",tags:["近戰","浮空"]},
   special:{name:"拔刀突進",desc:"←+K：拔刀突進兩段，命中首敵獲狂飲，霸體",tags:["近戰","位移"]},
   derivative:[{trigger:"酩酊狀態",name:"抽刀斷水",desc:"酩酊輕擊派生抽刀斷水；重擊派生傾杯逐浪"}],
   perception:{condition:"酩酊狀態",name:"酩酊派生提示",desc:"派生圖示亮起，F 抽刀斷水"},
@@ -263,8 +262,8 @@ const MA2_ARTS=[
   light:[L2("甩鏢一式",146,52),L2("甩鏢二式",150,56),L2("甩鏢三式",154,64)],
   heavy:{name:"重甩擊倒",desc:"點按 K：重甩擊倒",tags:["近戰","範圍"]},
   charged:{name:"站樁蓄力",desc:"按住 K 蓄力分檔：強化召喚/回血/回真氣；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體），釋放瞬間短暫無敵",tags:["蓄力","持續"]},
-  martial:{name:"甩鏢拉拽",cd:6.5,cost:0,desc:"精英拉自身至敵前、非精英拉敵至身前，再按連續踢倒，施加仇殺令，F 踢倒派生",tags:["近戰","控制","位移"]},
-  special:{name:"召喚鼠鼠",desc:"←+K：耗恩字牌 1 召喚鼠鼠協攻 14 秒，每次輕擊鑽出攻擊（同流派每次觸發，異武學兩次一次）",tags:["召喚","持續"]},
+  martial:{name:"甩鏢拉拽",cd:8,cost:0,desc:"精英拉自身至敵前、非精英拉敵至身前，再按連續踢倒，施加仇殺令，F 踢倒派生",tags:["近戰","控制","位移"]},
+  special:{name:"召喚鼠鼠",desc:"←+K：耗恩字牌 1 召喚鼠鼠協攻 10 秒，每次輕擊鑽出攻擊（同流派每次觸發，異武學兩次一次）",tags:["召喚","持續"]},
   derivative:[{trigger:"拉拽命中後",name:"連續踢倒",desc:"踢倒派生，仇殺令目標鼠鼠增傷"}],
   perception:{condition:"恩字牌滿",name:"強化召喚提示",desc:"召喚鼠鼠強化（持續延長）"},
   swap:{name:"切入甩鏢拉拽",desc:"易武切入甩鏢拉拽"},
@@ -284,7 +283,7 @@ const MA2_ARTS=[
   light:[L2("甩鏢一式",146,52,["近戰","持續"]),L2("甩鏢二式",150,56,["近戰","持續"]),L2("甩鏢三式",154,64,["近戰","持續"])],
   heavy:{name:"重甩失魂",desc:"點按 K：重甩施加失魂落魄",tags:["近戰","持續"]},
   charged:{name:"蓄力姿態",desc:"按住 K 蓄力分檔，依恩字牌決定派生連段段數；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體），釋放瞬間短暫無敵",tags:["蓄力","近戰"]},
-  martial:{name:"攝魂橫掃",cd:7,cost:0,desc:"攝魂附魔三段橫掃施加失魂落魄，結束自動進蓄力姿態獲回魂，F 派生連段",tags:["近戰","範圍","持續"]},
+  martial:{name:"攝魂橫掃",cd:10,cost:0,desc:"攝魂附魔三段橫掃施加失魂落魄，結束自動進蓄力姿態獲回魂，F 派生連段",tags:["近戰","範圍","持續"]},
   special:{name:"響指引爆",desc:"←+K：失魂目標受傷減速，失魂落魄目標高傷破防並進屏息慢動作",tags:["控制","範圍"]},
   derivative:[{trigger:"回魂狀態蓄力後",name:"回魂連段",desc:"蓄力派生連段，段數依恩字牌"}],
   perception:{condition:"場上有失魂落魄目標",name:"引爆提示",desc:"特殊技亮起，響指引爆"},
@@ -305,7 +304,7 @@ const MA2_ARTS=[
   light:[L2("甩鏢一式",146,52),L2("甩鏢二式",150,56),L2("甩鏢三式",154,64)],
   heavy:{name:"重甩擊退",desc:"點按 K：重甩擊退",tags:["近戰"]},
   charged:{name:"快速甩繩",desc:"按住 K 蓄力：快速甩繩多段末段橫掃，耗天志 1",tags:["近戰","範圍","蓄力"]},
-  martial:{name:"滑鏟下踢",cd:6.5,cost:0,desc:"甩鏢命中滑鏟借力躍起下踢擊倒；Boss 真氣低於半且非霸體時感知斷招（氣竭前一次）",tags:["近戰","位移"]},
+  martial:{name:"滑鏟下踢",cd:9,cost:0,desc:"甩鏢命中滑鏟借力躍起下踢擊倒；Boss 真氣低於半且非霸體時感知斷招（氣竭前一次）",tags:["近戰","位移"]},
   special:{name:"繩圈聚怪",desc:"←+K：拽聚範圍敵人並縛足非精英，獲天人合一增益，霸體；F 派生橫掃",tags:["控制","範圍"]},
   derivative:[{trigger:"聚怪縛足後",name:"派生橫掃",desc:"橫掃聚怪敵人"}],
   perception:{condition:"Boss 可斷招",name:"斷招提示",desc:"武學技亮起，滑鏟斷招"},
@@ -323,10 +322,10 @@ const MA2_ARTS=[
  desc:"鷹隼天志式：六段拳擊末段鷹隼追擊回天志，蓄力重拳耗天志，完美閃避派生反擊。",
  resource:{name:"天志",max:5,gain:"輕擊末段/鷹隼命中 +1（與索天鏢式共用）",spend:"蓄力重拳耗 2 格",cycle:"六段拳擊鷹隼回天志 → 拳風接第五段 → 蓄力重拳 → 易武聚怪再砸"},
  moves:{
-  light:[L2("直拳",78,72),L2("擺拳",80,84),L2("勾拳",80,72),L2("肘擊",82,84),L2("衝拳",88,64),L2("鷹隼收拳",84,84)],
+  light:[L2("垂象直拳",78,72),L2("垂象擺拳",80,84),L2("垂象勾拳",80,72),L2("垂象肘擊",82,84),L2("垂象衝拳",88,64),L2("鷹隼收拳",84,84)],
   heavy:{name:"重拳",desc:"點按 K：重拳擊退；天志滿時強化",tags:["近戰"]},
   charged:{name:"蓄力重拳",desc:"按住 K 蓄力分檔：耗天志 2 高傷演出，命中天威狀態敵人強化；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）",tags:["近戰","蓄力"]},
-  martial:{name:"躍起砸拳",cd:7,cost:0,desc:"近處躍起砸拳、遠處抓鷹隼飛行砸拳；再按後退召鷹隼穿梭多段回天志，F 鷹隼派生",tags:["近戰","位移","召喚"]},
+  martial:{name:"躍起砸拳",cd:12,cost:0,desc:"近處躍起砸拳、遠處抓鷹隼飛行砸拳；再按後退召鷹隼穿梭多段回天志，F 鷹隼派生",tags:["近戰","位移","召喚"]},
   special:{name:"四道拳風",desc:"←+K：四道拳風投射，命中後可立即接第五段輕擊，霸體",tags:["投射","近戰"]},
   derivative:[{trigger:"完美閃避/卸勢後",name:"反擊拳",desc:"派生反擊拳必暴傾向"}],
   perception:{condition:"天志滿",name:"重拳提示",desc:"重擊亮起，蓄力重拳強化"},
@@ -347,7 +346,7 @@ const MA2_ARTS=[
   light:[L2("直拳",78,72),L2("擺拳",80,84),L2("勾拳",80,72),L2("肘擊",82,84),L2("衝拳",88,64),L2("鷹隼收拳",84,84)],
   heavy:{name:"重拳四段",desc:"點按 K：重拳連打，前段後可接輕擊",tags:["近戰"]},
   charged:{name:"蓄力鐵山靠",desc:"按住 K 蓄力：鐵山靠衝撞擊退",tags:["近戰","位移","蓄力"]},
-  martial:{name:"鐵山靠",cd:6,cost:0,desc:"鐵山靠撞擊，再按連環腿兩踢，酩酊時強化版，F 連環腿派生",tags:["近戰","位移"]},
+  martial:{name:"鐵山靠",cd:10,cost:0,desc:"鐵山靠撞擊，再按連環腿兩踢，酩酊時強化版，F 連環腿派生",tags:["近戰","位移"]},
   special:{name:"醉臥",desc:"←+K：酩酊限定前踢倒地醉臥帶閃避判定，成功閃避觸發鷹隼，F 地趟/點將派生",tags:["近戰","位移"]},
   derivative:[{trigger:"醉臥閃避成功",name:"地趟掃腿",desc:"地趟掃腿掃倒，點將突指定身"}],
   perception:{condition:"酩酊狀態",name:"醉臥提示",desc:"特殊技亮起，可醉臥"},
@@ -377,7 +376,7 @@ function ma2IsArt(art){return !!(art&&MA2_IDS.has(art.id));}
 function ma2Ensure(){
   if(!G)return null;
   if(!G.ma2)G.ma2={
-    res:{dew:50,liufeng:0,fanhua:30,canhong:30,yehuo:0,kuangyin:0,enzipai:2,tianzhi:3},
+    res:{dew:50,chengfeng:50,liufeng:0,fanhua:30,canhong:30,yehuo:0,kuangyin:0,enzipai:2,tianzhi:3},
     buff:{chengfengT:0,windwallT:0,windwallX:0,windwallY:0,waterManT:0,waterManX:0,waterManY:0,
       healT:0,healRate:0,shieldT:0,shieldAmt:0,windfieldT:0,liufengT:0,
       umbrellaT:0,umbrellaKind:null,umbrellaX:0,umbrellaY:0,umbrellaAtkT:0,
@@ -389,7 +388,7 @@ function ma2Ensure(){
   return G.ma2;
 }
 function ma2ResKey(art){
-  return {zhibiShan:"dew",yaodianShan:"dew",caoyeShan:"liufeng",chunseSan:"fanhua",sanJichu:"fanhua",
+  return {zhibiShan:"chengfeng",yaodianShan:"dew",caoyeShan:"liufeng",chunseSan:"fanhua",sanJichu:"fanhua",
     yinhunSan:"dew",youchunSan:"canhong",sangouDao:"yehuo",duanshuiDao:"kuangyin",
     youchenBiao:"enzipai",xingyunBiao:"enzipai",suotianBiao:"tianzhi",
     chuixiangQuan:"tianzhi",xuanshenQuan:"kuangyin"}[art.id]||null;
@@ -613,7 +612,7 @@ function ma2Heavy(art){
     }else if(art.id==="zhibiShan"){
       ma2Multi(3,.15,i=>swing({range:152,arc:i===2?140:96,dmgMult:i===2?1.35:.85,
         knock:i===2?320:140,postureMult:1.5,flow:6,tags:["近戰"],fxKind:"heavy",
-        fxStep:i,fxPower:.4+i*.14},{heavy:true,resGain:["dew",4]}));
+        fxStep:i,fxPower:.4+i*.14},{heavy:true,resGain:["chengfeng",4]}));
       p.atkCd=Math.max(p.atkCd,.5);
     }else if(art.id==="caoyeShan"){
       swing({range:170,arc:130,dmgMult:1.55,knock:380,postureMult:1.7,flow:8,tags:["近戰","範圍"],fxKind:"heavy",fxPower:.5});
@@ -668,7 +667,7 @@ function ma2Heavy(art){
     const dist=200+charge*180;
     dashBelt(sg*dist*.6,0,.24);speedFx(p.x,p.y,sg,14,"#4d9a82");
     ma2Multi(2,.16,i=>swing({range:170,arc:80,dmgMult:1.5,knock:240,postureMult:1.6,flow:7,
-      tags:["近戰","位移"],fxKind:"martial",fxStep:i,fxPower:.55},{charged:true,resGain:["dew",6]}));
+      tags:["近戰","位移"],fxKind:"martial",fxStep:i,fxPower:.55},{charged:true,resGain:["chengfeng",6]}));
     if(charge>=.8)ma2Pull(p.x+sg*160,p.y,220,620,.5);
   }else if(art.id==="yaodianShan"){
     if(!ma2Spend("dew",20,"露水"))return;
@@ -773,8 +772,8 @@ function ma2Martial(art){
   const bd=effBaseDmg();
   const swing=(o,ctx)=>ma2Swing(Object.assign({angle:aimAngle(),weaponDef:def,baseDmg:bd},o),ctx||{martial:true});
   if(art.id==="zhibiShan"){
-    if(st.res.dew<10){toast("露水不足——風牆需露水 10。");G.martialCd=0;return false;}
-    st.res.dew-=10;
+    if((st.res.chengfeng||0)<10){toast("乘風不足——風牆需乘風 10（扇風刃命中累積）。");G.martialCd=0;return false;}
+    st.res.chengfeng-=10;
     buff.windwallT=8+(maXinfaLv(art)>=5?3:0);
     buff.projBuffT=8;buff.projBuffStacks=Math.min(2,(buff.projBuffStacks||0)+1);
     p.invuln=Math.max(p.invuln,.3); /* 騰空後跳瞬間閃避判定 */
@@ -1028,7 +1027,7 @@ function ma2Special(art){
     if(st.res.enzipai<1){toast("恩字牌不足——命中回復後再召喚鼠鼠。");return false;}
     st.res.enzipai-=1;
     const full=st.res.enzipai>=2;
-    buff.ratT=14+(maXinfaLv(art)>=5?5:0)+(full?4:0);
+    buff.ratT=10+(maXinfaLv(art)>=5?5:0)+(full?4:0);
     buff.ratCount=maXinfaLv(art)>=10?2:1;
     floater(p.x,p.y-70,"召喚鼠鼠協攻！輕擊觸發"+(full?"（強化）":""),"#e8cf96",16);
     burst(p.x+sg*50,p.y,"#c9b18c",16,200);dustPuff(p.x+sg*50,p.y,10,sg);

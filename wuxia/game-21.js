@@ -1,4 +1,3 @@
-
 /* ================= 按鍵文法改造（KEY_GRAMMAR_REFLECTION.md） =================
    燕雲原則：鍵位是輸入文法，功能由武學定義。
    - 每武學每槽位 functionType（combo/charge/state/stance/summon/heal/
@@ -122,9 +121,9 @@ function kgRetuneMoves(){
   let a;
   if(a=A("sangouDao")){
     a.moves.heavy.name="嗔焰·點燃業火";
-    a.moves.heavy.desc="點按 K：點燃業火狀態（無攻擊，嗔焰型）——耗業火 30 開業火形態（增傷加速、輕擊附燃燒），冷卻 12 秒；業火不足時不攻擊，先輕擊累積。按住 K 仍為旋轉衝刺斬";
+    a.moves.heavy.desc="點按 K：點燃業火狀態（無攻擊，嗔焰型）——耗業火 30 開業火形態（增傷加速、輕擊附燃燒），冷卻 5 秒；業火不足時不攻擊，先輕擊累積。按住 K 仍為旋轉衝刺斬";
     a.moves.heavy.tags=["狀態"];
-    a.resource.spend="點按 K 嗔焰耗業火 30 開形態（冷卻 12 秒）；滿 100 自動開形態 8 秒";
+    a.resource.spend="點按 K 嗔焰耗業火 30 開形態（冷卻 5 秒）；滿 100 自動開形態 8 秒";
     a.resource.cycle="五段連斬累積業火 → 點按 K 嗔焰點燃（無攻擊）開形態連打 → 踢刀派生";
     a.routes.unshift("輕擊累積業火 30 → 點按 K 嗔焰點燃（狀態，無攻擊）→ 形態中五段連斬附燃燒 → F 斷罪追斬");
     delete a._movesObj;
@@ -179,26 +178,26 @@ function kgL(name,range,arc,tags){
 const KG_DAO_ARTS=[
 {id:"jiehuDao",name:"嗟夫刀式",weaponType:"dao",path:"zhong",role:"護盾蓄力 · 吸附聚怪",
  desc:"護盾狀態式：武學鍵開護盾（非攻擊），護盾期間蓄力不中斷增傷（護盾破裂即中斷）、受擊反震；特殊鍵吸附聚怪。與風雷槍式同屬重勢流派。",
- resource:{name:"盾勢",max:100,gain:"輕擊命中 +5、護盾吸收傷害累積",spend:"開護盾耗盾勢 40",cycle:"輕擊累積盾勢 → E 開護盾狀態 → 護盾中蓄力下劈/吸附聚怪 → F 震盾派生"},
+ resource:{name:"戰意",max:100,gain:"輕擊命中 +5、護盾吸收傷害累積",spend:"開護盾耗戰意 40",cycle:"輕擊累積戰意 → E 開護盾狀態 → 護盾中蓄力下劈/吸附聚怪 → F 震盾派生"},
  moves:{
   light:[kgL("嗟夫橫掃",96,120),kgL("嗟夫回劈",98,116),kgL("嗟夫沉劈",102,104,["近戰","範圍"])],
   heavy:{name:"沉刀下劈",desc:"點按 K：沉刀下劈擊退",tags:["近戰","範圍"]},
   charged:{name:"蓄力震劈",desc:"按住 K 蓄力：震地蓄力劈；僅護盾存在時蓄力不中斷並增傷，護盾破裂即中斷（無護盾可被中斷）",tags:["近戰","範圍","蓄力"]},
-  martial:{name:"嗟夫護盾",cd:9,cost:0,desc:"護盾狀態（非攻擊）：耗盾勢 40 開護盾 6 秒吸收傷害，護盾期間蓄力不中斷並增傷（護盾破裂即中斷），受擊反震開派生",tags:["護盾","狀態"]},
-  special:{name:"吸附聚怪",desc:"←+K：吸附周圍敵人至身前並旋斬，獲盾勢；F 震盾派生",tags:["控制","範圍"]},
+  martial:{name:"嗟夫護盾",cd:12,cost:0,desc:"護盾狀態（非攻擊）：耗戰意 40 開護盾 6 秒吸收傷害，護盾期間蓄力不中斷並增傷（護盾破裂即中斷），受擊反震開派生",tags:["護盾","狀態"]},
+  special:{name:"吸附聚怪",desc:"←+K：吸附周圍敵人至身前並旋斬，獲戰意；F 震盾派生",tags:["控制","範圍"]},
   derivative:[{trigger:"護盾反震/吸附後",name:"震盾派生",desc:"震地派生擊退周身，護盾越厚傷害越高"}],
   perception:{condition:"護盾存在時被攻擊",name:"護盾反震",desc:"自動反震周身並開啟派生窗（冷卻 8 秒）"},
   swap:{name:"切入橫掃護盾",desc:"易武切入橫掃並凝小護盾"},
   airLight:{name:"空中橫掃",desc:"空中輕擊橫掃"},airFall:{name:"墜刀震地",desc:"落下震地衝擊"},
   commands:kgCmds("疾風劈","撩天刀","迎鋒斷空","吸附聚怪","掃堂滾刀","震地劈","墜刀震地","踏浪追劈","撩空刀")},
- skills:[["盾擊連斬","盾","rush3",4.5,14,"突進連斬三段累積盾勢"],["吸附刀浪","吸","sweep",6,16,"大範圍橫掃吸附敵人"],
+ skills:[["盾擊連斬","盾","rush3",4.5,14,"突進連斬三段累積戰意"],["吸附刀浪","吸","sweep",6,16,"大範圍橫掃吸附敵人"],
   ["鐵壁護盾","壁","guard",8,12,"架勢格擋並凝護盾"],["嗟夫刀雨","嗟","rain",15,42,"刀影自天而降轟擊區域"]],
- routes:["輕擊累積盾勢 → E 開護盾（狀態）→ 蓄力震劈霸體 → ←+K 吸附聚怪 → F 震盾派生",
+ routes:["輕擊累積戰意 → E 開護盾（狀態）→ 蓄力震劈霸體 → ←+K 吸附聚怪 → F 震盾派生",
   "護盾反震感知 → F 震盾 → R 易武切風雷槍嘲諷",
   "寶石插入：護盾狀態取消窗插入寶石秘技 → 蓄力震劈接回"],
  synergy:{pairPath:"zhong",effect:"與風雷槍式同屬重勢：護盾期間嘲諷減傷疊加、吸附接下砸易傷"},
  unlock:{type:"start",hint:"初始自帶（刀的起始武學）",price:0},gemTags:["護盾","控制","範圍"],
- xinfa:{id:"jiehuXinfa",name:"嗟夫心訣",tiers:["Lv.5：護盾持續 +2 秒","Lv.10：護盾期間蓄力不中斷且增傷提升","Lv.15：護盾反震必開派生且回盾勢"]}},
+ xinfa:{id:"jiehuXinfa",name:"嗟夫心訣",tiers:["Lv.5：護盾持續 +2 秒","Lv.10：護盾期間蓄力不中斷且增傷提升","Lv.15：護盾反震必開派生且回戰意"]}},
 {id:"pozhenDao",name:"破陣刀式",weaponType:"dao",path:"zhong",role:"鐵衣姿態 · 衝鋒破陣",
  desc:"鐵衣開關式：特殊鍵開關鐵衣姿態（減傷霸體，持續耗內力），武學鍵衝鋒破陣；開關節奏決定攻守。",
  resource:{name:"內力",max:100,gain:"命中與時間回復",spend:"鐵衣開啟期間每秒耗內力 3",cycle:"←+K 開鐵衣（狀態開關）→ 衝鋒掃劈承傷輸出 → 內力將盡關閉鐵衣（冷卻 6 秒）→ 易武回復"},
@@ -206,7 +205,7 @@ const KG_DAO_ARTS=[
   light:[kgL("破陣掃劈",98,124),kgL("破陣橫掃",100,120),kgL("破陣回身劈",102,110,["近戰","範圍"])],
   heavy:{name:"破陣下砸",desc:"點按 K：下砸擊倒，高破勢",tags:["近戰","範圍"]},
   charged:{name:"蓄力衝鋒斬",desc:"按住 K 蓄力：衝鋒斬貫穿整列；僅鐵衣開啟期間蓄力不中斷（霸體狀態），未開鐵衣可被中斷",tags:["近戰","位移","蓄力"]},
-  martial:{name:"破陣衝鋒",cd:6.5,cost:0,desc:"衝鋒撞擊擊倒，結束感應 F 破陣追劈",tags:["近戰","位移"]},
+  martial:{name:"破陣衝鋒",cd:12,cost:0,desc:"衝鋒撞擊擊倒，結束感應 F 破陣追劈",tags:["近戰","位移"]},
   special:{name:"鐵衣姿態",desc:"←+K：鐵衣狀態開關——開啟減傷 45% 且霸體不僵直，每秒耗內力 3；再按關閉，關閉後冷卻 6 秒才可再開",tags:["狀態","護盾"]},
   derivative:[{trigger:"衝鋒命中後",name:"破陣追劈",desc:"追劈兩段，鐵衣期間增傷"}],
   perception:{condition:"鐵衣開啟",name:"鐵衣承傷",desc:"承傷不僵直，招式列顯示鐵衣狀態"},
@@ -223,15 +222,15 @@ const KG_DAO_ARTS=[
  xinfa:{id:"pozhenXinfa",name:"破陣心訣",tiers:["Lv.5：鐵衣耗內力減半","Lv.10：鐵衣期間輕擊附帶破甲","Lv.15：關閉鐵衣時震退周身敵人"]}},
 {id:"zhanxueDao",name:"斬雪刀式",weaponType:"dao",path:"feng",role:"滑鏟派生 · 居合瞬身",
  desc:"滑鏟派生器式：武學鍵滑鏟位移開啟派生與取消窗，接輕擊/派生/寶石任意接續；蓄力居合、瞬身刀光收尾。",
- resource:{name:"雪意",max:100,gain:"輕擊命中 +6、滑鏟命中 +8",spend:"瞬身刀光耗雪意 30",cycle:"四段快斬累積雪意 → E 滑鏟派生器接連段 → ←+K 瞬身刀光收尾"},
+ resource:{name:"刀勢",max:100,gain:"輕擊命中 +6、滑鏟命中 +8",spend:"瞬身刀光耗刀勢 30",cycle:"四段快斬累積刀勢 → E 滑鏟派生器接連段 → ←+K 瞬身刀光收尾"},
  moves:{
   light:[kgL("斬雪一式",92,96),kgL("斬雪二式",94,100),kgL("斬雪三式",96,104),kgL("斬雪收刀",98,96)],
   heavy:{name:"斬雪快斬",desc:"點按 K：快斬擊退",tags:["近戰"]},
   charged:{name:"居合蓄力",desc:"按住 K 蓄力：居合拔刀斬，蓄滿必暴傾向；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）",tags:["近戰","蓄力"]},
-  martial:{name:"滑鏟派生",cd:4,cost:0,desc:"滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗，可接 F 派生、輕擊或寶石秘技任意接續",tags:["近戰","位移","派生"]},
-  special:{name:"瞬身刀光",desc:"←+K：耗雪意 30 瞬身至敵後刀光必暴傾向",tags:["近戰","位移"]},
-  derivative:[{trigger:"滑鏟命中後",name:"雪落追斬",desc:"追斬兩段，命中回雪意"}],
-  perception:{condition:"雪意滿 30",name:"瞬身提示",desc:"特殊技亮起，可瞬身刀光"},
+  martial:{name:"滑鏟派生",cd:9,cost:0,desc:"滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗，可接 F 派生、輕擊或寶石秘技任意接續",tags:["近戰","位移","派生"]},
+  special:{name:"瞬身刀光",desc:"←+K：耗刀勢 30 瞬身至敵後刀光必暴傾向",tags:["近戰","位移"]},
+  derivative:[{trigger:"滑鏟命中後",name:"雪落追斬",desc:"追斬兩段，命中回刀勢"}],
+  perception:{condition:"刀勢滿 30",name:"瞬身提示",desc:"特殊技亮起，可瞬身刀光"},
   swap:{name:"切入滑鏟",desc:"易武切入滑鏟並開派生窗"},
   airLight:{name:"空中斬雪",desc:"空中輕擊快斬"},airFall:{name:"墜刀斬雪",desc:"落下插刀衝擊"},
   commands:kgCmds("疾風劈","撩天刀","迎鋒斷空","瞬身刀光","掃堂滾刀","震地劈","墜刀斬雪","踏浪追劈","撩空刀")},
@@ -240,9 +239,9 @@ const KG_DAO_ARTS=[
  routes:["E 滑鏟派生器 → F 雪落追斬 → 輕擊四段 → ←+K 瞬身刀光",
   "滑鏟取消插入寶石秘技 → 居合蓄力收尾",
   "輕擊兩段 → R 易武切無名劍蓄力劍氣 → 切回滑鏟派生"],
- synergy:{pairPath:"feng",effect:"與鋒銳武學成流派：滑鏟派生窗延長、瞬身回雪意"},
+ synergy:{pairPath:"feng",effect:"與鋒銳武學成流派：滑鏟派生窗延長、瞬身回刀勢"},
  unlock:{type:"steal",hint:"偷師挑戰（精英/Boss/秘境石碑）或兵器庫秘笈",price:280},gemTags:["近戰","位移","派生"],
- xinfa:{id:"zhanxueXinfa",name:"斬雪心訣",tiers:["Lv.5：滑鏟派生窗延長","Lv.10：瞬身刀光耗雪意減半","Lv.15：居合蓄滿必暴且回雪意"]}},
+ xinfa:{id:"zhanxueXinfa",name:"斬雪心訣",tiers:["Lv.5：滑鏟派生窗延長","Lv.10：瞬身刀光耗刀勢減半","Lv.15：居合蓄滿必暴且回刀勢"]}},
 ];
 KG_DAO_ARTS.forEach(a=>{
   if(MA_BY_ID[a.id])return;
@@ -330,20 +329,18 @@ function kgDaoHeavy(art){
 function kgDaoMartial(art){
   const p=G.player,def=curWeapon().def,buff=maEnsure(),sg=aimSign();
   if(G.martialCd>0||p.stagger>0)return false;
-  if(art.id==="jiehuDao"&&KG.res.jiehuDao<40){
-    toast("盾勢不足——嗟夫護盾需盾勢 40（輕擊命中/護盾吸收累積）。");return false;}
   G.martialCd=art.moves.martial.cd*skillCdMult();
   G.deriveWindow=Math.max(G.deriveWindow,1.35);flowGain(8);
   calliFx(art.moves.martial.name,PATHS[art.path].color,36);
   const bd=effBaseDmg();
   const swing=(o,ctx)=>maSwing(Object.assign({angle:aimAngle(),weaponDef:def,baseDmg:bd},o),ctx||{martial:true});
   if(art.id==="jiehuDao"){
-    KG.res.jiehuDao-=40;
+    KG.res.jiehuDao=clamp(KG.res.jiehuDao+40,0,100);
     const lv=maXinfaLv(art);
-    buff.shieldT=6+(lv>=5?2:0);buff.shieldAmt=110;
+    buff.shieldT=8+(lv>=5?2:0);buff.shieldAmt=Math.max(buff.shieldAmt,maxHp()*.25);
     domeFx("#d9a441");airRing(p.x,p.y,p.z+60,84,"#d9a441",.65);
     groundRing(p.x,p.y,110,"#d9a441",.6,4.2);
-    floater(p.x,p.y-68,"嗟夫護盾！狀態開啟，蓄力霸體","#ffd76a",17);
+    floater(p.x,p.y-68,"嗟夫護盾！25% 護盾 8 秒 · 戰意 +40","#ffd76a",17);
     kgPose("state",.62);
   }else if(art.id==="pozhenDao"){
     if(KG.ironOn)p.invuln=Math.max(p.invuln,.4);
@@ -367,6 +364,8 @@ function kgDaoSpecial(art){
   const p=G.player,def=curWeapon().def,buff=maEnsure(),sg=aimSign(),bd=effBaseDmg();
   const swing=(o,ctx)=>maSwing(Object.assign({angle:aimAngle(),weaponDef:def,baseDmg:bd},o),ctx||{special:true});
   if(art.id==="jiehuDao"){
+    if(KG.res.jiehuDao<40){toast("戰意不足——吸附聚怪需戰意 40（護盾/輕擊命中累積，與風雷槍式共用）。");return false;}
+    KG.res.jiehuDao-=40;
     calliFx(art.moves.special.name,PATHS[art.path].color,32);
     G.enemies.forEach(e=>{if(e.hp<=0||e.boss)return;
       if(Math.abs(e.x-p.x)<300&&Math.abs(e.y-p.y)<110){
@@ -374,9 +373,9 @@ function kgDaoSpecial(art){
         if(!e.elite)e.root=Math.max(e.root,.7*controlMult());}});
     swing({range:170,arc:200,dmgMult:1.35,knock:240,postureMult:1.8,flow:9,
       tags:["控制","範圍"],fxKind:"spin",fxPower:.7});
-    KG.res.jiehuDao=clamp(KG.res.jiehuDao+12,0,100);
+
     groundRing(p.x,p.y,220,"#d9a441",.65,5);
-    floater(p.x,p.y-68,"吸附聚怪！盾勢 +12 F 震盾派生","#ffd76a",16);
+    floater(p.x,p.y-68,"吸附聚怪！耗戰意 40 · 減速 F 震盾派生","#ffd76a",16);
     kgPose("terrain",.6);
     maOpenDerive("jiehuDerive",art.id,1.8);
   }else if(art.id==="pozhenDao"){
@@ -402,7 +401,7 @@ function kgDaoSpecial(art){
   }else{
     const cost=maXinfaLv(art)>=10?15:30;
     if(KG.res.zhanxueDao<cost){
-      toast("雪意不足——瞬身刀光需雪意 "+cost+"（輕擊/滑鏟命中累積）。");return false;}
+      toast("刀勢不足——瞬身刀光需刀勢 "+cost+"（輕擊/滑鏟命中累積）。");return false;}
     KG.res.zhanxueDao-=cost;
     calliFx(art.moves.special.name,PATHS[art.path].color,34);
     const n=nearestEnemy(420);
@@ -442,7 +441,7 @@ function kgDaoDerive(art){
       swing({range:132,arc:110,dmgMult:i===1?1.75:1.3,knock:300,postureMult:1.7,flow:8,
         tags:["近戰","位移"],fxKind:"derive",fxStep:i,fxPower:.6+i*.2});}}));
     KG.res.zhanxueDao=clamp(KG.res.zhanxueDao+10,0,100);
-    floater(p.x,p.y-68,"雪落追斬！雪意 +10","#dfe9ec",16);
+    floater(p.x,p.y-68,"雪落追斬！刀勢 +10","#dfe9ec",16);
   }
   updateHud();return true;
 }
@@ -553,12 +552,12 @@ function kgIgnite(art){
   st.res.yehuo-=30;
   const dur=before>=70?8:before>=50?7:6;
   buff.yehuoFormT=dur;
-  KG.cd.igniteUntil=G.time+12;
+  KG.cd.igniteUntil=G.time+5;
   calliFx("嗔焰","#c94a38",40);
   burst(p.x,p.y,"#c94a38",26,300);
   airRing(p.x,p.y,p.z+60,92,"#c94a38",.65);
   groundRing(p.x,p.y,120,"#c94a38",.6,4.6);
-  floater(p.x,p.y-72,"嗔焰點燃業火！形態 "+dur+"s 增傷加速、輕擊附燃燒（冷卻 12s）","#ff8a70",16);
+  floater(p.x,p.y-72,"嗔焰點燃業火！形態 "+dur+"s 增傷加速、輕擊附燃燒（冷卻 5s）","#ff8a70",16);
   kgPose("ignite",.58);
   updateHud();
 }
@@ -614,7 +613,7 @@ function kgChunseRelease(held){
       dmgMult:.9+tier*.4,knock:220+tier*50,launch:380+tier*110,postureMult:1.6,flow:8,
       weaponDef:def,baseDmg:effBaseDmg(),tags:["投射","蓄力","浮空"],
       fxKind:"spin",fxPower:.5+tier*.15},
-      {light:true,chargeTier:tier,zhigu:1,resGain:["dew",8]});
+      {light:true,chargeTier:tier,zhigu:1,resGain:["chengfeng",8]});
     airRing(p.x,p.y,p.z+58,80+tier*22,"#7fd8b8",.6);
     groundRing(p.x,p.y,110+tier*30,"#7fd8b8",.55,4.2);
     if(tier===3)calliFx("旋風浮空","#7fd8b8",38);
@@ -937,7 +936,7 @@ if(KG.ironOn)return"鐵衣開啟中";
 const cd=KG.ironCdUntil-G.time;
 return cd>0?"鐵衣冷卻 "+cd.toFixed(1)+"s":"鐵衣開關";
 }
-if(art.id==="zhanxueDao")return"雪意 "+Math.floor(KG.res.zhanxueDao)+"/30";
+if(art.id==="zhanxueDao")return"刀勢 "+Math.floor(KG.res.zhanxueDao)+"/30";
 if(art.id==="jiehuDao")return"吸附聚怪";
 return"";
 }
@@ -1021,8 +1020,8 @@ if(art&&kgIsDao(art)&&G){
 const buff=maEnsure();
 if(art.id==="jiehuDao"){
 const v=Math.floor(KG.res.jiehuDao);
-return{name:"盾勢",val:v,max:100,frac:v/100,
-text:"盾勢 "+v+" / 100"+(buff.shieldT>0?
+return{name:"戰意",val:v,max:100,frac:v/100,
+text:"戰意 "+v+" / 100"+(buff.shieldT>0?
 " · 護盾狀態 "+buff.shieldT.toFixed(1)+"s（吸收 "+Math.ceil(buff.shieldAmt)+"）":
 "（E 耗 40 開護盾狀態）")};
 }
@@ -1034,8 +1033,8 @@ G.time<KG.ironCdUntil?" · 鐵衣冷卻 "+(KG.ironCdUntil-G.time).toFixed(1)+"s"
 "（←+K 鐵衣開關）")};
 }
 const v=Math.floor(KG.res.zhanxueDao);
-return{name:"雪意",val:v,max:100,frac:v/100,
-text:"雪意 "+v+" / 100（E 滑鏟派生器 · ←+K 瞬身耗 30）"};
+return{name:"刀勢",val:v,max:100,frac:v/100,
+text:"刀勢 "+v+" / 100（E 滑鏟派生器 · ←+K 瞬身耗 30）"};
 }
 return _kgPrevResInfo(art);
 };
