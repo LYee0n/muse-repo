@@ -104,7 +104,7 @@ function openMartialArts(focusSlot){
     "主/副武器各綁武器＋武學 · 目前流派「"+st.name+"」"+(st.active?"（聯動生效）":"（混搭，無聯動）")+
     " · 銀兩 "+G.gold)+
     `<p style="font-size:13.5px;line-height:1.85;color:var(--ink2);margin:0 0 6px">
-    <b>武學招式＝基礎招式</b>，無寶石完整可玩；<b>寶石招式通用插入</b>：任何基礎招式取消窗可插入寶石秘技（5–7），
+    <b>武學招式＝基礎招式</b>，無寶石完整可玩；<b>寶石招式通用插入</b>：任何基礎招式取消窗可插入核心秘技（5），
     寶石招命中後可接輕擊/派生/易武，相容只看武器類型＋標籤，不綁個別武學。
     <b>質變三路徑</b>：心法等級條件式、三才寶石即時式、共鳴配裝式，取高不疊段數（上限三道，溢出轉增傷穿透）。
     未解鎖武學可<b>試用（本局）</b>，或以偷師/石碑/Boss/商店秘笈永久解鎖。</p>`+
@@ -201,7 +201,7 @@ openMoveList=function(){
     ${other?`<h4>副武學「${other.name}」搓招表（易武 R 後使用）</h4>
       <div class="cmd-table">${cmdCards(other)}</div>`:""}
     <p style="font-size:13.5px;line-height:1.85;color:var(--ink2)">
-    <b>寶石招式通用插入</b>：任何基礎招式取消窗開啟時可取消進寶石秘技（5–7，冷卻看寶石欄），
+    <b>寶石招式通用插入</b>：任何基礎招式取消窗開啟時可取消進核心秘技（5 鍵，冷卻看寶石欄），
     寶石招命中後自帶取消窗接回輕擊/派生/易武；相容只看武器類型＋標籤，同一顆寶石在不同武學都能插入。
     ${maDualPair()?"<b>雙派生</b>：派生窗開啟時 F 施展本武學派生，G 或雙派生鈕切換至另一套雙槍派生。":""}</p>
     <div class="shop-row"><button class="small-btn red" data-ma-open="${G.activeSlot===1?1:0}">變更武學</button></div>`;
@@ -260,7 +260,7 @@ openGems=function(){
     const art=maCurArt();
     const div=document.createElement("div");
     div.className="trait-banner ma-gem-note";
-    div.innerHTML="當前武學「<b>"+art.name+"</b>」：寶石招式<b>通用插入</b>連段——任何基礎招式取消窗可插入秘技（5–7），"+
+    div.innerHTML="當前武學「<b>"+art.name+"</b>」：寶石招式<b>通用插入</b>連段——任何基礎招式取消窗可插入秘技（5），"+
       "命中後接回輕擊/派生/易武；相容只看武器類型＋標籤，不綁個別武學。"+
       (art.id==="wumingJian"?"三才劍氣訣鑲在劍上時「無家劍氣」即時三道；無名心訣 Lv."+maXinfaLv(art)+
         " 重（護盾/退身條件式）；鋒銳共鳴（雷意共鳴＋鋒銳流派）常駐三道——三路徑取高不疊段數。":"");
@@ -364,7 +364,7 @@ startGame=function(sectIdx){
     "武學已備：主「<b>"+mainArt.name+"</b>」副「<b>"+subArt.name+"</b>」。"+
     "一種武器多種武學——兵器庫/構築面板「變更武學」（或按 T）選用、試用未解鎖武學；換武學招式整組改變。");},3400);
   setTimeout(()=>{if(G&&!G.dead)toast(
-    "寶石秘技（5–7）可插入任一武學連段取消窗，命中後接輕擊/派生/易武；"+
+    "核心秘技（5）可插入任一武學連段取消窗，命中後接輕擊/派生/易武；"+
     "劍的「無家劍氣」三段質變有心法/三才/共鳴三條路徑，武學面板有說明。");},11800);
 };
 /* 驗證掛鉤 */
