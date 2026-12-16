@@ -165,3 +165,25 @@ curl -fsSL -o models/yolo11n-pose.onnx \
 `examples/`：太極 24 式圖表裁切單格與 66 格序列的推論輸出
 （`taichi-pose.json`、`taichi-seq.json`、`taichi-stick.gif`）。
 參考圖僅作驗證，未作遊戲資產。
+
+## 燕雲類影片使用建議（2026-12-16 實測診斷）
+
+實測影片（1602×932、12.1 秒、12fps 共 145 幀）診斷：前約 2 秒是錄屏 UI
+（非遊戲畫面，請用 `--start` 跳過）；人物高約占畫面 1/3、逆光剪影、
+底部 UI 遮腳、鏡頭跟隨、背面視角，舊版偵測 115/145、facing 翻轉 16 次。
+
+改進後（追蹤裁切放大二次推論＋gamma 提亮、漏幀線性插值、One Euro 平滑、
+左右肢一致性修正、facing 遲滯、root 穩定化、火柴人置中放大預覽）：
+偵測 120/145（82.8%）、角度幀間變化平均 13.5°→9.3°（-31%）、
+p95 60.6°→35.5°、facing 翻轉 16→4。範例：`examples/yanyun-skill-v2.json/.gif`。
+
+建議：
+- **裁切**：預設開追蹤裁切（`--no-track-crop` 可關）；人物越小越需要。
+- **fps**：快速招式用 `--fps 15~24`，慢招 12 足夠；fps 越高平滑越穩但越慢。
+- **模型**：預設 yolo11n-pose；要更準可用 `--model` 換 yolo11s/m-pose
+  （需自行以 ultralytics 匯出 ONNX：`yolo export model=yolo11s-pose.pt format=onnx`，
+  輸出同為 [1,56,8400] 可直接替換；授權同 AGPL-3.0）。
+- **拍攝**：人物占畫面高 60% 以上、側面或 3/4 視角、關閉 UI（拍照模式）、
+  避免逆光剪影與特效全屏、固定機位或慢速跟隨、招式前後留靜止段方便分段。
+- **root**：預設 `--root stabilized` 去鏡頭跟隨；要畫面座標用 `--root screen`。
+- 漏偵測幀以線性插值補齊並標 `interpolated: true`，總數在 `interpolatedFrames`。

@@ -121,6 +121,8 @@ struct Keyframe {
     #[serde(rename = "rootHeight")]
     root_height: f32,
     facing: i32,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    interpolated: bool,
     angles: Angles,
     #[serde(skip_serializing_if = "Option::is_none")]
     weapon: Option<Weapon>,
@@ -152,6 +154,8 @@ struct MotionDef {
     frame_count: usize,
     #[serde(rename = "detectedFrames")]
     detected_frames: usize,
+    #[serde(rename = "interpolatedFrames")]
+    interpolated_frames: usize,
     #[serde(rename = "angleConvention")]
     angle_convention: String,
     segments: Vec<Segment>,
@@ -172,6 +176,8 @@ struct Args {
     preview: Option<PathBuf>,
     weapon: bool,
     weapon_len: f32,
+    track_crop: bool,
+    root_stabilized: bool,
 }
 
 fn parse_args() -> Result<Args> {
@@ -190,6 +196,8 @@ fn parse_args() -> Result<Args> {
         preview: None,
         weapon: true,
         weapon_len: 2.2,
+        track_crop: true,
+        root_stabilized: true,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -213,6 +221,13 @@ fn parse_args() -> Result<Args> {
             "--preview" => a.preview = Some(PathBuf::from(next()?)),
             "--no-weapon" => a.weapon = false,
             "--weapon-len" => a.weapon_len = next()?.parse().context("--weapon-len 需為數字")?,
+            "--track-crop" => a.track_crop = true,
+            "--no-track-crop" => a.track_crop = false,
+            "--root" => match next()?.as_str() {
+                "stabilized" => a.root_stabilized = true,
+                "screen" => a.root_stabilized = false,
+                other => bail!("--root 需為 stabilized|screen,收到 {other}"),
+            },
             "-h" | "--help" => {
                 print_help();
                 std::process::exit(0);
@@ -251,7 +266,9 @@ fn print_help() {
          --auto-segment        依動作停頓自動切段,每段一個招式定義\n  \
          --preview <路徑>      火柴人預覽:.gif / .mp4(需 ffmpeg)/ 目錄(PNG 序列)\n  \
          --no-weapon           關閉武器尖端推論\n  \
-         --weapon-len <倍數>   武器長=前臂長×倍數(預設 2.2,約劍長)"
+         --weapon-len <倍數>   武器長=前臂長×倍數(預設 2.2,約劍長)\n  \
+         --no-track-crop       關閉人物追蹤裁切放大二次推論(預設開)\n  \
+         --root <模式>         stabilized(預設,去鏡頭跟隨)|screen(畫面座標)"
     );
 }
 
@@ -504,11 +521,13 @@ fn to_keyframe(
     origin: (f32, f32),
     torso_len: f32,
     weapon: Option<Weapon>,
+    facing_override: Option<f32>,
+    interpolated: bool,
 ) -> Keyframe {
     let hip_c = mid(k[L_HIP], k[R_HIP]);
     let sh_c = mid(k[L_SH], k[R_SH]);
     let head_ref = if k[NOSE].conf > 0.3 { k[NOSE] } else { mid(k[L_EAR], k[R_EAR]) };
-    let facing = if head_ref.x >= sh_c.x { 1.0f32 } else { -1.0 };
+    let facing = facing_override.unwrap_or(if head_ref.x >= sh_c.x { 1.0f32 } else { -1.0 });
     let ear_c = mid(k[L_EAR], k[R_EAR]);
     let head_top = if ear_c.conf > 0.3 { ear_c } else { k[NOSE] };
     let ground_y = (k[L_ANK].y + k[R_ANK].y) / 2.0;
@@ -520,6 +539,7 @@ fn to_keyframe(
         root: [(hip_c.x - origin.0) * facing / tl, (hip_c.y - origin.1) / tl],
         root_height: (ground_y - hip_c.y) / tl,
         facing: facing as i32,
+        interpolated,
         angles: Angles {
             torso,
             head,
@@ -612,6 +632,76 @@ fn thin(all: &[Keyframe], threshold: f32) -> Vec<Keyframe> {
     out
 }
 
+
+/// 追蹤裁切:以偵測框(或上一幀框)為中心裁方形區域放大後二次推論,座標映射回原圖。
+/// 人物占畫面小時有效解析度大幅提升;逆光剪影加 gamma 提亮。
+fn detect_crop(session: &mut Session, img: &image::DynamicImage, bbox: [f32;4], conf_thr: f32) -> Result<Option<Detection>> {
+    let (iw, ih) = (img.width() as f32, img.height() as f32);
+    let cx = (bbox[0] + bbox[2]) / 2.0;
+    let cy = (bbox[1] + bbox[3]) / 2.0;
+    let side = ((bbox[2]-bbox[0]).max(bbox[3]-bbox[1]) * 1.9).clamp(160.0, iw.min(ih));
+    let x0 = (cx - side/2.0).clamp(0.0, (iw-side).max(0.0));
+    let y0 = (cy - side/2.0).clamp(0.0, (ih-side).max(0.0));
+    let side_u = side as u32;
+    let crop = img.crop_imm(x0 as u32, y0 as u32, side_u.min(img.width()), side_u.min(img.height()));
+    // gamma 提亮逆光剪影
+    let mut bright = crop.to_rgb8();
+    for px in bright.pixels_mut() { for c in 0..3 { px[c] = ((px[c] as f32/255.0).powf(0.65)*255.0) as u8; } }
+    let crop = image::DynamicImage::ImageRgb8(bright);
+    let dets = detect(session, &crop, conf_thr)?;
+    // 挑中心最接近裁切中心者
+    let pick = dets.into_iter().min_by(|a,b|{
+        let da = ((a.bbox[0]+a.bbox[2])/2.0-side/2.0).hypot((a.bbox[1]+a.bbox[3])/2.0-side/2.0);
+        let db = ((b.bbox[0]+b.bbox[2])/2.0-side/2.0).hypot((b.bbox[1]+b.bbox[3])/2.0-side/2.0);
+        da.total_cmp(&db)
+    });
+    Ok(pick.map(|mut d|{
+        d.bbox = [d.bbox[0]+x0, d.bbox[1]+y0, d.bbox[2]+x0, d.bbox[3]+y0];
+        for k in d.kpts.iter_mut() { k.x += x0; k.y += y0; }
+        d
+    }))
+}
+
+/// 左右肢一致性:若交換左右對能大幅降低與上一幀距離,判定模型左右互換並修正。
+fn fix_left_right(k: &mut [Kpt;17], prev: &[Kpt;17]) {
+    const PAIRS: [(usize,usize);8] = [(1,2),(3,4),(5,6),(7,8),(9,10),(11,12),(13,14),(15,16)];
+    let cost = |swap: bool| -> f32 {
+        PAIRS.iter().map(|&(l,r)|{
+            let (a,b) = if swap {(k[r],k[l])} else {(k[l],k[r])};
+            (a.x-prev[l].x).hypot(a.y-prev[l].y) + (b.x-prev[r].x).hypot(b.y-prev[r].y)
+        }).sum()
+    };
+    if cost(true) < cost(false) * 0.6 {
+        for (l,r) in PAIRS { k.swap(l,r); }
+    }
+}
+
+/// One Euro filter(逐關節點):靜止強平滑、快速動作低延遲。
+fn one_euro(seq: &mut Vec<[Kpt;17]>, fps: f32) {
+    let alpha = |cutoff: f32| { let tau = 1.0/(2.0*std::f32::consts::PI*cutoff); 1.0/(1.0+tau*fps) };
+    let (min_cutoff, beta, d_cutoff) = (1.0f32, 0.01f32, 1.0f32);
+    let a_d = alpha(d_cutoff);
+    let mut prev = seq[0];
+    let mut prev_d = [(0.0f32,0.0f32);17];
+    for i in 1..seq.len() {
+        for j in 0..17 {
+            let raw = seq[i][j];
+            let dx = (raw.x - prev[j].x) * fps;
+            let dy = (raw.y - prev[j].y) * fps;
+            let edx = a_d*dx + (1.0-a_d)*prev_d[j].0;
+            let edy = a_d*dy + (1.0-a_d)*prev_d[j].1;
+            prev_d[j] = (edx, edy);
+            let speed = edx.hypot(edy);
+            let a = alpha(min_cutoff + beta*speed);
+            // 低信心點更強平滑
+            let a = a * (0.35 + 0.65*raw.conf.clamp(0.0,1.0));
+            seq[i][j].x = a*raw.x + (1.0-a)*prev[j].x;
+            seq[i][j].y = a*raw.y + (1.0-a)*prev[j].y;
+        }
+        prev = seq[i];
+    }
+}
+
 // ---------- 火柴人預覽 ----------
 
 fn draw_line(img: &mut image::RgbImage, x0: i32, y0: i32, x1: i32, y1: i32, color: [u8; 3], thick: i32) {
@@ -633,18 +723,26 @@ fn draw_line(img: &mut image::RgbImage, x0: i32, y0: i32, x1: i32, y1: i32, colo
 fn render_stick(
     seq: &[[Kpt; 17]],
     weapons: &[Option<Weapon>],
-    src_w: u32,
-    src_h: u32,
+    _src_w: u32,
+    _src_h: u32,
 ) -> Vec<image::RgbImage> {
-    let scale = 480.0 / src_w.max(src_h) as f32;
-    let (w, h) = ((src_w as f32 * scale) as u32, (src_h as f32 * scale) as u32);
-    let pt = |p: Kpt| ((p.x * scale) as i32, (p.y * scale) as i32);
+    // 置中放大:以髖中心為中心、人物高約占畫面 80%,不再縮在原畫面一角
+    let (w, h) = (480u32, 480u32);
     seq.iter()
         .enumerate()
         .map(|(i, k)| {
+            let hip = mid(k[L_HIP], k[R_HIP]);
+            let ys: Vec<f32> = k.iter().filter(|p| p.conf > 0.15).map(|p| p.y).collect();
+            let ph = if ys.len() > 2 {
+                ys.iter().cloned().fold(f32::MIN, f32::max) - ys.iter().cloned().fold(f32::MAX, f32::min)
+            } else { 300.0 };
+            let scale = (h as f32 * 0.8 / ph.max(1.0)).min(3.0);
+            let pt = |p: Kpt| (
+                ((p.x - hip.x) * scale + w as f32 / 2.0) as i32,
+                ((p.y - hip.y) * scale + h as f32 * 0.55) as i32,
+            );
             let mut img = image::RgbImage::from_pixel(w, h, image::Rgb([24, 24, 32]));
-            // 地面線
-            let gy = ((k[L_ANK].y + k[R_ANK].y) / 2.0 * scale) as i32;
+            let gy = pt(Kpt { x: hip.x, y: (k[L_ANK].y + k[R_ANK].y) / 2.0, conf: 1.0 }).1;
             draw_line(&mut img, 0, gy, w as i32 - 1, gy, [70, 70, 90], 0);
             for (a, b) in BONES {
                 if k[a].conf > 0.15 && k[b].conf > 0.15 {
@@ -662,7 +760,7 @@ fn render_stick(
             if let Some(Some(wp)) = weapons.get(i) {
                 let wr = if wp.hand == "R" { k[R_WR] } else { k[L_WR] };
                 let (x0, y0) = pt(wr);
-                let (x1, y1) = ((wp.tip[0] * scale) as i32, (wp.tip[1] * scale) as i32);
+                let (x1, y1) = pt(Kpt { x: wp.tip[0], y: wp.tip[1], conf: 1.0 });
                 draw_line(&mut img, x0, y0, x1, y1, [120, 220, 255], 1);
                 draw_line(&mut img, x1, y1, x1, y1, [120, 220, 255], 2);
             }
@@ -768,6 +866,8 @@ fn main() -> Result<()> {
     let mut gray_scale = 1.0f32;
     let (mut src_w, mut src_h) = (0u32, 0u32);
     let mut prev_center: Option<(f32, f32)> = None;
+    let mut prev_bbox: Option<[f32; 4]> = None;
+    let mut prev_kpts: Option<[Kpt; 17]> = None;
     for f in &frames {
         let img = image::open(f).with_context(|| format!("讀圖失敗: {}", f.display()))?;
         src_w = img.width();
@@ -783,13 +883,35 @@ fn main() -> Result<()> {
                 let da = ((a.bbox[0] + a.bbox[2]) / 2.0 - px).hypot((a.bbox[1] + a.bbox[3]) / 2.0 - py);
                 let db = ((b.bbox[0] + b.bbox[2]) / 2.0 - px).hypot((b.bbox[1] + b.bbox[3]) / 2.0 - py);
                 da.total_cmp(&db)
-            }),
-            _ => dets.first(),
+            }).cloned(),
+            _ => dets.first().cloned(),
         };
+        // 追蹤裁切二次推論:人物小(<60% 畫面高)或全圖漏偵測但有上一幀框時
+        let mut pick = pick;
+        if args.track_crop {
+            let need_crop = match &pick {
+                Some(d) => (d.bbox[3] - d.bbox[1]) < img.height() as f32 * 0.6,
+                None => prev_bbox.is_some(),
+            };
+            if need_crop {
+                let seed = pick.as_ref().map(|d| d.bbox).or(prev_bbox).unwrap();
+                if let Ok(Some(cd)) = detect_crop(&mut session, &img, seed, args.conf * 0.8) {
+                    let better = match &pick {
+                        None => true,
+                        Some(d) => cd.conf >= d.conf * 0.85,
+                    };
+                    if better { pick = Some(cd); }
+                }
+            }
+        }
         match pick {
             Some(d) => {
                 prev_center = Some(((d.bbox[0] + d.bbox[2]) / 2.0, (d.bbox[1] + d.bbox[3]) / 2.0));
-                seq.push(Some(d.kpts));
+                prev_bbox = Some(d.bbox);
+                let mut kpts = d.kpts;
+                if let Some(pk) = prev_kpts { fix_left_right(&mut kpts, &pk); }
+                prev_kpts = Some(kpts);
+                seq.push(Some(kpts));
             }
             None => seq.push(None),
         }
@@ -801,14 +923,35 @@ fn main() -> Result<()> {
     if detected == 0 {
         bail!("所有幀都未偵測到人物(降低 --conf 或確認畫面有人物全身)");
     }
+    // 漏幀線性插值(前後都有偵測時),兩端 hold;標記 interpolated
     let mut filled: Vec<[Kpt; 17]> = Vec::with_capacity(seq.len());
-    let first = *seq.iter().flatten().next().unwrap();
-    let mut last = first;
-    for s in &seq {
-        if let Some(k) = s {
-            last = *k;
+    let mut interpolated = vec![false; seq.len()];
+    let first_idx = seq.iter().position(|s| s.is_some()).unwrap();
+    let last_idx = seq.iter().rposition(|s| s.is_some()).unwrap();
+    for i in 0..seq.len() {
+        match seq[i] {
+            Some(k) => filled.push(k),
+            None => {
+                interpolated[i] = true;
+                if i < first_idx {
+                    filled.push(seq[first_idx].unwrap());
+                } else if i > last_idx {
+                    filled.push(seq[last_idx].unwrap());
+                } else {
+                    let a = (0..i).rev().find(|&j| seq[j].is_some()).unwrap();
+                    let b = (i..seq.len()).find(|&j| seq[j].is_some()).unwrap();
+                    let (ka, kb) = (seq[a].unwrap(), seq[b].unwrap());
+                    let t = (i - a) as f32 / (b - a) as f32;
+                    let mut k = ka;
+                    for j in 0..17 {
+                        k[j].x = ka[j].x + (kb[j].x - ka[j].x) * t;
+                        k[j].y = ka[j].y + (kb[j].y - ka[j].y) * t;
+                        k[j].conf = ka[j].conf.min(kb[j].conf) * 0.7;
+                    }
+                    filled.push(k);
+                }
+            }
         }
-        filled.push(last);
     }
     // 平滑:移動平均(信心加權)
     let win = if args.smooth % 2 == 0 { args.smooth + 1 } else { args.smooth.max(1) };
@@ -831,6 +974,7 @@ fn main() -> Result<()> {
             }
         }
     }
+    if smoothed.len() > 2 { one_euro(&mut smoothed, args.fps); }
     let hip0 = mid(smoothed[0][L_HIP], smoothed[0][R_HIP]);
     let sh0 = mid(smoothed[0][L_SH], smoothed[0][R_SH]);
     let torso_len = (sh0.x - hip0.x).hypot(sh0.y - hip0.y).max(1e-6);
@@ -863,6 +1007,29 @@ fn main() -> Result<()> {
         vec![None; smoothed.len()]
     };
 
+    // facing 遲滯:中位數濾波(窗 5)避免逐幀翻轉
+    let raw_facing: Vec<f32> = smoothed.iter().map(|k| {
+        let sh_c = mid(k[L_SH], k[R_SH]);
+        let head_ref = if k[NOSE].conf > 0.3 { k[NOSE] } else { mid(k[L_EAR], k[R_EAR]) };
+        if head_ref.x >= sh_c.x { 1.0 } else { -1.0 }
+    }).collect();
+    let facings: Vec<f32> = (0..raw_facing.len()).map(|i| {
+        let lo = i.saturating_sub(2);
+        let hi = (i + 3).min(raw_facing.len());
+        let sum: f32 = raw_facing[lo..hi].iter().sum();
+        if sum >= 0.0 { 1.0 } else { -1.0 }
+    }).collect();
+    // root 穩定化:減去慢速髖軌跡(約 2 秒窗)去除鏡頭跟隨,保留招式內位移
+    let hips: Vec<(f32, f32)> = smoothed.iter().map(|k| { let h = mid(k[L_HIP], k[R_HIP]); (h.x, h.y) }).collect();
+    let slow_win = ((args.fps * 2.0) as usize).max(1);
+    let origins: Vec<(f32, f32)> = (0..hips.len()).map(|i| {
+        if !args.root_stabilized { return (hip0.x, hip0.y); }
+        let lo = i.saturating_sub(slow_win / 2);
+        let hi = (i + slow_win / 2 + 1).min(hips.len());
+        let n = (hi - lo) as f32;
+        (hips[lo..hi].iter().map(|h| h.0).sum::<f32>() / n,
+         hips[lo..hi].iter().map(|h| h.1).sum::<f32>() / n)
+    }).collect();
     let all: Vec<Keyframe> = smoothed
         .iter()
         .enumerate()
@@ -870,9 +1037,11 @@ fn main() -> Result<()> {
             to_keyframe(
                 t_offset + i as f32 / args.fps,
                 k,
-                (hip0.x, hip0.y),
+                origins[i],
                 torso_len,
                 weapons[i].clone(),
+                Some(facings[i]),
+                interpolated[i],
             )
         })
         .collect();
@@ -921,6 +1090,7 @@ fn main() -> Result<()> {
         duration: round2(frames.len() as f32 / args.fps),
         frame_count: frames.len(),
         detected_frames: detected,
+        interpolated_frames: interpolated.iter().filter(|&&x| x).count(),
         angle_convention:
             "degrees; limb/weapon segment 0=pointing down, positive=toward facing side; torso/head 0=upright, positive=lean forward; flex 180=straight; weapon is inferred (wrist extension + frame diff)"
                 .into(),
