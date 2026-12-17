@@ -126,7 +126,7 @@ const SKEL_ART_POSE={
    toeF/toeB 腳尖向（0平放 +趾點地 -跟著地翹趾）；weight 前腳承重比（虛實）；
    gaze 眼神隨手（+向前）；breath 呼吸相位（+吸 -呼，胸廓微張合）。 */
 const POSE0={torso:4,head:0,uaF:14,faF:34,uaB:-16,faB:6,thF:12,shF:2,thB:-14,shB:-4,
-  rootY:0,rootX:0,wrist:0,rot:0,waist:0,chest:0,dropF:0,dropB:0,handF:0,handB:0,
+  rootY:0,rootX:0,wrist:0,rot:0,dy:0,waist:0,chest:0,dropF:0,dropB:0,handF:0,handB:0,
   finF:90,finB:90,toeF:0,toeB:0,weight:.5,gaze:0,breath:0};
 function P(o){return Object.assign({},POSE0,o);}
 /* 太極步型預設（想像中的大開大合，非現實套路投影）：步幅拉滿、沉身蓄勢。
@@ -720,6 +720,10 @@ const SKEL_BASE_DEF={
   shoujia:{f:{amp:1.05,lean:4,spd:1.08},light:["fist1","fist2","fist3","fist4","fist5","fist6"],heavy:"dashThrust",martial:"leapSmash",special:"palmPush",derive:"upper",charge:"fist",idle:"fist",note:"手甲基礎：DNF拳掌六段直拳擺拳前踢勾拳肘擊衝拳"},
   shuangdao:{f:{amp:1.1,lean:6,sink:3,spd:1.14},light:["dualF","dualB","crossDual","spinSlash"],heavy:"crossDual",martial:"spinSlash",special:"kickPose",derive:"crossDual",charge:"dualCross",idle:"dual",note:"雙刀基礎：左斬右斬交叉旋身"}
 };
+/* dy 掃掠峰值（深度道單位，腰帶全深 220）：迴旋最大、掃堂/震地次之 */
+const SKEL_DY_PRIM={spinSlash:46,sweepLow:38,chopLow:32,leapSmash:36,
+  hSlash:26,fanSweepLow:30,whipLow:26,umbSlash:22,crossDual:20,
+  fanWave:20,whipArc:24,drunkFall:30,gatherPose:24,burstPose:28};
 /* ---- 生成器：原語＋步型＋風味 → 關鍵幀（蓄勢→命中→定格→收招） ---- */
 const SKEL_ART_POSES={},SKEL_GEN_ANIMS=[];
 function skelGenPose(stanceName,upper,flavor,phase){
@@ -766,8 +770,16 @@ function skelGenAnim(ref,flavor,slotScale){
     const src=SKEL_ANIM.light1;dur=src.dur;
     keys=src.keys.map(k=>[k[0],Object.assign({},k[1])]);
   }
+  /* dy 深度掃掠：範圍原語（迴旋/掃堂/沉劈震地/躍砸/橫掃）出招時
+     人物沿深度道掃過再回位（dy 0→峰值→0，+前景），判定深度寬度
+     隨之擴展（meleeSwing/coneHit 的 dySweep）；縮放由 projScale
+     隨 p.y 自動微調。非範圍原語 dy=0，不亂換道。 */
+  const dyPeak=SKEL_DY_PRIM[name]||0;
+  if(dyPeak)keys.forEach(k=>{
+    k[1].dy=Math.round(dyPeak*Math.sin(Math.PI*
+      clamp((k[0]-.12)/.76,0,1))*10)/10;});
   dur=dur*(slotScale.dur||1)/((f.spd||1));
-  return{dur,keys,gen:true,prim:name,
+  return{dur,keys,gen:true,prim:name,dyPeak,
     fistLike:name.indexOf("fist")===0||name==="eagleClaw"||name==="palmPush",
     skirtShort:["kickPose","slidePose","sweepLow","drunkFall","summonLow"].includes(name)};
 }
@@ -881,6 +893,18 @@ Object.keys(SKEL_ANIM).forEach(id=>{
     q.gaze=(q.gaze||0)*1.3;
   });
 });
+/* 通用招 dy 掃掠（非生成原語）：重擊/武學/特殊/派生/落砸等範圍招
+   同樣沿深度道掃過；輕擊前兩段不掃，第三段小掃。dy 曲線 0→峰→0。 */
+const SKEL_DY_GENERIC={heavy:32,martial:38,special:32,derivative:42,
+  airFall:36,launcher:26,light3:18,execute:20};
+Object.keys(SKEL_DY_GENERIC).forEach(id=>{
+  const a=SKEL_ANIM[id];if(!a)return;
+  a.keys.forEach(k=>{k[1].dy=Math.round(SKEL_DY_GENERIC[id]*
+    Math.sin(Math.PI*clamp((k[0]-.12)/.76,0,1))*10)/10;});});
+/* 每招 dyPeak 預算（判定擴展/實驗室顯示/執行追蹤共用） */
+Object.keys(SKEL_ANIM).forEach(id=>{
+  const a=SKEL_ANIM[id];
+  a.dyPeak=a.keys.reduce((m,k)=>Math.max(m,Math.abs(k[1].dy||0)),0);});
 function skelSample(id,t){
   const a=SKEL_ANIM[id]||SKEL_ANIM.idle;
   let u=a.loop?((t/a.dur)%1+1)%1:clamp(t/a.dur,0,1);
@@ -1020,6 +1044,34 @@ function skelPickEnemyAnim(e,st){
   if(espd>26||e.state==="chase")
     return[(espd>0&&espd<150)?"walk":"run",G.time+(e.x%7)*.13];
   return["idle",G.time+(e.x%5)*.31];
+}
+/* ===== dy 深度執行：招式姿勢的 dy 轉成真實深度道位移 =====
+   語意：pose.dy = 相對招式起點的深度偏移（+前景，腰帶單位）。
+   執行器逐幀取樣當前招 dy，把增量加到 p.y（beltY 夾限）——
+   人物真的換道，projY/projScale 隨 p.y 自動給深度位置與縮放微調，
+   判定以 p.y 為中心自然跟隨，範圍招再加 dySweep 擴展深度寬度。
+   範圍招 dy 曲線 0→峰→0（掃過回位）；擷取招 dy 末值非零＝真換道，
+   招結束保留新道不彈回。動作檢視/演示（KG pose）同樣位移讓
+   實驗室看得見，但結束還原起始道不漂移。方向鍵位移鎖不變：
+   dy 來自招式本身，不是輸入。 */
+let _dyTrack=null;
+function skelApplyDy(){
+  if(!G||!G.player||G.player.dead){_dyTrack=null;return;}
+  const p=G.player;
+  const picked=skelPickAnim(p),animId=picked[0],animT=picked[1];
+  const a=SKEL_ANIM[animId];
+  const preview=!!(window.KG&&KG.poseAnim&&G.time<KG.poseUntil);
+  if(!a||!(a.dyPeak>0)){
+    if(_dyTrack&&_dyTrack.preview)p.y=beltY(_dyTrack.startY);
+    _dyTrack=null;G._dyNow=null;return;}
+  const dy=skelSample(animId,animT).dy||0;
+  if(!_dyTrack||_dyTrack.animId!==animId||animT<_dyTrack.lastT-.01)
+    _dyTrack={animId,lastT:animT,lastDy:0,startY:p.y,preview};
+  const delta=dy-_dyTrack.lastDy;
+  if(delta)p.y=beltY(p.y+delta);
+  _dyTrack.lastDy=dy;_dyTrack.lastT=animT;
+  G._dyNow={animId,dy:Math.round(dy*10)/10,peak:a.dyPeak,
+    lane:Math.round(p.y),preview};
 }
 const SKEL_ATTACK_ANIMS=new Set(["light1","light2","light3","heavy","martial","special",
   "derivative","swap","airLight","airFall","launcher","execute","deflect","slide","sustain","accumulate","detonate",
@@ -1191,7 +1243,10 @@ function drawSkeletalActor(o){
   const skirtA=spring(st.springs.skirt,sway*damp,42,7);
   const sleeveA=spring(st.springs.sleeve,(sway*.8+(pose.uaF-pose.faF)*.22)*damp,54,8);
   const hairA=spring(st.springs.hair,sway*1.15*(taijiPose?.5:1),36,6);
-  const x=o.x,gy=o.gy,sc=o.sc;
+  let x=o.x,gy=o.gy,sc=o.sc;
+  if(o.dyVisual&&pose.dy){ /* 敵人 dy 只作視覺深度偏移＋縮放微調，
+      不改其判定道（玩家 dy 已由 skelApplyDy 真實位移 p.y） */
+    gy+=pose.dy*.92;sc*=1+pose.dy*.0016;}
   ctx.fillStyle="rgba(32,36,31,.28)";
   ctx.beginPath();ctx.ellipse(x,gy+4,34*sc*bulk*(1-clamp(o.z/420,0,.45)),10*sc,0,0,6.29);ctx.fill();
   ctx.save();
@@ -1524,7 +1579,7 @@ function drawSkeletalEnemy(e,vw,vh){
   drawSkeletalActor({state:st,
     skin:SKEL_ENEMY_SKINS[e.boss?"boss":e.type]||SKEL_ENEMY_SKINS.bandit,
     def:WBY[e.weapon]||WBY.dao,artId:null,x,gy,sc,
-    sign:e.faceSign||1,z:e.z||0,vx:e.vx||0,vy:e.vy||0,animId,animT,
+    sign:e.faceSign||1,z:e.z||0,vx:e.vx||0,vy:e.vy||0,animId,animT,dyVisual:true,
     scaleMul:e.boss?1.3:e.elite?1.13:1,swinging:e.swingT>0,
     trail:!!e.swingT,trailColor:"#c94a38",
     windupGlow:e.windup>0?(e.windColor==="gold"?"#ffc740":"#ff4a34"):null});
@@ -1646,7 +1701,10 @@ window.SKEL.state=()=>({on:window.SKEL.on,fps:window.SKEL.fps,
   art:skelState.artId,anim:skelState.animId,enemySkeleton:true,
   skins:Object.keys(SKEL_SKINS),families:Object.keys(SKEL_FAM)});
 window.SKEL.skins=SKEL_SKINS;window.SKEL.families=SKEL_FAM;
-window.SKEL.animDef=id=>{const a=SKEL_ANIM[id];return a?{id,dur:a.dur,loop:!!a.loop,
+window.SKEL.applyDy=skelApplyDy;
+window.SKEL.dy=()=>({now:(typeof G!=="undefined"&&G)?G._dyNow||null:null,
+  prims:SKEL_DY_PRIM,generic:SKEL_DY_GENERIC});
+window.SKEL.animDef=id=>{const a=SKEL_ANIM[id];return a?{id,dur:a.dur,loop:!!a.loop,dyPeak:a.dyPeak||0,
   curve:a.curve||null,keys:a.keys.map(k=>({t:k[0],pose:Object.assign({},k[1])}))}:null;};
 window.SKEL.gait=()=>({anim:skelState.animId,phase:+(skelState.gaitU||0).toFixed(3),
   speed:Math.round(skelState.gaitSpeed||0)});
@@ -1673,9 +1731,11 @@ window.SKEL.previewSeq=function(artId,slots,durEach){
     if(typeof floater==="function"&&typeof G!=="undefined"&&G&&animId){
       const zh={light:"輕擊",heavy:"重擊",martial:"武學技",special:"特殊技",
         derive:"派生",ult:"絕學",charge:"蓄力架勢",idle:"待機架勢"};
+      const dyPk=(SKEL_ANIM[animId]&&SKEL_ANIM[animId].dyPeak)||0;
       floater(G.player.x,G.player.y-84,
         "動作檢視 · "+(zh[cur[0]]||cur[0])+
-        (cur[0]==="light"?"第"+(cur[1]+1)+"段":""),"#e8cf96",15);}
+        (cur[0]==="light"?"第"+(cur[1]+1)+"段":"")+
+        (dyPk?" · dy掃掠 "+Math.round(dyPk):""),"#e8cf96",15);}
     setTimeout(stepFn,each*1000);};
   stepFn();return seq.length;};
 window.SKEL.dnf={attackAnims:[...SKEL_DNF_ATTACK],hitstop:SKEL_DNF_HITSTOP,

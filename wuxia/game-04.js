@@ -688,6 +688,20 @@ function applyWeaponSpecial(e,def,dmg){
       e.vx+=signOf(e.x-p.x)*160*resist;spawnMat(e.x,e.y,"spark",5,signOf(e.x-p.x),1);break;
   }
 }
+/* dy 掃掠判定擴展：範圍攻擊（迴旋/震地/橫掃/全周/範圍標籤）出招時
+   沿深度道掃過，判定深度半寬隨掃掠量擴展，中心跟隨 p.y（skelApplyDy
+   已把人物移到掃掠道上）。回傳額外深度半寬（腰帶單位）。 */
+function dySweepOf(def,arcDeg,o){
+  o=o||{};
+  if(o.dySweep!=null)return o.dySweep;
+  const tags=o.tags||[];
+  if(arcDeg>=300||def.special==="orbit"||def.special==="spin3")return 46;
+  if(def.special==="quake"||def.special==="shockwave")return 38;
+  if(tags.includes("範圍"))return 36;
+  if(arcDeg>=130)return 32;
+  if(arcDeg>=105)return 22;
+  return 0;
+}
 function meleeSwing(o){
   /* o: {angle,range,arc,dmgMult,knock,postureMult,critForce,weaponDef,baseDmg,flow,launch,root,stun,tags}
      tags：招式標籤，輔助寶石只強化標籤吻合的招式（基礎招與寶石招皆可被支援） */
@@ -696,7 +710,9 @@ function meleeSwing(o){
   const range=(o.range||def.range)*(tm?1+tm.range:1),arcDeg=Math.min(360,(o.arc||def.arc)*(tm?1+tm.arc:1));
   const sg=o.angle!=null?signOf(Math.cos(o.angle)):p.faceSign;
   const both=arcDeg>=300;
-  const depthHalf=both?130:clamp(20+arcDeg*.30,26,118); /* 扇形轉換為深度寬度 */
+  const dySweep=dySweepOf(def,arcDeg,o);
+  const depthHalf=(both?130:clamp(20+arcDeg*.30,26,118))+dySweep;
+  p._lastDySweep=dySweep; /* 扇形轉深度寬度＋dy 掃掠擴展 */
   p.swingT=.22;p.swingDir=sg>0?0:Math.PI;p.swingSign=sg;p.swingWeapon=def;
   p.face=sg>0?0:Math.PI;p.faceSign=sg;p.swingStep=o.fxStep||0;
   spawnSwingFx(def,{sign:sg,step:o.fxStep||0,power:o.fxPower||0,kind:o.fxKind||"light",
@@ -708,7 +724,7 @@ function meleeSwing(o){
     const dx=e.x-p.x,dy=Math.abs(e.y-p.y);
     let inZone;
     if(def.special==="orbit"&&!o.ignoreOrbit)
-      inZone=Math.abs(dx)>58&&Math.abs(dx)<range+e.r&&dy<86; /* 流星環帶：近身打不到，左右皆可 */
+      inZone=Math.abs(dx)>58&&Math.abs(dx)<range+e.r&&dy<86+dySweep; /* 流星環帶＋dy掃掠：近身打不到，左右皆可 */
     else if(both)inZone=Math.abs(dx)<range+e.r&&dy<depthHalf+e.r*.5;
     else inZone=dx*sg>-24&&dx*sg<range+e.r&&dy<depthHalf+e.r*.5;
     if(!inZone)return;
@@ -985,8 +1001,11 @@ function releaseBlock(){if(G)G.player.blocking=false;}
 function aoeHit(x,y,r,mult,opts){
   /* 腰帶橢圓範圍：橫向半徑 r，深度半寬約 r/2.6 */
   opts=opts||{};let hits=0;
+  /* dy 掃掠：大範圍震地/迴旋的深度橢圓隨掃掠擴展（除數變小） */
+  const dySweep=opts.dySweep!=null?opts.dySweep:(r>=130?36:r>=105?22:0);
+  const dyScale=2.6/(1+dySweep/70);
   G.enemies.slice().forEach(e=>{if(e.hp<=0)return;
-    const dx=e.x-x,dy=(e.y-y)*2.6;
+    const dx=e.x-x,dy=(e.y-y)*dyScale;
     if(Math.hypot(dx,dy)>r+e.r)return;
     if(opts.groundOnly&&e.z>110)return;
     hitEnemy(e,skillDmg(mult),{knock:opts.knock||0,knockAngle:dx>=0?0:Math.PI,
@@ -1001,7 +1020,8 @@ function coneHit(angle,range,arcDeg,mult,opts){
   /* 前方命中帶：橫向 range + 深度寬度（arcDeg 轉換） */
   opts=opts||{};const p=G.player;let hits=0;
   const sg=signOf(Math.cos(angle)),both=arcDeg>=300;
-  const depthHalf=both?130:clamp(20+arcDeg*.30,26,118);
+  const depthHalf=(both?130:clamp(20+arcDeg*.30,26,118))+
+    dySweepOf(curWeapon().def,arcDeg,opts); /* dy 掃掠擴展 */
   p.swingT=.22;p.swingDir=sg>0?0:Math.PI;p.swingSign=sg;p.swingWeapon=curWeapon().def;
   p.face=sg>0?0:Math.PI;p.faceSign=sg;p.swingStep=opts.fxStep||0;
   spawnSwingFx(curWeapon().def,{sign:sg,kind:opts.fxKind||"martial",

@@ -78,6 +78,7 @@ const sp=effSpeed()*.52*(p.blocking?.4:1)*moveLock;
 p.y+=my*sp*dt;p.walkT+=dt*6*moveLock;
 }
 p.x=clampStageX(p.x+p.vx*dt);p.y=beltY(p.y+p.vy*dt);
+if(window.SKEL&&SKEL.applyDy)SKEL.applyDy(); /* 招式 dy 深度道位移（game-18） */
 p.vx*=Math.pow(.0018,dt);p.vy*=Math.pow(.0018,dt);
 /* 高度物理：跳躍/浮空/落下攻擊落地衝擊 */
 if(p.z>0||p.vz>0){

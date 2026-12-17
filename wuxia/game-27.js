@@ -1030,7 +1030,7 @@ function labBuildPanel(){
     const n=SKEL.previewSeq(art.id,
       ["idle","charge","light","heavy","martial","special","derive","ult"],1.05);
     toast("<b>動作檢視</b>："+art.name+" 共 "+n+
-      " 招慢速播放（待機→蓄力架勢→輕擊每段→重擊→武學技→特殊→派生→絕學），換武學再按可逐套檢視。");};
+      " 招慢速播放（待機→蓄力架勢→輕擊每段→重擊→武學技→特殊→派生→絕學；範圍招帶 dy 深度掃掠，人物會沿深度道移動並縮放微調，飄字標 dy 值），換武學再按可逐套檢視。");};
   panel.querySelector("#labGemsBtn").onclick=function(){openGems();};
   panel.querySelector("#labWeaponsBtn").onclick=function(){openWeapons();};
   panel.querySelector("#labBuildBtn").onclick=function(){openBuild();};
