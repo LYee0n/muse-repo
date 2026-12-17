@@ -142,6 +142,23 @@ struct Segment {
     keyframes: Vec<Keyframe>,
 }
 
+/// 預處理裁切放大資訊(--crop);keypoints/weapon tip 仍為原圖座標
+#[derive(Serialize, Clone, Debug)]
+struct CropInfo {
+    mode: String, // "auto" | "manual"
+    /// 裁切矩形(原圖像素)
+    x: f32, y: f32, w: f32, h: f32,
+    /// 裁切後放大倍率(crop+scale 輸出 / 裁切尺寸)
+    scale: f32,
+    #[serde(rename = "outWidth")]
+    out_width: u32,
+    #[serde(rename = "outHeight")]
+    out_height: u32,
+    /// auto 時:人物框高中位數 / 裁切高(目標 >=0.6)
+    #[serde(rename = "personHeightRatio", skip_serializing_if = "Option::is_none")]
+    person_height_ratio: Option<f32>,
+}
+
 #[derive(Serialize)]
 struct MotionDef {
     name: String,
@@ -158,6 +175,8 @@ struct MotionDef {
     interpolated_frames: usize,
     #[serde(rename = "angleConvention")]
     angle_convention: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    crop: Option<CropInfo>,
     segments: Vec<Segment>,
 }
 
@@ -178,6 +197,76 @@ struct Args {
     weapon_len: f32,
     track_crop: bool,
     root_stabilized: bool,
+    crop: Option<CropSpec>,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum CropSpec {
+    Auto,
+    Manual { x: f32, y: f32, w: f32, h: f32 },
+}
+
+/// 預處理裁切變換:偵測在裁切放大圖上做,座標映射回原圖
+/// orig = (crop_x + det_x / scale, crop_y + det_y / scale)
+#[derive(Clone, Debug)]
+struct CropTransform {
+    mode: &'static str,
+    x: f32, y: f32, w: f32, h: f32,
+    scale: f32,
+    out_w: u32, out_h: u32,
+    person_height_ratio: Option<f32>,
+}
+
+impl CropTransform {
+    fn new(mode: &'static str, x: f32, y: f32, w: f32, h: f32,
+           frame_w: f32, frame_h: f32, person_height_ratio: Option<f32>) -> Self {
+        // 夾進畫面(平移優先,尺寸不超過畫面),取偶數尺寸方便 ffmpeg scale
+        let w = w.clamp(32.0, frame_w).round();
+        let h = h.clamp(32.0, frame_h).round();
+        let x = x.clamp(0.0, (frame_w - w).max(0.0)).round();
+        let y = y.clamp(0.0, (frame_h - h).max(0.0)).round();
+        // 放大至裁切高約 960(模型 letterbox 640 前保留插值餘裕);
+        // 寬上限 1280;裁切本身已大時不縮小(scale>=1)
+        let scale = (960.0 / h).min(1280.0 / w).max(1.0);
+        let out_w = ((w * scale).round() as u32).max(2) & !1;
+        let out_h = ((h * scale).round() as u32).max(2) & !1;
+        let scale = out_w as f32 / w; // 以實際輸出寬回推,映射精確
+        Self { mode, x, y, w, h, scale, out_w, out_h, person_height_ratio }
+    }
+    /// 原圖座標 → 裁切放大圖座標(map_detection 的逆變換)
+    fn to_det(&self, x: f32, y: f32) -> (f32, f32) {
+        ((x - self.x) * self.scale, (y - self.y) * self.scale)
+    }
+    fn map_detection(&self, d: &mut Detection) {
+        d.bbox = [self.x + d.bbox[0] / self.scale, self.y + d.bbox[1] / self.scale,
+                  self.x + d.bbox[2] / self.scale, self.y + d.bbox[3] / self.scale];
+        for k in d.kpts.iter_mut() {
+            k.x = self.x + k.x / self.scale;
+            k.y = self.y + k.y / self.scale;
+        }
+    }
+    fn info(&self) -> CropInfo {
+        CropInfo {
+            mode: self.mode.into(),
+            x: round2(self.x), y: round2(self.y), w: round2(self.w), h: round2(self.h),
+            scale: round2(self.scale),
+            out_width: self.out_w, out_height: self.out_h,
+            person_height_ratio: self.person_height_ratio.map(round2),
+        }
+    }
+}
+
+fn parse_crop_spec(v: &str) -> Result<CropSpec> {
+    if v.eq_ignore_ascii_case("auto") {
+        return Ok(CropSpec::Auto);
+    }
+    let parts: Vec<f32> = v.split(',')
+        .map(|t| t.trim().parse::<f32>().map_err(|_| anyhow::anyhow!("--crop 需為 auto 或 x,y,w,h,收到 {v}")))
+        .collect::<Result<Vec<_>>>()?;
+    if parts.len() != 4 || parts[2] <= 0.0 || parts[3] <= 0.0 {
+        bail!("--crop 需為 auto 或 x,y,w,h(w,h>0),收到 {v}");
+    }
+    Ok(CropSpec::Manual { x: parts[0], y: parts[1], w: parts[2], h: parts[3] })
 }
 
 fn parse_args() -> Result<Args> {
@@ -198,6 +287,7 @@ fn parse_args() -> Result<Args> {
         weapon_len: 2.2,
         track_crop: true,
         root_stabilized: true,
+        crop: None,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -221,6 +311,7 @@ fn parse_args() -> Result<Args> {
             "--preview" => a.preview = Some(PathBuf::from(next()?)),
             "--no-weapon" => a.weapon = false,
             "--weapon-len" => a.weapon_len = next()?.parse().context("--weapon-len 需為數字")?,
+            "--crop" => a.crop = Some(parse_crop_spec(&next()?)?),
             "--track-crop" => a.track_crop = true,
             "--no-track-crop" => a.track_crop = false,
             "--root" => match next()?.as_str() {
@@ -267,6 +358,8 @@ fn print_help() {
          --preview <路徑>      火柴人預覽:.gif / .mp4(需 ffmpeg)/ 目錄(PNG 序列)\n  \
          --no-weapon           關閉武器尖端推論\n  \
          --weapon-len <倍數>   武器長=前臂長×倍數(預設 2.2,約劍長)\n  \
+         --crop <auto|x,y,w,h> 預處理裁切放大人物區塊:auto 先偵測取人物框聯集+邊距,\n  \
+         手動給原圖像素矩形;座標自動映射回原圖(見 README)\n  \
          --no-track-crop       關閉人物追蹤裁切放大二次推論(預設開)\n  \
          --root <模式>         stabilized(預設,去鏡頭跟隨)|screen(畫面座標)"
     );
@@ -299,21 +392,40 @@ fn collect_frames(input: &Path, fps: f32, start: Option<f32>, end: Option<f32>)
     if is_image(input) {
         return Ok((vec![input.to_path_buf()], None));
     }
-    let tmp = std::env::temp_dir().join(format!("motion-tool-{}", std::process::id()));
+    let (v, tmp) = extract_video_frames(input, fps, start, end, None, "frames")?;
+    Ok((v, Some(tmp)))
+}
+
+/// ffmpeg 抽幀;vf_extra 為 fps 後追加的 filter(如 crop+scale 預處理裁切)
+fn extract_video_frames(input: &Path, fps: f32, start: Option<f32>, end: Option<f32>,
+                        vf_extra: Option<&str>, tag: &str)
+    -> Result<(Vec<PathBuf>, PathBuf)>
+{
+    let tmp = std::env::temp_dir().join(format!("motion-tool-{}-{tag}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
     let pattern = tmp.join("frame_%06d.png");
     let mut cmd = Command::new("ffmpeg");
     cmd.arg("-y");
+    cmd.arg("-i").arg(input);
+    // -ss 放輸出端:輸入端 seek 在關鍵幀稀疏的錄屏檔會落在關鍵幀,
+    // 中間幀被 fps filter 以重複幀填滿,時間軸錯位(實測 --start 5
+    // 前 0.78 秒全是 4.78 秒關鍵幀)。輸出端 seek 逐幀解碼,精確。
     if let Some(s) = start {
         cmd.args(["-ss", &s.to_string()]);
     }
-    cmd.arg("-i").arg(input);
     if let (Some(s), Some(e)) = (start, end) {
         cmd.args(["-t", &(e - s).max(0.01).to_string()]);
     } else if let Some(e) = end {
         cmd.args(["-t", &e.to_string()]);
     }
-    cmd.args(["-vf", &format!("fps={fps}"), "-vsync", "vfr"])
+    // -an:音訊流 start_time 偏移的錄屏檔,帶音訊抽 PNG 會被提前截斷
+    // -vsync cfr:錄屏為變幀率,vfr 會丟掉 fps filter 補的重複幀,
+    // 時間軸被壓縮(實測 5-9.2s@24fps 只剩 82/101 幀)
+    let vf = match vf_extra {
+        Some(extra) => format!("fps={fps},{extra}"),
+        None => format!("fps={fps}"),
+    };
+    cmd.args(["-an", "-vf", &vf, "-vsync", "cfr"])
         .arg(&pattern)
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -338,7 +450,76 @@ fn collect_frames(input: &Path, fps: f32, start: Option<f32>, end: Option<f32>)
     if v.is_empty() {
         bail!("ffmpeg 未抽出任何幀: {}", input.display());
     }
-    Ok((v, Some(tmp)))
+    Ok((v, tmp))
+}
+
+fn percentile(sorted: &[f32], q: f32) -> f32 {
+    if sorted.is_empty() { return 0.0; }
+    let idx = (q * (sorted.len() - 1) as f32).round() as usize;
+    sorted[idx.min(sorted.len() - 1)]
+}
+
+/// --crop auto:抽樣幀全圖偵測,人物框穩健聯集(2/98 百分位去離群)+邊距定裁切矩形。
+/// 裁切高以人物框高中位數 / 0.65 為目標(人物占高約 65%),聯集較高時放寬至
+/// /0.60 下限(占高仍 >=60%,極值幀可能輕微裁到頭腳);寬取聯集寬 x1.18
+/// 與高 x0.72 較大者(寬過大會吃掉 letterbox 有效解析度)。
+fn auto_crop_transform(session: &mut Session, frames: &[PathBuf], conf: f32)
+    -> Result<CropTransform>
+{
+    let step = (frames.len() / 48).max(1);
+    let mut boxes: Vec<[f32; 4]> = Vec::new();
+    let mut prev_center: Option<(f32, f32)> = None;
+    let (mut frame_w, mut frame_h) = (0f32, 0f32);
+    for f in frames.iter().step_by(step) {
+        let img = image::open(f).with_context(|| format!("讀圖失敗: {}", f.display()))?;
+        frame_w = img.width() as f32;
+        frame_h = img.height() as f32;
+        let dets = detect(session, &img, conf * 0.8)?;
+        let pick = match prev_center {
+            Some((px, py)) if dets.len() > 1 => dets.iter().min_by(|a, b| {
+                let da = ((a.bbox[0] + a.bbox[2]) / 2.0 - px).hypot((a.bbox[1] + a.bbox[3]) / 2.0 - py);
+                let db = ((b.bbox[0] + b.bbox[2]) / 2.0 - px).hypot((b.bbox[1] + b.bbox[3]) / 2.0 - py);
+                da.total_cmp(&db)
+            }),
+            _ => dets.first(),
+        };
+        if let Some(d) = pick {
+            prev_center = Some(((d.bbox[0] + d.bbox[2]) / 2.0, (d.bbox[1] + d.bbox[3]) / 2.0));
+            boxes.push(d.bbox);
+        }
+    }
+    if boxes.len() < 3 {
+        bail!("--crop auto:抽樣幀只偵測到 {} 幀人物,無法定裁切框(改用手動 --crop x,y,w,h 或降低 --conf)", boxes.len());
+    }
+    let col = |i: usize, q: f32| {
+        let mut v: Vec<f32> = boxes.iter().map(|b| b[i]).collect();
+        v.sort_by(|a, b| a.total_cmp(b));
+        percentile(&v, q)
+    };
+    let (ux1, uy1, ux2, uy2) = (col(0, 0.02), col(1, 0.02), col(2, 0.98), col(3, 0.98));
+    let mut heights: Vec<f32> = boxes.iter().map(|b| b[3] - b[1]).collect();
+    heights.sort_by(|a, b| a.total_cmp(b));
+    let person_h = percentile(&heights, 0.5).max(1.0);
+    let union_w = (ux2 - ux1).max(1.0);
+    let union_h = (uy2 - uy1).max(1.0);
+    let crop_h = (person_h / 0.65).max((union_h * 1.04).min(person_h / 0.60));
+    let crop_w = (union_w * 1.18).max(crop_h * 0.72);
+    let cx = (ux1 + ux2) / 2.0;
+    let cy = (uy1 + uy2) / 2.0;
+    let t = CropTransform::new("auto", cx - crop_w / 2.0, cy - crop_h / 2.0,
+                               crop_w, crop_h, frame_w, frame_h,
+                               Some(person_h / crop_h.min(frame_h)));
+    eprintln!("--crop auto:抽樣偵測 {}/{} 幀,人物框高中位數 {:.0}px,裁切 ({:.0},{:.0}) {:.0}x{:.0} → {}x{}(x{:.2}),人物占高約 {:.0}%",
+              boxes.len(), frames.len().div_ceil(step), person_h,
+              t.x, t.y, t.w, t.h, t.out_w, t.out_h, t.scale,
+              t.person_height_ratio.unwrap_or(0.0) * 100.0);
+    Ok(t)
+}
+
+/// 圖片/目錄輸入的裁切放大(影片輸入走 ffmpeg crop+scale,見 main)
+fn crop_scale_image(img: &image::DynamicImage, t: &CropTransform) -> image::DynamicImage {
+    let cropped = img.crop_imm(t.x as u32, t.y as u32, t.w as u32, t.h as u32);
+    cropped.resize_exact(t.out_w, t.out_h, FilterType::Lanczos3)
 }
 
 fn slice_range(v: Vec<PathBuf>, fps: f32, start: Option<f32>, end: Option<f32>) -> Vec<PathBuf> {
@@ -861,6 +1042,37 @@ fn main() -> Result<()> {
         .map_err(|e| anyhow::anyhow!("{e}"))
         .with_context(|| format!("載入模型失敗: {}", args.model.display()))?;
 
+    // 預處理裁切放大(--crop):auto 先抽樣偵測定框;影片以 ffmpeg crop+scale
+    // 重新抽幀(同 fps/start/end),圖片/目錄逐幀記憶體裁切。偵測座標映射回原圖。
+    let crop_t: Option<CropTransform> = match args.crop {
+        None => None,
+        Some(CropSpec::Auto) => Some(auto_crop_transform(&mut session, &frames, args.conf)?),
+        Some(CropSpec::Manual { x, y, w, h }) => {
+            let first = image::open(&frames[0])
+                .with_context(|| format!("讀圖失敗: {}", frames[0].display()))?;
+            let t = CropTransform::new("manual", x, y, w, h,
+                                       first.width() as f32, first.height() as f32, None);
+            eprintln!("--crop manual:裁切 ({:.0},{:.0}) {:.0}x{:.0} → {}x{}(x{:.2})",
+                      t.x, t.y, t.w, t.h, t.out_w, t.out_h, t.scale);
+            Some(t)
+        }
+    };
+    let is_video = !args.input.is_dir() && !is_image(&args.input);
+    let (crop_frames, crop_tmp): (Option<Vec<PathBuf>>, Option<PathBuf>) =
+        match (&crop_t, is_video) {
+            (Some(t), true) => {
+                let vf = format!("crop={:.0}:{:.0}:{:.0}:{:.0},scale={}:{}:flags=lanczos",
+                                 t.w, t.h, t.x, t.y, t.out_w, t.out_h);
+                let (v, tmp) = extract_video_frames(&args.input, args.fps,
+                                                    args.start, args.end, Some(&vf), "crop")?;
+                if v.len() != frames.len() {
+                    bail!("裁切抽幀幀數 {} 與原抽幀 {} 不一致", v.len(), frames.len());
+                }
+                (Some(v), Some(tmp))
+            }
+            _ => (None, None),
+        };
+
     let mut seq: Vec<Option<[Kpt; 17]>> = Vec::with_capacity(frames.len());
     let mut grays: Vec<image::GrayImage> = Vec::with_capacity(frames.len());
     let mut gray_scale = 1.0f32;
@@ -868,16 +1080,23 @@ fn main() -> Result<()> {
     let mut prev_center: Option<(f32, f32)> = None;
     let mut prev_bbox: Option<[f32; 4]> = None;
     let mut prev_kpts: Option<[Kpt; 17]> = None;
-    for f in &frames {
+    for (fi, f) in frames.iter().enumerate() {
         let img = image::open(f).with_context(|| format!("讀圖失敗: {}", f.display()))?;
         src_w = img.width();
         src_h = img.height();
+        // 偵測用圖:裁切放大版(影片=ffmpeg 抽出的裁切幀;圖片=記憶體裁切)
+        let det_img: image::DynamicImage = match (&crop_frames, &crop_t) {
+            (Some(cf), _) => image::open(&cf[fi])
+                .with_context(|| format!("讀圖失敗: {}", cf[fi].display()))?,
+            (None, Some(t)) => crop_scale_image(&img, t),
+            (None, None) => img.clone(),
+        };
         // 差分用灰階縮圖
         gray_scale = (480.0 / src_w.max(src_h) as f32).min(1.0);
         let gw = (src_w as f32 * gray_scale) as u32;
         let gh = (src_h as f32 * gray_scale) as u32;
         grays.push(img.resize_exact(gw.max(1), gh.max(1), FilterType::Triangle).to_luma8());
-        let dets = detect(&mut session, &img, args.conf)?;
+        let dets = detect(&mut session, &det_img, args.conf)?;
         let pick = match prev_center {
             Some((px, py)) if dets.len() > 1 => dets.iter().min_by(|a, b| {
                 let da = ((a.bbox[0] + a.bbox[2]) / 2.0 - px).hypot((a.bbox[1] + a.bbox[3]) / 2.0 - py);
@@ -890,12 +1109,12 @@ fn main() -> Result<()> {
         let mut pick = pick;
         if args.track_crop {
             let need_crop = match &pick {
-                Some(d) => (d.bbox[3] - d.bbox[1]) < img.height() as f32 * 0.6,
+                Some(d) => (d.bbox[3] - d.bbox[1]) < det_img.height() as f32 * 0.6,
                 None => prev_bbox.is_some(),
             };
             if need_crop {
                 let seed = pick.as_ref().map(|d| d.bbox).or(prev_bbox).unwrap();
-                if let Ok(Some(cd)) = detect_crop(&mut session, &img, seed, args.conf * 0.8) {
+                if let Ok(Some(cd)) = detect_crop(&mut session, &det_img, seed, args.conf * 0.8) {
                     let better = match &pick {
                         None => true,
                         Some(d) => cd.conf >= d.conf * 0.85,
@@ -904,10 +1123,45 @@ fn main() -> Result<()> {
                 }
             }
         }
+        // 裁切圖漏偵測時退回全圖偵測(特效填滿裁切框/人物移出裁切範圍時);
+        // 全圖結果已是原圖座標,pick_is_orig 標記免再映射
+        let mut pick_is_orig = false;
+        if pick.is_none() {
+            if let Some(t) = &crop_t {
+                if let Ok(dets) = detect(&mut session, &img, args.conf) {
+                    let prev_orig = prev_center.map(|(px, py)| {
+                        (t.x + px / t.scale, t.y + py / t.scale)
+                    });
+                    let fb = match prev_orig {
+                        Some((px, py)) if dets.len() > 1 => dets.iter().min_by(|a, b| {
+                            let da = ((a.bbox[0] + a.bbox[2]) / 2.0 - px).hypot((a.bbox[1] + a.bbox[3]) / 2.0 - py);
+                            let db = ((b.bbox[0] + b.bbox[2]) / 2.0 - px).hypot((b.bbox[1] + b.bbox[3]) / 2.0 - py);
+                            da.total_cmp(&db)
+                        }).cloned(),
+                        _ => dets.first().cloned(),
+                    };
+                    if fb.is_some() {
+                        pick = fb;
+                        pick_is_orig = true;
+                    }
+                }
+            }
+        }
         match pick {
-            Some(d) => {
-                prev_center = Some(((d.bbox[0] + d.bbox[2]) / 2.0, (d.bbox[1] + d.bbox[3]) / 2.0));
-                prev_bbox = Some(d.bbox);
+            Some(mut d) => {
+                if pick_is_orig {
+                    // prev_* 維持偵測(裁切)座標系
+                    let (x1, y1) = crop_t.as_ref().unwrap().to_det(d.bbox[0], d.bbox[1]);
+                    let (x2, y2) = crop_t.as_ref().unwrap().to_det(d.bbox[2], d.bbox[3]);
+                    prev_center = Some(((x1 + x2) / 2.0, (y1 + y2) / 2.0));
+                    prev_bbox = Some([x1, y1, x2, y2]);
+                } else {
+                    prev_center = Some(((d.bbox[0] + d.bbox[2]) / 2.0, (d.bbox[1] + d.bbox[3]) / 2.0));
+                    prev_bbox = Some(d.bbox);
+                    if let Some(t) = &crop_t {
+                        t.map_detection(&mut d);
+                    }
+                }
                 let mut kpts = d.kpts;
                 if let Some(pk) = prev_kpts { fix_left_right(&mut kpts, &pk); }
                 prev_kpts = Some(kpts);
@@ -917,6 +1171,9 @@ fn main() -> Result<()> {
         }
     }
     if let Some(t) = &tmp {
+        let _ = std::fs::remove_dir_all(t);
+    }
+    if let Some(t) = &crop_tmp {
         let _ = std::fs::remove_dir_all(t);
     }
     let detected = seq.iter().filter(|s| s.is_some()).count();
@@ -1094,6 +1351,7 @@ fn main() -> Result<()> {
         angle_convention:
             "degrees; limb/weapon segment 0=pointing down, positive=toward facing side; torso/head 0=upright, positive=lean forward; flex 180=straight; weapon is inferred (wrist extension + frame diff)"
                 .into(),
+        crop: crop_t.as_ref().map(|t| t.info()),
         segments,
     };
     let json = serde_json::to_string_pretty(&def)?;

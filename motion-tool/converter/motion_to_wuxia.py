@@ -25,11 +25,36 @@ on the 燕雲 sample, where the preview looked 怪):
     a frozen plateau.
   * rootY allows airborne rise from rootHeight (grounding alone only
     ever sank the hip into a squat); rootX carries step sway.
+  * Shoulder-hip frame (雙肩+雙髖, the four most confident keypoints,
+    ~0.95-0.99 on the sample): shoulder-mid anchors the neck/head
+    direction (head no longer floats off the torso), shoulder-vs-hip
+    x-separation infers waist twist (game `waist` field: shoulder
+    shifts toward facing, hip counter-shifts), shoulder-line tilt
+    gives dropF/dropB so arms hang from their own shoulder point,
+    shoulder-width projection (yaw) down-weights dy confidence while
+    turning, and frame math uses the segment-majority facing sign so
+    per-frame facing flips cannot invert twist/head.
   * dy is the depth-lane offset (belt units, + = foreground) inferred
     from apparent character size (bbox/torso/leg scale proxies vs
     segment start), with per-key dyConf; low-confidence segments are
     zeroed instead of guessed. Range attacks that sweep across lanes
     need this; camera zoom contaminates it (see infer_dy).
+
+Guided spin (--spin guided): for a charge -> horizontal sweep ->
+return sweep -> 360 spin -> final sweep move (ground truth supplied
+by the user for 無名劍式蓄力三段劍氣: charge back-to-camera half-squat,
+sword horizontal at shoulder height tip forward; swing left->right,
+back to left, spin a full turn from the left, final swing
+right->left). Shoulder-order sign flips (signed shoulder dx crossing
+zero with hysteresis) detect the yaw rotation the side skeleton
+cannot represent; guided mode anchors phase times on captured
+sword-tip extrema + the spin flip pair, then overrides front arm /
+waist with smoothstep interpolation between phase poses and emits
+`spin` (cumulative yaw deg) + `tipX` (-1 left .. +1 right sword-tip
+screen projection) for preview/game use. Captured legs/torso/root
+(half-squat) are kept. --spin mark only reports events;
+procedural synthesizes spin at the last flip pair without the
+guided arm sequence.
 
 Usage:
   python3 motion_to_wuxia.py skill.json --start 2 --amplify 1.35 \
@@ -39,10 +64,14 @@ import argparse, copy, json, math, statistics, sys
 
 POSE0 = dict(torso=4, head=0, uaF=14, faF=34, uaB=-16, faB=6,
              thF=12, shF=2, thB=-14, shB=-4, rootY=0, rootX=0, wrist=0,
-             dy=0)  # dy: depth-lane offset (belt units, + = foreground)
+             dy=0, waist=0, dropF=0, dropB=0)
+# dy: depth-lane offset (belt units, + = foreground);
+# waist: shoulder-hip twist (+ shoulder toward facing, game POSE0);
+# dropF/dropB: front/back shoulder drop (arms hang from shoulder frame)
 CAPS = dict(torso=(-45, 55), head=(-38, 38), uaF=(-160, 160), faF=(-160, 160),
             uaB=(-160, 160), faB=(-160, 160), thF=(-95, 115), shF=(-120, 70),
-            thB=(-95, 115), shB=(-120, 70), wrist=(-55, 55))
+            thB=(-95, 115), shB=(-120, 70), wrist=(-55, 55),
+            waist=(-42, 42), dropF=(-7, 9), dropB=(-7, 9))
 LIMB_FIELDS = ["upperArmL", "upperArmR", "forearmL", "forearmR",
                "thighL", "thighR", "shinL", "shinR"]
 SWAP_PAIRS = [("upperArmL", "upperArmR"), ("forearmL", "forearmR"),
@@ -178,7 +207,148 @@ def exaggerate(dev, ex):
 def _dist(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
-def infer_dy(kfs, gain=140.0, dy_max=45.0, flip=None):
+def _smooth_series(vals, weights, fps, seconds):
+    """Weighted-confidence series: interpolate low-weight frames from
+    confident neighbours, median+mean smooth. vals may contain None."""
+    n = len(vals)
+    good = [i for i in range(n) if vals[i] is not None and weights[i] >= 0.35]
+    if not good:
+        return [0.0] * n
+    filled = []
+    for i in range(n):
+        if i in good:
+            filled.append(vals[i]); continue
+        prev = max([g for g in good if g < i], default=None)
+        nxt = min([g for g in good if g > i], default=None)
+        if prev is not None and nxt is not None:
+            filled.append(vals[prev] + (vals[nxt] - vals[prev])
+                          * (i - prev) / (nxt - prev))
+        elif prev is not None:
+            filled.append(vals[prev])
+        else:
+            filled.append(vals[nxt])
+    w = max(3, min(15, int(round(fps * seconds))))
+    w = w if w % 2 == 1 else w + 1
+    h = w // 2
+    med = [statistics.median(filled[max(0, i - h):i + h + 1])
+           for i in range(n)]
+    return [statistics.mean(med[max(0, i - 1):i + 2]) for i in range(n)]
+
+def shoulder_hip_frame(kfs, front):
+    """軀幹框架 from 雙肩+雙髖 (COCO 5,6,11,12 -- highest-confidence
+    keypoints). Per frame: shoulder/hip mids, torso length, shoulder
+    width projection (yaw: wide = facing camera/back, narrow = side),
+    waist twist from front-vs-back shoulder x-separation relative to
+    hips, shoulder-line tilt -> dropF/dropB, head direction anchored
+    at shoulder-mid. All x signs use the segment-majority facing, so
+    per-frame facing flips (8/121 on the sample) cannot invert the
+    frame. Returns (frame list aligned with kfs, stats dict); frame
+    entries carry smoothed waist/dropF/dropB/head_rel/sw_ratio."""
+    n = len(kfs)
+    back = "L" if front == "R" else "R"
+    votes = sum(1 if (k.get("facing") or 1) > 0 else -1 for k in kfs)
+    F = 1 if votes >= 0 else -1
+    flip_frames = sum(1 for k in kfs if (k.get("facing") or 1) != F)
+    raw = []
+    for k in kfs:
+        kp = k.get("keypoints") or []
+        if len(kp) < 17:
+            raw.append(None); continue
+        sh = {"L": kp[5], "R": kp[6]}
+        hip = {"L": kp[11], "R": kp[12]}
+        conf = statistics.mean(kp[i][2] for i in (5, 6, 11, 12))
+        if conf < 0.25:
+            raw.append(None); continue
+        sm = [(sh["L"][0] + sh["R"][0]) / 2, (sh["L"][1] + sh["R"][1]) / 2]
+        hm = [(hip["L"][0] + hip["R"][0]) / 2, (hip["L"][1] + hip["R"][1]) / 2]
+        tl = _dist(sm, hm)
+        if tl < 8:
+            raw.append(None); continue
+        # twist proxies (torso-length units, + = front shoulder swings
+        # toward facing relative to back shoulder / hips)
+        tw1 = F * (sh[front][0] - sh[back][0]) / tl
+        tw2 = F * ((sh[front][0] - sm[0]) - (hip[front][0] - hm[0])) / tl
+        sw_ratio = _dist(sh["L"], sh["R"]) / tl
+        # head centre: confidence-weighted nose/eyes/ears, direction
+        # from shoulder-mid (neck anchor -- head cannot float)
+        pts = [kp[i] for i in range(5) if kp[i][2] >= 0.3]
+        if pts:
+            wsum = sum(p[2] for p in pts)
+            hc = [sum(p[0] * p[2] for p in pts) / wsum,
+                  sum(p[1] * p[2] for p in pts) / wsum]
+            head_conf = min(1.0, wsum / 2.0)
+            head_dir = math.degrees(math.atan2(
+                F * (hc[0] - sm[0]), max(sm[1] - hc[1], 4.0)))
+            neck_ratio = _dist(hc, sm) / tl
+        else:
+            head_conf, head_dir, neck_ratio = 0.0, None, None
+        raw.append(dict(
+            conf=conf, tl=tl, sw_ratio=sw_ratio, tw1=tw1, tw2=tw2,
+            dropF=(sh[front][1] - sm[1]) / tl * 36,
+            dropB=(sh[back][1] - sm[1]) / tl * 36,
+            head_dir=head_dir, head_conf=head_conf,
+            neck_ratio=neck_ratio,
+            head_rel_captured=wrap180(k["angles"]["head"]
+                                      - k["angles"]["torso"])))
+    dur = max(kfs[-1]["t"] - kfs[0]["t"], 0.01)
+    fps = n / dur
+    good = [r for r in raw if r]
+    stats = dict(frame_conf=0.0, waist_range=0.0, waist_peak=0.0,
+                 neck_ratio=0.0, facing_majority=F,
+                 facing_flip_frames=flip_frames, sw_ratio_med=0.0)
+    if len(good) < max(3, n * 0.3):
+        return [dict(waist=0.0, dropF=0.0, dropB=0.0, head_rel=None,
+                     sw_ratio=0.0, conf=0.0) for _ in range(n)], stats
+    # centre twist proxies on their segment median: back/front view
+    # has a large constant x-separation baseline that is not twist
+    med1 = statistics.median(r["tw1"] for r in good)
+    med2 = statistics.median(r["tw2"] for r in good)
+    # calibrate head_dir offset (face centre sits forward of the neck
+    # axis) against captured head-relative-to-torso, robust median
+    offs = [r["head_dir"] - r["head_rel_captured"] for r in good
+            if r["head_dir"] is not None and r["head_conf"] >= 0.4
+            and abs(r["head_rel_captured"]) < 60]
+    head_off = statistics.median(offs) if offs else 0.0
+    weights = [(r["conf"] if r else 0.0) for r in raw]
+    waist = _smooth_series(
+        [(45 * (r["tw1"] - med1) + 80 * (r["tw2"] - med2)) if r else None
+         for r in raw], weights, fps, 0.9)
+    # waist twist is a slow whole-torso rotation: rate-limit it so
+    # shoulder-order flips during turns cannot snap the chest around
+    for i in range(1, n):
+        dt = max(kfs[i]["t"] - kfs[i - 1]["t"], 1e-3)
+        waist[i] = clamp(waist[i], waist[i - 1] - 55 * dt,
+                         waist[i - 1] + 55 * dt)
+    waist = [clamp(v, -42, 42) for v in waist]
+    dropF = _smooth_series([r["dropF"] if r else None for r in raw],
+                           weights, fps, 0.4)
+    dropB = _smooth_series([r["dropB"] if r else None for r in raw],
+                           weights, fps, 0.4)
+    sw_ratio = _smooth_series([r["sw_ratio"] if r else None for r in raw],
+                              weights, fps, 0.4)
+    head_rel = _smooth_series(
+        [(r["head_dir"] - head_off)
+         if r and r["head_dir"] is not None else None for r in raw],
+        [(r["head_conf"] * r["conf"] if r else 0.0) for r in raw],
+        fps, 0.75)
+    frame = [dict(waist=clamp(waist[i], -42, 42),
+                  dropF=clamp(dropF[i], -7, 9),
+                  dropB=clamp(dropB[i], -7, 9),
+                  head_rel=clamp(head_rel[i], -40, 40),
+                  sw_ratio=sw_ratio[i],
+                  conf=weights[i]) for i in range(n)]
+    stats.update(
+        frame_conf=round(statistics.median(r["conf"] for r in good), 2),
+        waist_range=round(max(waist) - min(waist), 1),
+        waist_peak=round(max(waist, key=abs), 1),
+        neck_ratio=round(statistics.median(
+            [r["neck_ratio"] for r in good if r["neck_ratio"]]), 2),
+        sw_ratio_med=round(statistics.median(
+            r["sw_ratio"] for r in good), 2))
+    return frame, stats
+
+
+def infer_dy(kfs, gain=140.0, dy_max=45.0, flip=None, sh_frame=None):
     """Depth-lane offset dy (game belt units, + = toward foreground /
     camera) inferred from apparent character size. 2D video has no
     depth axis; the tells are scale change (bigger = nearer) and, in
@@ -246,6 +416,13 @@ def infer_dy(kfs, gain=140.0, dy_max=45.0, flip=None):
             conf *= 0.45
         if flip and flip[0] <= i <= flip[1]:
             conf *= 0.2  # torso foreshortens/inverts mid-flip: no scale signal
+        if sh_frame and 0 < i < len(sh_frame):
+            # turning (shoulder-width projection changing fast) swings
+            # bbox/leg scale proxies: dy signal untrustworthy mid-turn
+            dt = max(kfs[i]["t"] - kfs[i - 1]["t"], 1e-3)
+            yaw_rate = abs(sh_frame[i]["sw_ratio"]
+                           - sh_frame[i - 1]["sw_ratio"]) / dt
+            conf *= math.exp(-yaw_rate / 1.4)
         logs.append(med); confs.append(clamp(conf, 0.0, 1.0))
     good = [i for i in range(n) if logs[i] is not None and confs[i] >= 0.35]
     mean_conf = statistics.mean(confs) if confs else 0.0
@@ -291,7 +468,7 @@ def infer_dy(kfs, gain=140.0, dy_max=45.0, flip=None):
         return [0.0] * n, confs, stats
     return dy, confs, stats
 
-def convert(kfs, front, ex, dy_series=None, dy_conf=None):
+def convert(kfs, front, ex, dy_series=None, dy_conf=None, frame=None):
     """Smoothed keyframes -> list of (t, pose dict)."""
     back = "L" if front == "R" else "R"
     wrist_raw = []
@@ -330,11 +507,26 @@ def convert(kfs, front, ex, dy_series=None, dy_conf=None):
     poses = []
     for i, k in enumerate(kfs):
         a = k["angles"]
+        fr = frame[i] if frame else None
+        head_rel = clamp(wrap180(a["head"] - a["torso"]), -35, 35)
+        if fr and fr["head_rel"] is not None:
+            # neck anchored at shoulder-mid: frame head direction
+            # dominates, captured angle only seasons it
+            head_rel = clamp(0.45 * head_rel + 0.55 * fr["head_rel"],
+                             -35, 35)
+        waist = fr["waist"] if fr else 0.0
         pose = dict(
             torso=a["torso"],
-            head=clamp(wrap180(a["head"] - a["torso"]), -35, 35),
-            uaF=a[f"upperArm{front}"], faF=a[f"forearm{front}"],
-            uaB=a[f"upperArm{back}"], faB=a[f"forearm{back}"],
+            head=head_rel,
+            waist=waist,
+            dropF=fr["dropF"] if fr else 0.0,
+            dropB=fr["dropB"] if fr else 0.0,
+            # arms hang from the shoulder frame: chest twist carries
+            # the arm swing part-way (front more than back)
+            uaF=a[f"upperArm{front}"] + 0.15 * waist,
+            faF=a[f"forearm{front}"] + 0.08 * waist,
+            uaB=a[f"upperArm{back}"] + 0.08 * waist,
+            faB=a[f"forearm{back}"],
             thF=a[f"thigh{front}"], shF=a[f"shin{front}"],
             thB=a[f"thigh{back}"], shB=a[f"shin{back}"],
             wrist=clamp(wrist[i], -55, 55),
@@ -495,6 +687,9 @@ def apply_flip(poses, flip, mode):
         pose["shB"] = round(pose["shB"] - 45 * tuck, 1)
         pose["thF"] = round(pose["thF"] + 35 * tuck, 1)
         pose["thB"] = round(pose["thB"] + 35 * tuck, 1)
+        for f in ("waist", "dropF", "dropB"):
+            pose[f] = round(base_lo.get(f, 0)
+                            + (base_hi.get(f, 0) - base_lo.get(f, 0)) * prog, 1)
         pose["rootY"] = round(-38 * tuck, 1)
         pose["rootX"] = round(base_lo["rootX"]
                               + (base_hi["rootX"] - base_lo["rootX"]) * prog
@@ -502,9 +697,173 @@ def apply_flip(poses, flip, mode):
     return poses
 
 
+def _shoulder_dx(k):
+    kp = k.get("keypoints") or []
+    if len(kp) < 17:
+        return None, None
+    sm = [(kp[5][c] + kp[6][c]) / 2 for c in (0, 1)]
+    hm = [(kp[11][c] + kp[12][c]) / 2 for c in (0, 1)]
+    tl = _dist(sm, hm)
+    if tl < 8:
+        return None, None
+    return (kp[6][0] - kp[5][0]) / tl, (kp[12][0] - kp[11][0]) / tl
+
+def detect_spin_events(kfs):
+    """Yaw-turn events from shoulder order: signed shoulder dx
+    (torso-length units) crossing zero. Back/front view has wide
+    |dx|; side view collapses it; a 360 turn flips the sign twice.
+    Hysteresis +-0.08 with 3-frame sustain rejects label jitter.
+    Returns list of dicts {t, from, to, hip_t} where hip_t is when
+    the hip order followed (waist phase lag), or None."""
+    vals = [_shoulder_dx(k) for k in kfs]
+    events, state = [], 0
+    for i, (dx, _) in enumerate(vals):
+        if dx is None:
+            continue
+        s = 1 if dx > 0.08 else -1 if dx < -0.08 else 0
+        if s and state and s != state:
+            # confirm sustain: next 3 valid frames mostly new sign
+            nxt = [v[0] for v in vals[i:i + 4] if v[0] is not None]
+            if sum(1 for v in nxt if v * s > 0) >= min(3, len(nxt)):
+                hip_t = None
+                for j in range(max(0, i - 6), min(len(kfs), i + 12)):
+                    hd = vals[j][1]
+                    if hd is not None and hd * s > 0.05 and (
+                            j == 0 or (vals[j - 1][1] or 0) * s <= 0.05):
+                        hip_t = round(kfs[j]["t"], 2); break
+                events.append(dict(t=round(kfs[i]["t"], 2),
+                                   idx=i, frm=state, to=s, hip_t=hip_t))
+                state = s
+        elif s:
+            state = s
+    return events
+
+def _tip_x_series(kfs):
+    """Sword-tip x relative to hip centre, torso-length units,
+    median smoothed. Screen left negative."""
+    out = []
+    for k in kfs:
+        kp = k.get("keypoints") or []
+        w = k.get("weapon") or {}
+        if len(kp) < 17 or "tip" not in w:
+            out.append(out[-1] if out else 0.0); continue
+        hipx = (kp[11][0] + kp[12][0]) / 2
+        sm = [(kp[5][c] + kp[6][c]) / 2 for c in (0, 1)]
+        hm = [(kp[11][c] + kp[12][c]) / 2 for c in (0, 1)]
+        tl = max(_dist(sm, hm), 8)
+        out.append((w["tip"][0] - hipx) / tl)
+    return [statistics.median(out[max(0, i - 1):i + 2])
+            for i in range(len(out))]
+
+def guided_phases(kfs, events):
+    """Anchor the guided sequence on captured evidence: sword-tip
+    left trough -> right peak -> left trough (the two horizontal
+    sweeps), then the shoulder-order flip pair completing the spin.
+    Returns dict of frame indices or None if the extrema sequence
+    is not present (guided mode then falls back to mark)."""
+    tip = _tip_x_series(kfs)
+    n = len(kfs)
+    # right peak: strongest tip excursion in the latter 60%
+    lo = int(n * 0.4)
+    peak = max(range(lo, n), key=lambda i: tip[i])
+    if tip[peak] < 0.55:
+        return None
+    trough1 = min(range(0, peak), key=lambda i: tip[i])
+    if tip[trough1] > -0.55:
+        return None
+    trough2 = min(range(peak, n), key=lambda i: tip[i])
+    if tip[trough2] > -0.55:
+        return None
+    # spin completes at the first shoulder flip after trough2
+    spin_end = next((e["idx"] for e in events if e["idx"] > trough2),
+                    min(n - 1, trough2 + 8))
+    charge = max(0, trough1 - int(0.5 * n / max(
+        kfs[-1]["t"] - kfs[0]["t"], 0.01)))
+    return dict(charge=charge, left1=trough1, right=peak,
+                left2=trough2, spin_end=spin_end, end=n - 1,
+                tip=tip)
+
+def _smoothstep(f):
+    f = clamp(f, 0.0, 1.0)
+    return f * f * (3 - 2 * f)
+
+def apply_spin(poses, kfs, events, mode):
+    """poses: list of (t, pose) aligned with kfs. Adds spin/tipX.
+    mark: fields zeroed, events only reported. procedural: spin
+    0->-360 across the last flip pair. guided: full phase sequence
+    (charge sword horizontal at shoulder, tip forward; L->R; R->L;
+    360 spin from the left; R->L) overriding front arm + waist,
+    keeping captured legs/torso/root."""
+    for _, p in poses:
+        p["spin"] = 0.0; p["tipX"] = 0.0
+    if mode in ("off", "mark") or not events:
+        return poses, None
+    if mode == "procedural":
+        pair = events[-2:] if len(events) >= 2 else events
+        i0, i1 = pair[0]["idx"], pair[-1]["idx"]
+        for i in range(i0, len(poses)):
+            f = _smoothstep((i - i0) / max(i1 - i0, 1))
+            poses[i][1]["spin"] = round(-360 * f, 1)
+            poses[i][1]["tipX"] = round(math.cos(math.pi * f), 2)
+        return poses, None
+    ph = guided_phases(kfs, events)
+    if not ph:
+        return poses, None
+    # phase anchors: (idx, uaF, faF, wrist, waist, spin, tipX)
+    # sword screen angle = faF+wrist; charge +90 = horizontal
+    # forward, wrist raised to near shoulder height (uaF 65)
+    A = [(ph["charge"], 65, 82, 8, -18, 0, 0.15),
+         (ph["left1"], -75, -80, -10, -30, 0, -1.0),
+         (ph["right"], 75, 80, 10, 30, 0, 1.0),
+         (ph["left2"], -75, -80, -10, -30, 0, -1.0),
+         (ph["spin_end"], 75, 80, 10, 30, -360, 1.0),
+         (ph["end"], -75, -80, -10, -30, -360, -1.0)]
+    blend0 = max(0, ph["charge"] - int(0.35 * len(kfs)))
+    for i, (_, p) in enumerate(poses):
+        if i < blend0:
+            continue
+        # locate anchor segment
+        if i <= A[0][0]:
+            a, b, f = None, A[0], _smoothstep(
+                (i - blend0) / max(A[0][0] - blend0, 1))
+            vals = [p["uaF"], p["faF"], p["wrist"], p["waist"], 0, 0]
+            tgt = list(b[1:])
+        else:
+            a = max([x for x in A if x[0] <= i], key=lambda x: x[0])
+            b = next((x for x in A if x[0] > i), A[-1])
+            f = _smoothstep((i - a[0]) / max(b[0] - a[0], 1)) \
+                if b[0] > a[0] else 1.0
+            vals, tgt = list(a[1:]), list(b[1:])
+        out = []
+        for j, (v0, v1) in enumerate(zip(vals, tgt)):
+            if j < 4:  # angles: shortest arc
+                v1 = v0 + wrap180(v1 - v0)
+            out.append(v0 + (v1 - v0) * f)
+        # waist during spin: shoulder leads, hip follows (sine swell)
+        if ph["left2"] <= i <= ph["spin_end"]:
+            sf = (i - ph["left2"]) / max(ph["spin_end"] - ph["left2"], 1)
+            out[3] += 22 * math.sin(2 * math.pi * sf)
+            out[5] = -math.cos(math.pi * sf)  # tip L->away->R
+        p["uaF"], p["faF"], p["wrist"], p["waist"] = (
+            round(out[0], 1), round(out[1], 1),
+            round(clamp(out[2], -55, 55), 1),
+            round(clamp(out[3], -42, 42), 1))
+        p["spin"] = round(out[4], 1)
+        p["tipX"] = round(clamp(out[5], -1, 1), 2)
+        # charge half-squat: keep captured rootY but floor it so
+        # the stance reads crouched, easing out by first sweep
+        if i <= ph["left1"]:
+            cf = 1 - _smoothstep((i - ph["charge"])
+                                 / max(ph["left1"] - ph["charge"], 1)) \
+                if i > ph["charge"] else 1.0
+            p["rootY"] = round(max(p["rootY"], 13 * cf), 1)
+    return poses, ph
+
+
 def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
                  max_keys=24, front_override="auto", flip_mode="mark",
-                 dy_gain=140.0, dy_max=45.0, use_dy=True):
+                 dy_gain=140.0, dy_max=45.0, use_dy=True,
+                 spin_mode="off"):
     if data.get("format") != "motion-def/v1":
         raise ValueError(f"unexpected format: {data.get('format')!r}")
     segs = data["segments"]
@@ -518,17 +877,26 @@ def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
     kfs, n_fixed = fix_mirror_and_swaps(kfs)
     kfs, n_despiked = despike(kfs)
     front = pick_front(kfs, front_override)
+    frame, frame_stats = shoulder_hip_frame(kfs, front)
     if use_dy:
-        dy_series, dy_conf, dy_stats = infer_dy(kfs, dy_gain, dy_max, flip)
+        dy_series, dy_conf, dy_stats = infer_dy(kfs, dy_gain, dy_max, flip,
+                                                frame)
     else:
         dy_series, dy_conf = None, None
         dy_stats = dict(dy_mean_conf=0.0, dy_good_frac=0.0,
                         dy_zeroed=True, dy_peak=0.0, dy_range=0.0)
+    spin_events = detect_spin_events(kfs)
     poses = apply_flip(convert(smooth(kfs), front, exaggerate_factor,
-                               dy_series, dy_conf),
+                               dy_series, dy_conf, frame),
                        flip, flip_mode)
+    poses, guided = apply_spin(poses, kfs, spin_events, spin_mode)
     t0, dur = poses[0][0], poses[-1][0] - poses[0][0]
-    forced = (flip[0], (flip[0] + flip[1]) // 2, flip[1]) if flip else ()
+    forced = tuple(x for x in ((flip[0], (flip[0] + flip[1]) // 2,
+                                 flip[1]) if flip else ())
+                   + (tuple(guided[k] for k in
+                            ("charge", "left1", "right", "left2",
+                             "spin_end", "end")) if guided else ())
+                   if 0 <= x < len(poses))
     keys = make_continuous(thin([((t - t0) / dur, p) for t, p in poses],
                                 max_keys, forced))
     stats = dict(segment=seg["index"], seg_start=seg["start"],
@@ -537,8 +905,15 @@ def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
                  frames=len(kfs),
                  flip=(round(kfs[flip[0]]["t"], 2),
                        round(kfs[flip[1]]["t"], 2)) if flip else None,
-                 flip_mode=flip_mode)
+                 flip_mode=flip_mode, spin_mode=spin_mode,
+                 spin_events=[{k: e[k] for k in
+                               ("t", "frm", "to", "hip_t")}
+                              for e in spin_events],
+                 guided=({k: round(kfs[guided[k]]["t"], 2) for k in
+                          ("charge", "left1", "right", "left2",
+                           "spin_end", "end")} if guided else None))
     stats.update(dy_stats)
+    stats.update(frame_stats)
     return dur, keys, stats
 
 def main():
@@ -560,6 +935,15 @@ def main():
                          "header note (default); procedural = synthesize "
                          "the -360 rotation the detector never reports; "
                          "raw = no special handling")
+    ap.add_argument("--spin", choices=["off", "mark", "procedural",
+                                       "guided"], default="off",
+                    help="360 yaw-turn handling via shoulder-order "
+                         "flips: mark = report events; procedural = "
+                         "synthesize spin across last flip pair; "
+                         "guided = charge (sword horizontal at "
+                         "shoulder, tip forward) -> swing L->R -> "
+                         "R->L -> 360 spin from left -> R->L, "
+                         "anchored on captured tip extrema + flips")
     ap.add_argument("--front", choices=["auto", "L", "R"], default="auto",
                     help="weapon/front side; auto = majority weapon hand")
     ap.add_argument("--dy-gain", type=float, default=140.0,
@@ -578,7 +962,7 @@ def main():
                                      args.exaggerate, args.max_keys,
                                      args.front, args.flip,
                                      args.dy_gain, args.dy_max,
-                                     not args.no_dy)
+                                     not args.no_dy, args.spin)
     except ValueError as e:
         sys.exit(str(e))
     body = ",\n    ".join(
@@ -595,9 +979,26 @@ def main():
              f"{st['dy_mean_conf']}"
              + (", ZEROED: low confidence/noise" if st["dy_zeroed"] else "")
              + ")")
+          + (f"; shoulder-hip frame conf {st['frame_conf']}, waist "
+             f"twist range {st['waist_range']}deg peak {st['waist_peak']}, "
+             f"neck/shoulder-mid ratio {st['neck_ratio']}, facing "
+             f"majority {st['facing_majority']:+d} "
+             f"({st['facing_flip_frames']} flip frames corrected)")
           + (f"; FLIP segment {st['flip'][0]}-{st['flip'][1]}s "
              f"({st['flip_mode']}: detector does not report flip "
              f"rotation, see README)" if st["flip"] else "")
+          + (f"; SPIN events (shoulder-order flips) "
+             + ", ".join(f"{e['t']}s {e['frm']:+d}->{e['to']:+d}"
+                         + (f" hip {e['hip_t']}s" if e['hip_t']
+                            else "") for e in st["spin_events"])
+             + f" ({st['spin_mode']}"
+             + (f"; guided phases charge {st['guided']['charge']}s "
+                f"L {st['guided']['left1']}s R {st['guided']['right']}s "
+                f"L {st['guided']['left2']}s spin-end "
+                f"{st['guided']['spin_end']}s end {st['guided']['end']}s"
+                if st["guided"] else "")
+             + ")" if st["spin_events"] and st["spin_mode"] != "off"
+             else "")
           + "; paste into SKEL_ANIM (wuxia/game-18.js) */")
     print(f"{args.name}:{{dur:{dur:.2f},keys:[\n    {body}]}}")
 
