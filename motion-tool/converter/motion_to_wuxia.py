@@ -25,6 +25,11 @@ on the 燕雲 sample, where the preview looked 怪):
     a frozen plateau.
   * rootY allows airborne rise from rootHeight (grounding alone only
     ever sank the hip into a squat); rootX carries step sway.
+  * dy is the depth-lane offset (belt units, + = foreground) inferred
+    from apparent character size (bbox/torso/leg scale proxies vs
+    segment start), with per-key dyConf; low-confidence segments are
+    zeroed instead of guessed. Range attacks that sweep across lanes
+    need this; camera zoom contaminates it (see infer_dy).
 
 Usage:
   python3 motion_to_wuxia.py skill.json --start 2 --amplify 1.35 \
@@ -33,7 +38,8 @@ Usage:
 import argparse, copy, json, math, statistics, sys
 
 POSE0 = dict(torso=4, head=0, uaF=14, faF=34, uaB=-16, faB=6,
-             thF=12, shF=2, thB=-14, shB=-4, rootY=0, rootX=0, wrist=0)
+             thF=12, shF=2, thB=-14, shB=-4, rootY=0, rootX=0, wrist=0,
+             dy=0)  # dy: depth-lane offset (belt units, + = foreground)
 CAPS = dict(torso=(-45, 55), head=(-38, 38), uaF=(-160, 160), faF=(-160, 160),
             uaB=(-160, 160), faB=(-160, 160), thF=(-95, 115), shF=(-120, 70),
             thB=(-95, 115), shB=(-120, 70), wrist=(-55, 55))
@@ -169,7 +175,123 @@ def exaggerate(dev, ex):
     mag = min(a, 80) * ex + max(0.0, a - 80) * 0.35
     return math.copysign(mag, dev)
 
-def convert(kfs, front, ex):
+def _dist(a, b):
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+def infer_dy(kfs, gain=140.0, dy_max=45.0, flip=None):
+    """Depth-lane offset dy (game belt units, + = toward foreground /
+    camera) inferred from apparent character size. 2D video has no
+    depth axis; the tells are scale change (bigger = nearer) and, in
+    the game, foot screen position. Scale proxies that fail
+    differently under pose change are combined robustly:
+      * keypoint bbox height (fails when arms raise / crouch)
+      * torso length shoulder-mid -> hip-mid (fails leaning/flipping)
+      * leg length hip -> ankle, both sides (fails knee bend)
+    Per frame the median log-ratio vs the segment-start baseline is
+    taken; proxy disagreement and low keypoint confidence lower the
+    confidence. Low-confidence frames are interpolated from confident
+    neighbours; a segment whose overall confidence is low (or whose
+    dy range is within noise) is zeroed entirely rather than guessed.
+    Camera zoom/follow contaminates this signal -- dy is an inferred
+    draft value, like the weapon tip. Returns (dy list, conf list,
+    stats dict)."""
+    n = len(kfs)
+    proxies = []  # per frame: list of (name, value, conf)
+    for k in kfs:
+        kp = k.get("keypoints") or []
+        frame = []
+        if len(kp) >= 17:
+            ys = [p[1] for p in kp if len(p) >= 3 and p[2] >= 0.3]
+            if len(ys) >= 6:
+                frame.append(("bbox", max(ys) - min(ys),
+                              statistics.mean(p[2] for p in kp
+                                              if len(p) >= 3 and p[2] >= 0.3)))
+            sh = [(kp[5][0] + kp[6][0]) / 2, (kp[5][1] + kp[6][1]) / 2]
+            hip = [(kp[11][0] + kp[12][0]) / 2, (kp[11][1] + kp[12][1]) / 2]
+            torso_conf = statistics.mean(kp[i][2] for i in (5, 6, 11, 12))
+            if torso_conf >= 0.25:
+                frame.append(("torso", _dist(sh, hip), torso_conf))
+            legs = []
+            for h, a in ((11, 15), (12, 16)):
+                if kp[h][2] >= 0.25 and kp[a][2] >= 0.25:
+                    legs.append(_dist(kp[h], kp[a]))
+            if legs:
+                frame.append(("leg", statistics.mean(legs),
+                              statistics.mean(kp[i][2]
+                                              for i in (11, 12, 15, 16))))
+        proxies.append(frame)
+    # Torso length is the primary scale proxy: on the 燕雲 sample it
+    # stays within ~+-8% while bbox height and leg length swing
+    # 2x with pose (crouch, arm raise, knee bend) and would saturate
+    # dy. Bbox/leg only corroborate for confidence. Baseline is the
+    # whole-segment median (segment-start frames may be mid-pose);
+    # the curve is shifted afterwards so dy starts at 0.
+    torso_vals = [v for frame in proxies for nm, v, _ in frame
+                  if nm == "torso" and v > 1]
+    baseline = statistics.median(torso_vals) if torso_vals else None
+    logs, confs = [], []
+    for i, frame in enumerate(proxies):
+        torso = next((v for nm, v, _ in frame if nm == "torso"), None)
+        if torso is None or not baseline:
+            logs.append(None); confs.append(0.0); continue
+        med = math.log(torso / baseline)
+        others = [math.log(v / statistics.median(
+            [vv for fr in proxies for nn, vv, _ in fr if nn == nm and vv > 1]))
+            for nm, v, _ in frame if nm != "torso" and v > 1]
+        spread = (statistics.median([abs(o - med) for o in others])
+                  if others else 0.12)
+        kp_conf = statistics.mean(c for _, _, c in frame)
+        conf = kp_conf * (0.55 + 0.45 * math.exp(-spread / 0.10))
+        if kfs[i].get("interpolated"):
+            conf *= 0.45
+        if flip and flip[0] <= i <= flip[1]:
+            conf *= 0.2  # torso foreshortens/inverts mid-flip: no scale signal
+        logs.append(med); confs.append(clamp(conf, 0.0, 1.0))
+    good = [i for i in range(n) if logs[i] is not None and confs[i] >= 0.35]
+    mean_conf = statistics.mean(confs) if confs else 0.0
+    stats = dict(dy_mean_conf=round(mean_conf, 2),
+                 dy_good_frac=round(len(good) / max(n, 1), 2),
+                 dy_zeroed=False, dy_peak=0.0, dy_range=0.0)
+    if len(good) < max(3, n * 0.35) or mean_conf < 0.30:
+        stats["dy_zeroed"] = True
+        return [0.0] * n, confs, stats
+    # interpolate log-ratio over low-confidence frames from good ones
+    filled = []
+    for i in range(n):
+        if i in good:
+            filled.append(logs[i]); continue
+        prev = max([g for g in good if g < i], default=None)
+        nxt = min([g for g in good if g > i], default=None)
+        if prev is not None and nxt is not None:
+            filled.append(logs[prev] + (logs[nxt] - logs[prev])
+                          * (i - prev) / (nxt - prev))
+        elif prev is not None:
+            filled.append(logs[prev])
+        else:
+            filled.append(logs[nxt])
+    # smooth ~0.5s median + mean (depth moves are slow vs pose noise)
+    dur = max(kfs[-1]["t"] - kfs[0]["t"], 0.01)
+    fps = n / dur
+    w = max(3, min(15, int(round(fps * 0.5))))
+    w = w if w % 2 == 1 else w + 1
+    h = w // 2
+    sm = [statistics.median(filled[max(0, i - h):i + h + 1])
+          for i in range(n)]
+    sm = [statistics.mean(sm[max(0, i - 1):i + 2]) for i in range(n)]
+    dy = [clamp(gain * (v - sm[0]), -dy_max, dy_max) for v in sm]
+    # rate limit: lane changes faster than this are scale noise
+    for i in range(1, n):
+        dt = max(kfs[i]["t"] - kfs[i - 1]["t"], 1e-3)
+        dy[i] = clamp(dy[i], dy[i - 1] - 110 * dt, dy[i - 1] + 110 * dt)
+    dy = [0.0 if abs(v) < 2.5 else v for v in dy]  # deadband
+    stats["dy_peak"] = round(max(dy, key=abs), 1)
+    stats["dy_range"] = round(max(dy) - min(dy), 1)
+    if stats["dy_range"] < 6.0:
+        stats["dy_zeroed"] = True
+        return [0.0] * n, confs, stats
+    return dy, confs, stats
+
+def convert(kfs, front, ex, dy_series=None, dy_conf=None):
     """Smoothed keyframes -> list of (t, pose dict)."""
     back = "L" if front == "R" else "R"
     wrist_raw = []
@@ -235,7 +357,11 @@ def convert(kfs, front, ex):
         lo, hi = max(0, i - half), min(len(rx_s), i + half + 1)
         sway = rx_s[i] - statistics.median(rx_s[lo:hi])
         pose["rootX"] = round(clamp(sway * 14, -16, 20), 1)
-        poses.append((k["t"], {kk: round(v, 1) for kk, v in pose.items()}))
+        pose["dy"] = round(dy_series[i], 1) if dy_series else 0.0
+        pose["dyConf"] = round(dy_conf[i], 2) if dy_conf else 0.0
+        poses.append((k["t"], {kk: round(v, 2) if kk == "dyConf"
+                                else round(v, 1)
+                                for kk, v in pose.items()}))
     ry = [p["rootY"] for _, p in poses]
     for i, (_, p) in enumerate(poses):
         p["rootY"] = round(statistics.median(ry[max(0, i - 1):i + 2]), 1)
@@ -377,7 +503,8 @@ def apply_flip(poses, flip, mode):
 
 
 def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
-                 max_keys=24, front_override="auto", flip_mode="mark"):
+                 max_keys=24, front_override="auto", flip_mode="mark",
+                 dy_gain=140.0, dy_max=45.0, use_dy=True):
     if data.get("format") != "motion-def/v1":
         raise ValueError(f"unexpected format: {data.get('format')!r}")
     segs = data["segments"]
@@ -391,7 +518,14 @@ def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
     kfs, n_fixed = fix_mirror_and_swaps(kfs)
     kfs, n_despiked = despike(kfs)
     front = pick_front(kfs, front_override)
-    poses = apply_flip(convert(smooth(kfs), front, exaggerate_factor),
+    if use_dy:
+        dy_series, dy_conf, dy_stats = infer_dy(kfs, dy_gain, dy_max, flip)
+    else:
+        dy_series, dy_conf = None, None
+        dy_stats = dict(dy_mean_conf=0.0, dy_good_frac=0.0,
+                        dy_zeroed=True, dy_peak=0.0, dy_range=0.0)
+    poses = apply_flip(convert(smooth(kfs), front, exaggerate_factor,
+                               dy_series, dy_conf),
                        flip, flip_mode)
     t0, dur = poses[0][0], poses[-1][0] - poses[0][0]
     forced = (flip[0], (flip[0] + flip[1]) // 2, flip[1]) if flip else ()
@@ -404,6 +538,7 @@ def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
                  flip=(round(kfs[flip[0]]["t"], 2),
                        round(kfs[flip[1]]["t"], 2)) if flip else None,
                  flip_mode=flip_mode)
+    stats.update(dy_stats)
     return dur, keys, stats
 
 def main():
@@ -427,13 +562,23 @@ def main():
                          "raw = no special handling")
     ap.add_argument("--front", choices=["auto", "L", "R"], default="auto",
                     help="weapon/front side; auto = majority weapon hand")
+    ap.add_argument("--dy-gain", type=float, default=140.0,
+                    help="depth inference gain: belt units per e-fold "
+                         "apparent-size change (default 140; bigger = "
+                         "more lane travel for the same scale change)")
+    ap.add_argument("--dy-max", type=float, default=45.0,
+                    help="clamp |dy| to this many belt units (default 45)")
+    ap.add_argument("--no-dy", action="store_true",
+                    help="disable depth (dy) inference, emit dy=0")
     ap.add_argument("--name", default="capturedMove")
     args = ap.parse_args()
     data = json.load(open(args.input))
     try:
         dur, keys, st = convert_data(data, args.start, args.segment,
                                      args.exaggerate, args.max_keys,
-                                     args.front, args.flip)
+                                     args.front, args.flip,
+                                     args.dy_gain, args.dy_max,
+                                     not args.no_dy)
     except ValueError as e:
         sys.exit(str(e))
     body = ",\n    ".join(
@@ -445,6 +590,11 @@ def main():
           f"{st['rejected']} outlier frames, fixed "
           f"{st['mirror_swap_fixed']} mirror/swap frames, despiked "
           f"{st['despiked']} values"
+          + (f"; dy depth inferred from apparent size (peak "
+             f"{st['dy_peak']}, range {st['dy_range']}, mean conf "
+             f"{st['dy_mean_conf']}"
+             + (", ZEROED: low confidence/noise" if st["dy_zeroed"] else "")
+             + ")")
           + (f"; FLIP segment {st['flip'][0]}-{st['flip'][1]}s "
              f"({st['flip_mode']}: detector does not report flip "
              f"rotation, see README)" if st["flip"] else "")
