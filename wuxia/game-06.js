@@ -4,7 +4,9 @@
    照常生效）。方向輸入在招式中只作搓招/取消緩衝與朝向預判（連段層照常
    記錄方向邊緣，不受此鎖影響）。
    例外僅限明確設計：蓄力可移動詞條（蓄力移形訣/裝備詞條）生效時可走位
-   蓄力；長風心訣 Lv.10 旋槍連舞可移動施展；空中招式保留三成空中控制；
+   蓄力；邊攻擊邊移動詞條（邊戰移形訣/裝備詞條）生效時全攻擊招式執行與
+   後搖期間可方向移動（蓄力期間不生效，兩者區分）；長風心訣 Lv.10 旋槍
+   連舞可移動施展；空中招式保留三成空中控制；
    衝刺攻擊的衝刺動量屬招式位移（dashBelt 前送）；易武/跳躍/格擋架勢/
    脫手維持與狀態類非攻擊招式本身可移動（其施放後搖仍鎖）。 */
 function playerMoveLock(){
@@ -29,11 +31,21 @@ function playerMoveLock(){
     const act=cs?cs.act:null;
     const inAct=act&&G.time<act.start+act.dur&&
       act.kind!=="swap"&&act.kind!=="jump";
-    if(inAct){factor=p.z>12?.3:0;reason="act:"+act.kind;}
-    else if(p.swingT>0||p.atkCd>0){factor=p.z>12?.3:0;reason="recovery";}
-    else if(input.atkHeld&&!p.blocking){
+    let lockReason=null;
+    if(inAct)lockReason="act:"+act.kind;
+    else if(p.swingT>0||p.atkCd>0)lockReason="recovery";
+    else if(input.atkHeld&&!p.blocking)lockReason="lightHeld";
       /* 按住輕擊自動連打＝持續出招承諾，防連打滑步（格擋中輕擊不觸發，不鎖） */
-      factor=p.z>12?.3:0;reason="lightHeld";
+    if(lockReason){
+      factor=p.z>12?.3:0;reason=lockReason;
+      /* 邊攻擊邊移動詞條（邊戰移形訣/裝備詞條「邊攻擊邊移動」）：全攻擊招式
+         執行與後搖期間方向鍵/搖桿可移動（含深度換位），比例隨詞條數值/寶石
+         等級量成長（取高＋溢出，上限 90%）；蓄力期間不生效，仍需蓄力移動
+         詞條（兩者區分）。無詞條維持攻擊定身。閃避自身位移不疊加方向移動。 */
+      if(!(inAct&&act.kind==="dodge")){
+        const am=(window.WUXIA_CHARGE_FLOAT&&WUXIA_CHARGE_FLOAT.stats().atkMove)||0;
+        if(am>factor){factor=Math.min(.9,am);reason="atkMove:"+lockReason;}
+      }
     }
   }
   G._moveLock={factor,reason};

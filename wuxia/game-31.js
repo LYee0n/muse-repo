@@ -16,10 +16,10 @@ function otherArt(){try{return typeof maOtherArt==="function"?maOtherArt():null;
   a.resource={name:"耐力/無雙勢",max:100,gain:"輕擊命中 +4、卸勢 +25、定身命中 +30；特殊技命中進無雙勢",spend:"旋槍連舞 20、閃避 10",cycle:"定身回耐力 → 特殊技挺槍進無雙勢 → 無雙勢旋槍多段 → 切回劍蓄力劍氣"};
   a.desc="機動與控場：定身武學技回復耐力並加速，特殊技命中進無雙勢改造蓄力旋槍，旋槍多段；與無名劍式同屬鋒銳成流派。";
   a=D("jiehuDao");
-  a.resource={name:"戰意",max:100,gain:"輕擊命中 +5、護盾吸收累積、武學技護盾 +40（與風雷槍式共用池）",spend:"特殊技吸附聚怪 40、三檔解鎖派生 20",cycle:"E 開護盾（25% 氣血 8 秒）回戰意 → 特殊技耗戰意吸附聚怪 → 蓄力三檔解鎖派生 → F 震盾派生；風雷摧鼓可觸發護盾感知強化"};
+  a.resource={name:"戰意",max:100,gain:"輕擊命中 +5、護盾吸收累積、武學技護盾 +40（與風雷槍式共用池）",spend:"特殊技吸附聚怪 40、三檔解鎖派生 20",cycle:"E 開護盾（25% 氣血 8 秒）回戰意 → 特殊技耗戰意吸附聚怪 → 蓄力三檔解鎖派生 → 再按同鍵震盾派生；風雷摧鼓可觸發護盾感知強化"};
   a.moves.martial.desc="護盾狀態（非攻擊）：開 25% 最大氣血護盾 8 秒並回戰意 40，護盾期間蓄力不中斷並增傷（護盾破裂即中斷），受擊反震開派生；有摧鼓時消耗摧鼓強化護盾（感知變形）";
-  a.moves.special.desc="←+K：耗戰意 40 刺地吸附周圍敵人至身前減速並旋斬，F 震盾派生";
-  a.moves.charged.desc="按住 K 蓄力三檔：震地蓄力劈，檔位升傷害範圍；三檔解鎖點按派生（F 震盾派生耗戰意 20 強化）；僅護盾存在時蓄力不中斷，護盾破裂即中斷";
+  a.moves.special.desc="←+K：耗戰意 40 刺地吸附周圍敵人至身前減速並旋斬，再按同鍵震盾派生";
+  a.moves.charged.desc="按住 K 蓄力三檔：震地蓄力劈，檔位升傷害範圍；三檔解鎖點按派生（再按同鍵震盾派生耗戰意 20 強化）；僅護盾存在時蓄力不中斷，護盾破裂即中斷";
   a.desc="護盾狀態式：武學鍵開護盾回戰意（非攻擊，與風雷槍式共用戰意），護盾期間蓄力不中斷增傷、受擊反震；特殊鍵耗戰意吸附聚怪。";
   a=D("fengleiQiang");
   a.resource.gain="命中 +3、嘲諷震懾 +25、特殊技命中 Boss 返還 15（與嗟夫刀式共用戰意池）";
@@ -27,7 +27,7 @@ function otherArt(){try{return typeof maOtherArt==="function"?maOtherArt():null;
   a.moves.charged.desc="按住 K 蓄力：多段連刺，末段獲摧鼓（蓄力增傷，觸發嗟夫護盾感知變形）；蓄力中可被中斷，釋放後短暫無敵";
   a=D("zhanxueDao");
   a.resource={name:"刀勢/熱血",max:100,gain:"輕擊命中 +6、滑鏟命中 +8（與破陣刀式共用刀勢池）",spend:"瞬身刀光 30（心法 Lv.10 減半），得熱血 12 秒增傷",cycle:"四段快斬累積刀勢 → E 滑鏟派生器（熱血時改刺高傷）→ ←+K 瞬身刀光得熱血 → 易武破陣鐵衣幻影追擊"};
-  a.moves.martial.desc="滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗；熱血期間結束再按改刺高傷（追加突刺）；可接 F 派生、輕擊或寶石秘技任意接續";
+  a.moves.martial.desc="滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗；熱血期間結束再按改刺高傷（追加突刺）；可接 同鍵再按，派生、輕擊或寶石秘技任意接續";
   a.moves.special.desc="←+K：耗刀勢 30 瞬身至敵後刀光必暴傾向，得熱血 12 秒（增傷，滑鏟改刺）";
   a.perception={condition:"刀勢 ≥30 或熱血中",name:"瞬身/熱血提示",desc:"特殊技亮起可瞬身刀光；熱血中滑鏟派生改刺"};
   a=D("pozhenDao");
@@ -37,7 +37,7 @@ function otherArt(){try{return typeof maOtherArt==="function"?maOtherArt():null;
   a.desc="鐵衣開關式：特殊鍵開關鐵衣姿態（減傷霸體＋幻影追擊，持續耗內力），武學鍵衝鋒破陣，蓄力二檔耗刀勢躍砸；與斬雪刀式共用刀勢與熱血。";
   a=D("zhibiShan");
   a.resource={name:"乘風",max:100,gain:"扇風刃命中 +6、重擊三段命中 +4、卸勢 +15（獨立資源，不與藥典/引魂露水共用）",spend:"風牆 10",cycle:"輕擊彈道累積乘風 → 風牆彈道增傷 → 輕蓄旋風/突進挑擊上滯骨 → 感知追擊（乘風五連）"};
-  a.moves.martial.desc="耗乘風 10：風牆 8 秒擊退近敵、阻擋投射與非精英敵人，騰空後跳帶閃避判定；彈道增傷 +20%（可疊 2 層，餵春色射擊），風牆結束得乘風狀態，F 派生空中追擊";
+  a.moves.martial.desc="耗乘風 10：風牆 8 秒擊退近敵、阻擋投射與非精英敵人，騰空後跳帶閃避判定；彈道增傷 +20%（可疊 2 層，餵春色射擊），風牆結束得乘風狀態，同鍵再按，派生空中追擊";
   a.moves.derivative[0].desc="空中追擊連段，命中回復乘風";
   if(a.xinfa)a.xinfa.tiers[2]="Lv.15：空中追擊命中回復乘風全滿";
   a=D("sangouDao");
@@ -118,7 +118,7 @@ _comboOrig.heavyRelease=function(){
   }
   if(art.id==="jiehuDao"&&t>=.72){
     au.jiehuUnlock=true;G.deriveWindow=Math.max(G.deriveWindow,2.2);
-    floater(p.x,p.y-74,"蓄力三檔！解鎖派生（F 耗戰意 20 強化）","#ffd76a",16);
+    floater(p.x,p.y-74,"蓄力三檔！解鎖派生鏈（再按 K 耗戰意 20 強化）","#ffd76a",16);
   }
   if(art.id==="pozhenDao"&&t>=.72){
     const cost=G.time<au.reixueUntil?20:40;
@@ -159,7 +159,7 @@ _comboOrig.martial=function(){
   if(art.id==="jiehuDao"&&cast&&buff.cuiguT>0){
     buff.cuiguT=0;buff.shieldAmt+=maxHp()*.15;buff.shieldT=Math.max(buff.shieldT,8);
     G.deriveWindow=Math.max(G.deriveWindow,2);
-    floater(p.x,p.y-80,"感知·摧鼓破陣！護盾強化 F 派生","#7fd8b8",17);
+    floater(p.x,p.y-80,"感知·摧鼓破陣！護盾強化 同鍵再按，派生","#7fd8b8",17);
     calliFx("摧鼓破陣","#7fd8b8",36);
   }
   if(art.id==="zhanxueDao"&&cast&&G.time<au.reixueUntil){

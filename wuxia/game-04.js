@@ -940,7 +940,7 @@ function doDerive(){
     meleeSwing({angle:aimAngle(),arc:150,dmgMult:2.1*(1+xinfaVal("derive")),postureMult:2.6,critForce:true,flow:10,tags:["近戰","卸勢"],fxKind:"derive",fxPower:.85,fxEmpowered:true});
     floater(p.x,p.y-52,"感知反制·"+movesOf(curWeapon().def).counter+"！","#7fd8b8",19);return;
   }
-  if(G.deriveWindow<=0){toast("派生窗口未開——先施展武學技、重擊或易武，再按 F 追擊。");return;}
+  if(G.deriveWindow<=0){toast("派生窗口未開——先施展武學技、重擊或易武，再同鍵再按追擊。");return;}
   G.deriveWindow=0;
   if(empowered)G.flow[path]-=30;
   const mult=(empowered?1.65:1)*(1+xinfaVal("derive")+((G.supportFlags||{}).deriveDmg||0));

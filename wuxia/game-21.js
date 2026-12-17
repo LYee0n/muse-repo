@@ -31,12 +31,12 @@ const KG_BASE={light:"combo",heavy:"attack",charged:"charge",martial:"attack",
  special:"attack",derive:"derive",percept:"percept",swap:"swap"};
 const KG_SLOTS=["light","heavy","charged","martial","special","derive","percept","swap"];
 const KG_SLOT_KEY={light:"輕擊 J",heavy:"重擊 K",charged:"按住 K",martial:"武學 E",
- special:"特殊 ←+K",derive:"派生 F",percept:"感知",swap:"易武 R"};
+ special:"特殊 ←+K",derive:"派生鏈",percept:"感知",swap:"易武 R"};
 const KG_SLOT_SHORT={light:"輕",heavy:"重",charged:"蓄",martial:"武",
  special:"特",derive:"派",percept:"感",swap:"易"};
 /* 逐套鍵位語義：未列槽位＝通用文法；baseline＝基準型保留 */
 const KG_GRAMMAR={
- wumingJian:{baseline:true,note:"基準型（通用文法對照）：輕連段、重蓄力劍氣、武飛劍突進、特退身劍氣"},
+ wumingJian:{baseline:true,note:"基準型（通用文法對照）：輕連段、重蓄力劍氣、武飛劍突進、特退亦有方"},
  jiuhengJian:{heavy:"accumulate",special:"detonate",note:"特殊鍵＝血爆引爆（前置：5 層流血）；重擊鍵疊層"},
  wumingQiang:{baseline:true,note:"基準型（通用文法）：武學鍵定身控場回耐力"},
  jingshenQiang:{martial:"accumulate",special:"spend",note:"武學鍵＝階級累積器（舞槍連擊進階），特殊鍵依階結算"},
@@ -126,7 +126,7 @@ function kgRetuneMoves(){
     a.moves.heavy.tags=["狀態"];
     a.resource.spend="點按 K 嗔焰耗業火 30 開形態（冷卻 5 秒）；滿 100 自動開形態 8 秒";
     a.resource.cycle="五段連斬累積業火 → 點按 K 嗔焰點燃（無攻擊）開形態連打 → 踢刀派生";
-    a.routes.unshift("輕擊累積業火 30 → 點按 K 嗔焰點燃（狀態，無攻擊）→ 形態中五段連斬附燃燒 → F 斷罪追斬");
+    a.routes.unshift("輕擊累積業火 30 → 點按 K 嗔焰點燃（狀態，無攻擊）→ 形態中五段連斬附燃燒 → 再按 E 斷罪追斬");
     delete a._movesObj;
   }
   if(a=A("chunseSan")){
@@ -140,7 +140,7 @@ function kgRetuneMoves(){
   if(a=A("duanshuiDao")){
     a.moves.heavy.name="重斬連揮·長按持續";
     a.moves.heavy.desc="點按 K 重斬連揮；按住 K 長按持續揮刀（持續輸入型，每段耗狂飲 3 延續、命中回狂飲），鬆開以蓄力拔刀斬收尾";
-    a.routes.unshift("按住 K 長按持續揮刀累積狂飲 → 鬆開拔刀斬 → 酩酊 F 抽刀斷水");
+    a.routes.unshift("按住 K 長按持續揮刀累積狂飲 → 鬆開拔刀斬 → 酩酊輕擊末段再按 J 抽刀斷水");
     delete a._movesObj;
   }
   if(a=A("jiuhengJian")){
@@ -149,19 +149,19 @@ function kgRetuneMoves(){
   if(a=A("xingyunBiao")){
     a.moves.special.desc="←+K：響指引爆（引爆鍵）——前置需場上有失魂/失魂落魄目標，無前置不可施展（不耗冷卻）；失魂落魄引爆高傷破防進屏息";
   }
-  if(a=A("quyeQiang"))a.moves.martial.desc="立架架勢（非攻擊）：姿勢 1.2 秒成功格擋/卸勢後 F 連續反擊派生；架勢期間招式列顯示架勢剩餘";
-  if(a=A("zhibiShan"))a.moves.martial.desc="風牆地形：生成風牆擊退近敵、阻擋投射與非精英敵人，借力騰空後跳獲乘風，F 派生空中追擊";
+  if(a=A("quyeQiang"))a.moves.martial.desc="立架架勢（非攻擊）：姿勢 1.2 秒成功格擋/卸勢後同鍵再按，連續反擊派生；架勢期間招式列顯示架勢剩餘";
+  if(a=A("zhibiShan"))a.moves.martial.desc="風牆地形：生成風牆擊退近敵、阻擋投射與非精英敵人，借力騰空後跳獲乘風，同鍵再按，派生空中追擊";
   if(a=A("fengleiQiang"))a.moves.martial.desc="嘲諷震懾：震波嘲諷附近敵人走向你的深度帶並獲戰意（仇恨鍵，非主攻）；重勢流派聯動時減傷";
   if(a=A("jingshenQiang"))a.moves.martial.desc="階級累積器：舞槍六段掃劈，結束依連擊數給三階增益（滴水/湧泉/江流），特殊鍵依階結算";
   if(a=A("yaodianShan"))a.moves.special.desc="←+K：治療鍵——耗露水 50 持續回復＋護盾（非攻擊）";
-  if(a=A("yinhunSan"))a.moves.martial.desc="增傷狀態＋治療（非純攻擊）：自身增傷 12 秒並回復；增傷期間 F 追加袖劍";
+  if(a=A("yinhunSan"))a.moves.martial.desc="增傷狀態＋治療（非純攻擊）：自身增傷 12 秒並回復；增傷期間輕擊末段再按 J 追加袖劍";
   if(a=A("youchunSan")){
     a.moves.martial.desc="葬花狀態：12 秒霸體，輕擊自動丟迴旋傘來回傷（每把耗殘紅 15）";
     a.moves.special.desc="←+K：幻影換位——場上有幻影傘時與之交換位置與深度帶，再按換回並原地傷害；無幻影時撐傘旋轉聚怪";
   }
   if(a=A("youchenBiao"))a.moves.special.desc="←+K：召喚維持——耗恩字牌 1 召喚鼠鼠協攻 14 秒，每次輕擊鑽出攻擊（維持中招式列顯示剩餘）";
   if(a=A("chuixiangQuan"))a.moves.charged.desc="按住 K 蓄力：耗天志 2 的蓄力重拳（資源花費型），命中天威狀態敵人強化；天志不足不可施展";
-  if(a=A("xuanshenQuan"))a.moves.special.desc="←+K：醉臥姿態——酩酊限定前踢倒地醉臥帶閃避判定，成功閃避觸發鷹隼，F 地趟/點將派生；非酩酊時後撤飲酒";
+  if(a=A("xuanshenQuan"))a.moves.special.desc="←+K：醉臥姿態——酩酊限定前踢倒地醉臥帶閃避判定，成功閃避觸發鷹隼，再按 ←+K 地趟/點將派生；非酩酊時後撤飲酒";
 }
 
 /* ---------- 新增刀法：嗟夫/破陣/斬雪（文件 §3 刀法偏離點） ---------- */
@@ -179,13 +179,13 @@ function kgL(name,range,arc,tags){
 const KG_DAO_ARTS=[
 {id:"jiehuDao",name:"嗟夫刀式",weaponType:"dao",path:"zhong",role:"護盾蓄力 · 吸附聚怪",
  desc:"護盾狀態式：武學鍵開護盾（非攻擊），護盾期間蓄力不中斷增傷（護盾破裂即中斷）、受擊反震；特殊鍵吸附聚怪。與風雷槍式同屬重勢流派。",
- resource:{name:"戰意",max:100,gain:"輕擊命中 +5、護盾吸收傷害累積",spend:"開護盾耗戰意 40",cycle:"輕擊累積戰意 → E 開護盾狀態 → 護盾中蓄力下劈/吸附聚怪 → F 震盾派生"},
+ resource:{name:"戰意",max:100,gain:"輕擊命中 +5、護盾吸收傷害累積",spend:"開護盾耗戰意 40",cycle:"輕擊累積戰意 → E 開護盾狀態 → 護盾中蓄力下劈/吸附聚怪 → 再按同鍵震盾派生"},
  moves:{
   light:[kgL("嗟夫橫掃",96,120),kgL("嗟夫回劈",98,116),kgL("嗟夫沉劈",102,104,["近戰","範圍"])],
   heavy:{name:"沉刀下劈",desc:"點按 K：沉刀下劈擊退",tags:["近戰","範圍"]},
   charged:{name:"蓄力震劈",desc:"按住 K 蓄力：震地蓄力劈；僅護盾存在時蓄力不中斷並增傷，護盾破裂即中斷（無護盾可被中斷）",tags:["近戰","範圍","蓄力"]},
   martial:{name:"嗟夫護盾",cd:12,cost:0,desc:"護盾狀態（非攻擊）：耗戰意 40 開護盾 6 秒吸收傷害，護盾期間蓄力不中斷並增傷（護盾破裂即中斷），受擊反震開派生",tags:["護盾","狀態"]},
-  special:{name:"吸附聚怪",desc:"←+K：吸附周圍敵人至身前並旋斬，獲戰意；F 震盾派生",tags:["控制","範圍"]},
+  special:{name:"吸附聚怪",desc:"←+K：吸附周圍敵人至身前並旋斬，獲戰意；再按同鍵震盾派生",tags:["控制","範圍"]},
   derivative:[{trigger:"護盾反震/吸附後",name:"震盾派生",desc:"震地派生擊退周身，護盾越厚傷害越高"}],
   perception:{condition:"護盾存在時被攻擊",name:"護盾反震",desc:"自動反震周身並開啟派生窗（冷卻 8 秒）"},
   swap:{name:"切入橫掃護盾",desc:"易武切入橫掃並凝小護盾"},
@@ -193,8 +193,8 @@ const KG_DAO_ARTS=[
   commands:kgCmds("疾風劈","撩天刀","迎鋒斷空","吸附聚怪","掃堂滾刀","震地劈","墜刀震地","踏浪追劈","撩空刀")},
  skills:[["盾擊連斬","盾","rush3",4.5,14,"突進連斬三段累積戰意"],["吸附刀浪","吸","sweep",6,16,"大範圍橫掃吸附敵人"],
   ["鐵壁護盾","壁","guard",8,12,"架勢格擋並凝護盾"],["嗟夫刀雨","嗟","rain",15,42,"刀影自天而降轟擊區域"]],
- routes:["輕擊累積戰意 → E 開護盾（狀態）→ 蓄力震劈霸體 → ←+K 吸附聚怪 → F 震盾派生",
-  "護盾反震感知 → F 震盾 → R 易武切風雷槍嘲諷",
+ routes:["輕擊累積戰意 → E 開護盾（狀態）→ 蓄力震劈霸體 → ←+K 吸附聚怪 → 再按同鍵震盾派生",
+  "護盾反震感知 → 再按同鍵震盾 → R 易武切風雷槍嘲諷",
   "寶石插入：護盾狀態取消窗插入寶石秘技 → 蓄力震劈接回"],
  synergy:{pairPath:"zhong",effect:"與風雷槍式同屬重勢：護盾期間嘲諷減傷疊加、吸附接下砸易傷"},
  unlock:{type:"start",hint:"初始自帶（刀的起始武學）",price:0},gemTags:["護盾","控制","範圍"],
@@ -206,7 +206,7 @@ const KG_DAO_ARTS=[
   light:[kgL("破陣掃劈",98,124),kgL("破陣橫掃",100,120),kgL("破陣回身劈",102,110,["近戰","範圍"])],
   heavy:{name:"破陣下砸",desc:"點按 K：下砸擊倒，高破勢",tags:["近戰","範圍"]},
   charged:{name:"蓄力衝鋒斬",desc:"按住 K 蓄力：衝鋒斬貫穿整列；僅鐵衣開啟期間蓄力不中斷（霸體狀態），未開鐵衣可被中斷",tags:["近戰","位移","蓄力"]},
-  martial:{name:"破陣衝鋒",cd:12,cost:0,desc:"衝鋒撞擊擊倒，結束感應 F 破陣追劈",tags:["近戰","位移"]},
+  martial:{name:"破陣衝鋒",cd:12,cost:0,desc:"衝鋒撞擊擊倒，結束感應 再按 E 破陣追劈",tags:["近戰","位移"]},
   special:{name:"鐵衣姿態",desc:"←+K：鐵衣狀態開關——開啟減傷 45% 且霸體不僵直，每秒耗內力 3；再按關閉，關閉後冷卻 6 秒才可再開",tags:["狀態","護盾"]},
   derivative:[{trigger:"衝鋒命中後",name:"破陣追劈",desc:"追劈兩段，鐵衣期間增傷"}],
   perception:{condition:"鐵衣開啟",name:"鐵衣承傷",desc:"承傷不僵直，招式列顯示鐵衣狀態"},
@@ -215,7 +215,7 @@ const KG_DAO_ARTS=[
   commands:kgCmds("衝鋒劈","撩天刀","迎鋒斷空","鐵衣姿態","掃堂滾刀","震地劈","墜刀破陣","踏浪追劈","撩空刀")},
  skills:[["破陣連劈","破","rush3",4.5,14,"突進連劈三段"],["橫掃千軍","掃","sweep",5.5,17,"超大範圍橫掃"],
   ["鐵衣架勢","鐵","guard",8,12,"架勢格擋減傷"],["破陣刀雨","陣","rain",15,40,"刀影轟擊區域"]],
- routes:["←+K 開鐵衣（狀態開關）→ E 破陣衝鋒 → F 追劈 → 內力將盡 ←+K 關鐵衣易武",
+ routes:["←+K 開鐵衣（狀態開關）→ E 破陣衝鋒 → 再按 E 追劈 → 內力將盡 ←+K 關鐵衣易武",
   "鐵衣承傷蓄力衝鋒斬貫穿 → 掃劈三段",
   "寶石插入：鐵衣狀態取消窗插入寶石秘技 → 衝鋒接回"],
  synergy:{pairPath:"zhong",effect:"與重勢武學成流派：鐵衣期間削架勢強化"},
@@ -228,7 +228,7 @@ const KG_DAO_ARTS=[
   light:[kgL("斬雪一式",92,96),kgL("斬雪二式",94,100),kgL("斬雪三式",96,104),kgL("斬雪收刀",98,96)],
   heavy:{name:"斬雪快斬",desc:"點按 K：快斬擊退",tags:["近戰"]},
   charged:{name:"居合蓄力",desc:"按住 K 蓄力：居合拔刀斬，蓄滿必暴傾向；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體）",tags:["近戰","蓄力"]},
-  martial:{name:"滑鏟派生",cd:9,cost:0,desc:"滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗，可接 F 派生、輕擊或寶石秘技任意接續",tags:["近戰","位移","派生"]},
+  martial:{name:"滑鏟派生",cd:9,cost:0,desc:"滑鏟派生器：滑鏟位移擊倒並開啟派生/取消窗，可接 同鍵再按，派生、輕擊或寶石秘技任意接續",tags:["近戰","位移","派生"]},
   special:{name:"瞬身刀光",desc:"←+K：耗刀勢 30 瞬身至敵後刀光必暴傾向",tags:["近戰","位移"]},
   derivative:[{trigger:"滑鏟命中後",name:"雪落追斬",desc:"追斬兩段，命中回刀勢"}],
   perception:{condition:"刀勢滿 30",name:"瞬身提示",desc:"特殊技亮起，可瞬身刀光"},
@@ -237,7 +237,7 @@ const KG_DAO_ARTS=[
   commands:kgCmds("疾風劈","撩天刀","迎鋒斷空","瞬身刀光","掃堂滾刀","震地劈","墜刀斬雪","踏浪追劈","撩空刀")},
  skills:[["雪影連斬","雪","rush3",4.2,14,"突進連斬三段"],["居合刀氣","居","proj",4,20,"刀氣直線貫穿"],
   ["滑鏟挑飛","滑","launch",6,16,"前方上挑整片敵人"],["斬雪刀雨","斬","rain",15,40,"刀影轟擊區域"]],
- routes:["E 滑鏟派生器 → F 雪落追斬 → 輕擊四段 → ←+K 瞬身刀光",
+ routes:["E 滑鏟派生器 → 再按 E 雪落追斬 → 輕擊四段 → ←+K 瞬身刀光",
   "滑鏟取消插入寶石秘技 → 居合蓄力收尾",
   "輕擊兩段 → R 易武切無名劍蓄力劍氣 → 切回滑鏟派生"],
  synergy:{pairPath:"feng",effect:"與鋒銳武學成流派：滑鏟派生窗延長、瞬身回刀勢"},
@@ -348,14 +348,14 @@ function kgDaoMartial(art){
     dashBelt(sg*235,0,.26);speedFx(p.x,p.y,sg,15,weaponVfx(def).c);
     swing({range:140,arc:120,dmgMult:1.75,knock:460,postureMult:2.2,flow:9,
       tags:["近戰","位移"],fxKind:"martial",fxPower:.7},{martial:true,knockdown:true});
-    floater(p.x,p.y-64,"破陣衝鋒！F 破陣追劈","#d9a441",16);
+    floater(p.x,p.y-64,"破陣衝鋒！再按 E 破陣追劈","#d9a441",16);
     maOpenDerive("pozhenDerive",art.id,1.8);
   }else{
     dashBelt(sg*265,0,.28);speedFx(p.x,p.y,sg,16,"#dfe9ec");
     dustPuff(p.x,p.y,12,sg);
     swing({range:136,arc:128,dmgMult:1.25,knock:320,postureMult:1.7,flow:8,
       tags:["近戰","位移","派生"],fxKind:"derive",fxPower:.6},{martial:true,knockdown:true});
-    floater(p.x,p.y-64,"滑鏟派生器！F 派生/輕擊/寶石任意接","#dfe9ec",16);
+    floater(p.x,p.y-64,"滑鏟派生器！同鍵再按，派生/輕擊/寶石任意接","#dfe9ec",16);
     kgPose("slide",.52);
     maOpenDerive("zhanxueDerive",art.id,maXinfaLv(art)>=5?2.3:1.8);
   }
@@ -376,7 +376,7 @@ function kgDaoSpecial(art){
       tags:["控制","範圍"],fxKind:"spin",fxPower:.7});
 
     groundRing(p.x,p.y,220,"#d9a441",.65,5);
-    floater(p.x,p.y-68,"吸附聚怪！耗戰意 40 · 減速 F 震盾派生","#ffd76a",16);
+    floater(p.x,p.y-68,"吸附聚怪！耗戰意 40 · 減速 再按同鍵震盾派生","#ffd76a",16);
     kgPose("terrain",.6);
     maOpenDerive("jiehuDerive",art.id,1.8);
   }else if(art.id==="pozhenDao"){
@@ -767,7 +767,7 @@ damagePlayer=function(amount,opts){
       buff.perceptCd=8;
       maAoe(p.x,p.y,160,.9,{knock:340,posture:46},{perception:true});
       airRing(p.x,p.y,p.z+60,100,"#d9a441",.55);domeFx("#d9a441");
-      floater(p.x,p.y-68,"感知·護盾反震！F 震盾派生","#ffd76a",17);
+      floater(p.x,p.y-68,"感知·護盾反震！再按同鍵震盾派生","#ffd76a",17);
       maOpenDerive("jiehuDerive",art.id,1.8);
     }else floater(p.x,p.y-56,"嗟夫護盾抵擋","#ffd76a",15);
     if(buff.shieldAmt<=0)buff.shieldT=0;

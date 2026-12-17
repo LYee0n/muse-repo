@@ -8,8 +8,39 @@ function resize(){
 addEventListener("resize",resize);resize();
 
 function drawWeaponShape(def,len){
-  ctx.strokeStyle="#5a4632";ctx.lineWidth=3.4;ctx.lineCap="round";
   const id=def.id;
+  if(id==="jian"||id==="jian2"){
+    /* 修長劍形（對照定裝圖）：刃佔全長近九成、菱形截面＋中脊線、
+       金護手盤、纏繩握柄、劍首玉珠；不再是半截柄桿＋短刃的短棒。 */
+    const tip=len,guard=9;
+    ctx.beginPath();
+    ctx.moveTo(guard,-2.6);
+    ctx.lineTo(tip-13,-1.7);ctx.quadraticCurveTo(tip-4,-.9,tip,0);
+    ctx.quadraticCurveTo(tip-4,.9,tip-13,1.7);ctx.lineTo(guard,2.6);
+    ctx.closePath();
+    const grd=ctx.createLinearGradient(0,-3,0,3);
+    grd.addColorStop(0,"#f4f8f9");grd.addColorStop(.48,def.color);
+    grd.addColorStop(.52,"#9fb4bc");grd.addColorStop(1,"#e6eef0");
+    ctx.fillStyle=grd;ctx.fill();
+    ctx.strokeStyle="rgba(32,40,44,.75)";ctx.lineWidth=1;ctx.stroke();
+    ctx.strokeStyle="rgba(90,115,124,.85)";ctx.lineWidth=1.1;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(guard+2,0);ctx.lineTo(tip-9,0);ctx.stroke();
+    ctx.fillStyle="#a87c2f";ctx.strokeStyle="#5e4517";ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(guard,0,3.2,7.6,0,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#c9a24a";
+    ctx.beginPath();ctx.ellipse(guard-.8,0,1.6,5.4,0,0,6.29);ctx.fill();
+    ctx.strokeStyle="#2e3a4a";ctx.lineWidth=4.6;
+    ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(guard-2,0);ctx.stroke();
+    ctx.strokeStyle="rgba(190,205,215,.55)";ctx.lineWidth=1.2;
+    for(let i=0;i<4;i++){ctx.beginPath();
+      ctx.moveTo(-6+i*3.4,-2.1);ctx.lineTo(-4.4+i*3.4,2.1);ctx.stroke();}
+    ctx.fillStyle="#a87c2f";ctx.strokeStyle="#5e4517";ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(-10.5,0,3.4,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#7fb8a8";
+    ctx.beginPath();ctx.arc(-10.5,0,1.5,0,6.29);ctx.fill();
+    return;
+  }
+  ctx.strokeStyle="#5a4632";ctx.lineWidth=3.4;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.72,0);ctx.stroke();
   ctx.fillStyle=def.color;ctx.strokeStyle=def.color;
   const tip=len;
@@ -21,9 +52,6 @@ function drawWeaponShape(def,len){
     case "dao":case "yue":
       ctx.beginPath();ctx.moveTo(len*.55,0);ctx.quadraticCurveTo(len*.85,-11,tip,-3);
       ctx.quadraticCurveTo(len*.82,4,len*.58,4);ctx.closePath();ctx.fill();break;
-    case "jian":case "jian2":
-      ctx.beginPath();ctx.moveTo(len*.5,-3);ctx.lineTo(tip,0);ctx.lineTo(len*.5,3);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#a87c2f";ctx.fillRect(len*.46,-6,4,12);break;
     case "ji":
       ctx.beginPath();ctx.moveTo(len*.72,-4);ctx.lineTo(tip,0);ctx.lineTo(len*.72,4);ctx.closePath();ctx.fill();
       ctx.beginPath();ctx.arc(len*.7,-9,9,-.4,2.4);ctx.lineWidth=3.4;ctx.stroke();break;
@@ -839,7 +867,7 @@ function drawPlayer(vw,vh){
     glowColor:chargeT0>0?PATHS[def.path].color:auraCol,
     glowAmt:chargeT0>0?.35+chargeT0*.65:(G.flowFull>0?.55:0)});
   ctx.globalAlpha=1;
-  const bodyY=gy-p.z*.92-66*sc;
+  const bodyY=gy-p.z*.92-72*sc;
   if(p.blocking||G.buffs.block>0){
     ctx.strokeStyle=p.deflectT>0?"#7fd8b8":"#ecd28a";ctx.lineWidth=p.deflectT>0?4.5:3;
     ctx.beginPath();ctx.arc(x,bodyY,52*sc,p.faceSign>0?-1.15:Math.PI-1.15,p.faceSign>0?1.15:Math.PI+1.15);ctx.stroke();
@@ -885,7 +913,7 @@ function drawPlayer(vw,vh){
     ctx.fillStyle=winCol;
     ctx.font="900 15px 'Noto Serif TC'";ctx.textAlign="center";
     ctx.strokeStyle="rgba(0,0,0,.65)";ctx.lineWidth=3;
-    const t=G.perceptWindow>0?"F "+movesOf(def).counter:"F "+deriveName(def);
+    const t=G.perceptWindow>0?"F "+movesOf(def).counter:(G._chain?"再按 "+G._chain.key+" "+G._chain.name:"同鍵再按，派生");
     ctx.strokeText(t,x,gy-p.z*.92-140*sc+Math.sin(G.time*8)*2);
     ctx.fillText(t,x,gy-p.z*.92-140*sc+Math.sin(G.time*8)*2);
   }

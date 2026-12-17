@@ -66,7 +66,7 @@ styleInfo=function(){
   if(a.path===b.path){
     let name=PATHS[a.path].style,bonus=PATHS[a.path].bonus;
     if(maDualPair()){name="雙槍鋒銳流";
-      bonus="槍勢共用、鋒銳雙派生同時感應任選（F 本派生 / G 切換派生），派生疊印記結算必暴";}
+      bonus="槍勢共用、鋒銳雙派生同時感應任選（同鍵本派生鏈 / G 副武學派生鏈），派生疊印記結算必暴";}
     else if(a.id==="wumingJian"||b.id==="wumingJian")
       bonus+="；易武劍氣三道、耐力互通加速回復";
     return{active:true,path:a.path,name,bonus};
@@ -289,7 +289,7 @@ damagePlayer=function(amount,opts){
     if(color!=="gold"){
       G.perceptWindow=1.6;flowGain(20);maGainQiangshi(15);
       G.slowmo=Math.max(G.slowmo,.5);G.hitstop=Math.max(G.hitstop,.07);
-      floater(p.x,p.y-52,"立架卸勢！F 反擊派生","#7fd8b8",20);
+      floater(p.x,p.y-52,"立架卸勢！再按 E 立架反擊","#7fd8b8",20);
       if(typeof sfxDeflect==="function")sfxDeflect();
       spawnMat(p.x+p.faceSign*34,p.y,"spark",20,p.faceSign,1.5);
       airRing(p.x,p.y,p.z+60,70,"#7fd8b8",.5);domeFx("#7fd8b8");
@@ -416,7 +416,7 @@ drawPlayer=function(vw,vh){
   if(!G||!G.maBuff)return;
   const p=G.player,buff=G.maBuff;
   const x=projX(p.x,vw),gy=projY(p.y,vh),sc=projScale(p.y);
-  const bodyY=gy-p.z*.92-66*sc;
+  const bodyY=gy-p.z*.92-72*sc;
   if(buff.shieldT>0){
     ctx.strokeStyle="rgba(191,227,216,.9)";ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(x,bodyY,50*sc,70*sc,0,0,6.29);ctx.stroke();

@@ -273,7 +273,7 @@ $("#actionBar").innerHTML=`
 <button class="act-btn" id="heavyBtn" aria-label="重擊蓄力（按住 K，空中為落下攻擊）"><span class="key">K</span><span class="ic">重</span><span class="nm" id="heavyNm">重擊蓄力</span></button>
 <button class="act-btn" id="martialBtn" aria-label="武學技（E）"><span class="key">E</span><span class="ic">武</span><span class="nm" id="martialNm">武學技</span></button>
 <button class="act-btn" id="blockBtn" aria-label="格擋與卸勢（L，點按卸勢）"><span class="key">L</span><span class="ic">卸</span><span class="nm">格擋/卸勢</span></button>
-<button class="act-btn" id="deriveBtn" aria-label="派生追擊或處決（F）"><span class="key">F</span><span class="ic">派</span><span class="nm" id="deriveNm">派生</span></button>
+<button class="act-btn" id="deriveBtn" aria-label="處決或感知反制（F）；派生為同鍵再按"><span class="key">F</span><span class="ic">鏈</span><span class="nm" id="deriveNm">派生鏈</span></button>
 <button class="act-btn" id="swapBtn" aria-label="易武切換（R）"><span class="key">R</span><span class="ic">易</span><span class="nm" id="swapNm">易武</span></button>
 <button class="act-btn" id="atkBtn" aria-label="輕擊（左鍵或 J）"><span class="key">J</span><span class="ic">攻</span><span class="nm" id="lightNm">輕擊連段</span></button>`;
 const hold=(id,down,up)=>{const el=$(id);

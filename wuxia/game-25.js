@@ -19,6 +19,7 @@ const CF_GEMS=[
 {id:"xubuduan",name:"蓄勢不中斷訣",cat:"shou",rarity:"rare",mods:{chargeUninterrupt:1},desc:"質變·蓄力不中斷：鑲上後蓄力受擊不中斷（仍承傷），蓄力流派成立；未鑲時蓄力是風險操作",tags:["蓄力"]},
 {id:"xudang",name:"蓄力檔位訣",cat:"lei",rarity:"rare",mods:{chargeTier:1},desc:"質變·蓄力檔位 +1：釋放時蓄力檔位視為高一檔（已滿檔溢出轉派生窗與回內力）",tags:["蓄力"]},
 {id:"xuyi",name:"蓄力移形訣",cat:"ying",rarity:"rare",mods:{chargeMove:.5,dmg:-.08},desc:"質變·蓄力可移動：蓄力期間可方向移動（鍵盤/搖桿），移速為常速 50%，寶石等級提升至 80%（Lv.5）；無此詞條蓄力定身。與蓄勢不中斷訣疊加成完整蓄力流派，招式傷害 -8%。取得：開局寶石袋贈一顆、兵器庫定向購、稀有掉落池",tags:["蓄力","位移"]},
+{id:"bianzhan",name:"邊戰移形訣",cat:"ying",rarity:"rare",mods:{atkMove:.4,dmg:-.05},desc:"質變·邊攻擊邊移動：所有攻擊招式（輕擊連段/重擊/武學技/派生/寶石技）執行與後搖期間可方向移動（鍵盤/搖桿，含深度換位），移速為常速 40%，寶石等級量成長至約 69%（Lv.5）；蓄力期間不生效（需蓄力移動詞條，兩者區分）。無此詞條攻擊定身，招式傷害 -5%。取得：兵器庫定向購、稀有掉落池",tags:["近戰","位移"]},
 {id:"manxu",name:"滿蓄派生訣",cat:"kuang",rarity:"rare",mods:{fullChargeDerive:1},desc:"質變·滿蓄力派生：滿蓄力釋放追加派生一擊並開啟派生窗",tags:["蓄力"]}
 ];
 CF_GEMS.forEach(function(d){
@@ -45,6 +46,7 @@ const CF_AFFIX_POOL=[
 {k:"floatTime",label:"浮空時間",min:1,w:2,gen:function(r){return.08+.1*r;},fmt:function(v){return "+"+Math.round(v*100)+"%";}},
 {k:"airDrift",label:"空中位移",min:1,w:2,gen:function(r){return.2+.25*r;},fmt:function(v){return "+"+Math.round(v*100)+"%";}},
 {k:"chargeMove",label:"蓄力移動",min:1,w:2,slots:{boots:6,wrist:4,charm:2,armor:1},gen:function(r){return .42+.28*r;},fmt:function(v){return Math.round(Math.min(v,.8)*100)+"%";}},
+{k:"atkMove",label:"邊攻擊邊移動",min:1,w:2,slots:{boots:6,wrist:4,charm:2,armor:1},gen:function(r){return .30+.30*r;},fmt:function(v){return Math.round(Math.min(v,.75)*100)+"%";}},
 {k:"chargeTier",label:"蓄力檔位 +1",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
 {k:"fullChargeDerive",label:"滿蓄力派生",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
 {k:"chargeUninterrupt",label:"蓄力不中斷",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}}
@@ -111,7 +113,7 @@ return out;
 }
 /* ---------- 聚合：蓄力/浮空詞條 ---------- */
 function cfStats(){
-const st={chargeUninterrupt:0,chargeRate:0,chargeTier:0,chargeMove:0,chargeDR:0,
+const st={chargeUninterrupt:0,chargeRate:0,chargeTier:0,chargeMove:0,atkMove:0,chargeDR:0,
 fullChargeDerive:0,floatPower:0,floatPct:0,floatTime:0,airDrift:0,sources:{}};
 if(!G)return st;
 cfScanAffixes();
@@ -128,12 +130,22 @@ cmParts.push(Math.min(v,.8));
 if(!st.sources.chargeMove)st.sources.chargeMove=[];
 if(st.sources.chargeMove.indexOf(src)<0)st.sources.chargeMove.push(src);
 };
+const amParts=[];
+const addAtkMove=function(v,src){
+if(!v)return;
+amParts.push(Math.min(v,.75));
+if(!st.sources.atkMove)st.sources.atkMove=[];
+if(st.sources.atkMove.indexOf(src)<0)st.sources.atkMove.push(src);
+};
 cfActiveSupports().forEach(function(e){
 const m=e.def.mods||{};
 ["chargeUninterrupt","chargeTier","fullChargeDerive"].forEach(function(k){
 if(m[k])add(k,1,"寶石「"+e.def.name+"」");});
 if(m.chargeMove){const lv=e.gem?e.gem.level:Math.round(1+(e.scale-1)/.18);
 addMove(Math.min(.8,m.chargeMove*(1+(lv-1)*.15)),
+"寶石「"+e.def.name+"」Lv."+lv);}
+if(m.atkMove){const lv=e.gem?e.gem.level:Math.round(1+(e.scale-1)/.18);
+addAtkMove(Math.min(.75,m.atkMove*(1+(lv-1)*.18)),
 "寶石「"+e.def.name+"」Lv."+lv);}
 ["chargeDR","floatPower","floatTime","airDrift"].forEach(function(k){
 if(m[k])add(k,m[k]*e.scale,"寶石「"+e.def.name+"」");});
@@ -147,12 +159,16 @@ gearItems.forEach(function(item){
 const src="裝備詞條「"+(CF_AFFIX_POOL.find(function(d){return d.k===a.k;})||{}).label+"」（"+item.name+"）";
 if(a.k==="floatPowerNeg")add("floatPower",a.v,src);
 else if(a.k==="chargeMove")addMove(a.v,src+" "+Math.round(Math.min(a.v,.8)*100)+"%");
+else if(a.k==="atkMove")addAtkMove(a.v,src+" "+Math.round(Math.min(a.v,.75)*100)+"%");
 else add(a.k,a.v,src);
 });
 });
 if(cmParts.length){const mx=Math.max.apply(null,cmParts);
 const rest=cmParts.reduce(function(s,v){return s+v;},0)-mx;
 st.chargeMove=Math.min(.85,mx+rest*.25);st.chargeMoveParts=cmParts;}
+if(amParts.length){const mx=Math.max.apply(null,amParts);
+const rest=amParts.reduce(function(s,v){return s+v;},0)-mx;
+st.atkMove=Math.min(.9,mx+rest*.25);st.atkMoveParts=amParts;}
 st.chargeDR=Math.min(.7,st.chargeDR);
 st.floatTime=Math.max(-.4,Math.min(.6,st.floatTime));
 return st;
@@ -200,6 +216,12 @@ const st=cfStats();
 if(st.chargeMove>0)return"蓄力可移動 "+Math.round(st.chargeMove*100)+
 "%（來源："+(st.sources.chargeMove||[]).join("、")+"）";
 return"蓄力定身（可移動需寶石「蓄力移形訣」或裝備詞條「蓄力移動」）";
+}
+function cfAtkMoveText(){
+const st=cfStats();
+if(st.atkMove>0)return"邊攻擊邊移動 "+Math.round(st.atkMove*100)+
+"%（來源："+(st.sources.atkMove||[]).join("、")+"；蓄力期間需蓄力移動詞條）";
+return"攻擊定身（邊攻擊邊移動需寶石「邊戰移形訣」或裝備詞條「邊攻擊邊移動」）";
 }
 function cfChargeStatusText(){
 const info=cfUninterruptInfo();let base;
@@ -278,6 +300,7 @@ if(a.k==="chargeRate")affixRate+=a.v;});});
 G.supportFlags.chargeRate=(G.supportFlags.chargeRate||0)+affixRate;
 G.supportFlags.chargeUninterrupt=st.chargeUninterrupt;
 G.supportFlags.floatPower=st.floatPower;
+G.supportFlags.atkMove=st.atkMove;
 };
 /* ---------- 蓄力可移動 ---------- */
 const cfPrevEffSpeed=effSpeed;
@@ -491,7 +514,8 @@ const uninterruptOk=cfUninterruptInfo().ok;
 const cfBaseTitle=function(b){
 return (b.title||"").split("\n蓄力不中斷（來源")[0]
 .split("\n蓄力可被受擊中斷")[0].split("\n蓄力可移動")[0]
-.split("\n蓄力定身")[0].split("\n浮空力（基礎")[0];};
+.split("\n蓄力定身")[0].split("\n浮空力（基礎")[0]
+.split("\n邊攻擊邊移動")[0].split("\n攻擊定身")[0];};
 document.querySelectorAll("#skillBar [data-slot]").forEach(function(b){
 const slot=b.dataset.slot;
 const isCharge=slot==="heavy"||(slot==="light"&&art&&(art.id==="chunseSan"||art.id==="zhibiShan"));
@@ -507,8 +531,18 @@ badge.classList.toggle("on",ok);
 const ttl=cfBaseTitle(b)+"\n"+status+"\n"+floatText;
 if(b.title!==ttl)b.title=ttl;
 }
+if(slot==="light"&&!isCharge){
+let badge=b.querySelector(".cf-badge");
+const am=cfStats().atkMove;
+if(am>0){
+if(!badge){badge=document.createElement("span");badge.className="cf-badge";b.appendChild(badge);}
+const txt="邊移"+Math.round(am*100)+"%";
+if(badge.textContent!==txt)badge.textContent=txt;
+badge.classList.add("on");
+}else if(badge)badge.remove();
+}
 if(slot==="light"||slot==="derive"){
-const ttl=cfBaseTitle(b)+"\n"+floatText;
+const ttl=cfBaseTitle(b)+"\n"+floatText+"\n"+cfAtkMoveText();
 if(b.title!==ttl)b.title=ttl;
 }
 });
@@ -535,6 +569,7 @@ parts.push(info.ok?"蓄力<b>不中斷</b>（"+(info.sources.join("、")||"護�
 if(st.chargeRate)parts.push("蓄速 +"+Math.round(st.chargeRate*100)+"%");
 if(st.chargeTier)parts.push("檔位 +"+st.chargeTier);
 parts.push(st.chargeMove>0?"蓄力可移動 <b>"+Math.round(st.chargeMove*100)+"%</b>（"+(st.sources.chargeMove||[]).join("、")+"）":"蓄力定身");
+parts.push(st.atkMove>0?"邊打邊移 <b>"+Math.round(st.atkMove*100)+"%</b>（"+(st.sources.atkMove||[]).join("、")+"）":"攻擊定身");
 if(st.chargeDR)parts.push("蓄力減傷 "+Math.round(st.chargeDR*100)+"%");
 if(st.fullChargeDerive)parts.push("滿蓄派生");
 parts.push("浮空力 "+(st.floatPower>=0?"+":"")+Math.round(st.floatPower)+
@@ -560,7 +595,7 @@ cfEquippedGear().concat(curInst()?[curInst()]:[]).forEach(function(item){
 (item.cfAffixes||[]).forEach(function(a){
 affixes.push(item.name+"："+cfAffixText(a));});
 });
-return "<div class=\"build-sec cf-sec\"><h4>蓄力詞條 × 浮空量變"+
+return "<div class=\"build-sec cf-sec\"><h4>蓄力詞條 × 邊攻擊邊移動 × 浮空量變"+
 "<small> 蓄力不中斷是質變方向，浮空是連續數值</small></h4>"+
 "<p style=\"font-size:13.5px;line-height:1.85;color:var(--ink2);margin:0\">"+
 "<b>當前武學「"+(art?art.name:"—")+"」"+(art?art.moves.charged.name:"蓄力招")+"：</b>"+
@@ -570,6 +605,11 @@ cfChargeStatusText()+"。可蓄力招式預設受擊中斷（護盾/霸體狀態
 "<b>蓄力詞條家族：</b>蓄勢不中斷訣（質變）、蓄速訣（加速）、蓄力檔位訣（檔位 +1）、"+
 "蓄力移形訣（可移動 50%→80%，開局贈一顆、兵器庫定向購、稀有掉落池）、蓄力減傷訣、滿蓄派生訣；裝備詞條「蓄力移動」靴/護腕權重最高（兵器庫可購保證詞條移形靴），與寶石取高＋其餘 25% 疊加上限 85%，再疊蓄勢不中斷訣成完整蓄力流派；詞條池亦含其他蓄力/浮空類詞條"+
 (affixes.length?"（已裝備："+affixes.join("；")+"）":"")+"。<br>"+
+"<b>邊攻擊邊移動：</b>"+cfAtkMoveText()+"。質變詞條，兩條路徑：寶石「邊戰移形訣」"+
+"（常速 40%，等級量成長至約 69%，兵器庫定向購、稀有掉落池）與裝備詞條「邊攻擊邊移動」"+
+"（靴/護腕權重最高，數值依稀有度約 38%–60%，兵器庫可購保證詞條遊身靴）；"+
+"多來源取高＋其餘 25% 疊加上限 90%。全攻擊招式執行與後搖皆可方向移動（含深度換位），"+
+"與蓄力移動區分：蓄力期間本詞條不生效，仍需蓄力移動詞條；無詞條攻擊定身，方向鍵只作搓招緩衝。<br>"+
 "<b>浮空量變：</b>挑飛高度/浮空時間/空中位移依浮空力連續變化，敵人重量與架勢抗性抵銷，"+
 "衰減依浮空力與連擊數；沉墜輕挑飛接地面連段，沖天重挑飛接空中連段、落地倒地 OTG。</p>"+
 "<div class=\"cf-grid\">"+rows+"</div></div>";
@@ -646,6 +686,8 @@ const status=cfChargeStatusText();
 const chargeMoves=[(art?art.name+"蓄力招「"+art.moves.charged.name+"」":"蓄力招"),
 "武器蓄力技","春色傘式輕擊蓄力「春飛燕」"];
 const floatMoves=["輕擊末段挑飛","挑飛搓招","空中上挑","倒地 OTG 追擊"];
+if(d.mods&&d.mods.atkMove)return"逐招邊打邊移：輕擊連段、重擊、武學技、派生、寶石技全攻擊適用——"+
+cfAtkMoveText()+"（蓄力期間不生效，需蓄力移動詞條）";
 const isFloat=(d.tags||[]).indexOf("浮空")>=0&&!(d.mods&&d.mods.chargeUninterrupt);
 return isFloat?
 "逐招浮空："+floatMoves.join("、")+"——"+cfMoveFloatText():
@@ -655,7 +697,7 @@ const list=owned.length?owned.map(function(o){
 const d=gemDef(o.g);
 return "<div><b>"+d.name+"</b>（"+o.where+" Lv."+o.g.level+"）<span>"+d.desc+
 "；"+perMove(d)+"</span></div>";
-}).join(""):"<div><span>尚無蓄力/浮空寶石——精英/Boss 掉落、寶箱、商店取得；質變寶石「蓄勢不中斷訣」鑲上後蓄力流派成立。</span></div>";
+}).join(""):"<div><span>尚無蓄力/浮空/邊打邊移寶石——精英/Boss 掉落、寶箱、商店取得；質變寶石「蓄勢不中斷訣」鑲上後蓄力流派成立。</span></div>";
 /* 寶石卡本身補逐招行（預覽內可見） */
 box.querySelectorAll("button").forEach(function(btn){
 if(btn.querySelector(".cf-card-note"))return;
@@ -668,7 +710,7 @@ note.textContent=perMove(gemDef(hit.g));
 btn.appendChild(note);
 });
 const div=document.createElement("div");
-div.innerHTML="<div class=\"build-sec cf-gem-sec\"><h4>蓄力/浮空寶石 · 逐招提示</h4>"+
+div.innerHTML="<div class=\"build-sec cf-gem-sec\"><h4>蓄力/浮空/邊打邊移寶石 · 逐招提示</h4>"+
 "<div class=\"cf-grid\">"+list+"</div></div>";
 box.appendChild(div.firstChild);
 };
@@ -767,6 +809,9 @@ const e=G&&G.enemies[idx||0];if(!e)return null;
 e.hp=Math.max(e.hp,9999);e.downT=0;e.getupT=0;e.exhausted=0;
 const dealt=hitEnemy(e,1,{launch:base||560,knock:120,posture:10});
 return{dealt:dealt,z:e.z,vz:e.vz,last:e.cfLastFloat||null};},
-moveFloat:function(){return cfMoveFloatText();}
+moveFloat:function(){return cfMoveFloatText();},
+atkMove:function(){const st=cfStats();
+return{ratio:st.atkMove,parts:st.atkMoveParts||[],
+sources:st.sources.atkMove||[],text:cfAtkMoveText()};}
 };
 })();

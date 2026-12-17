@@ -22,7 +22,7 @@ const GR_GEMS=[
  desc:"文法質變·輕擊鍵改為可蓄力：按住 J 蓄檔（點按仍連段），鬆開釋放蓄力輕擊（檔位越高範圍/浮空/回資源越多，蓄力可被受擊中斷）；春色傘式原生蓄力時改為命中回繁花強化"},
 {id:"ranxin",name:"燃心訣",cat:"kuang",rarity:"legendary",grammar:true,mods:{},slot:"heavy",fn:"state",
  fnLabel:"狀態·點燃",tags:["狀態"],
- desc:"文法質變·重擊鍵改為狀態點燃：點按 K 耗武學資源點燃燃心狀態（無攻擊，期間輕擊附燃燒並回資源），原重擊併入派生（點燃後 F 追加原重擊）；按住 K 仍蓄力"},
+ desc:"文法質變·重擊鍵改為狀態點燃：點按 K 耗武學資源點燃燃心狀態（無攻擊，期間輕擊附燃燒並回資源），原重擊併入派生（點燃後同鍵再按，追加原重擊）；按住 K 仍蓄力"},
 {id:"jiashi",name:"架勢訣",cat:"shou",rarity:"legendary",grammar:true,mods:{},slot:"special",fn:"stance",
  fnLabel:"架勢",tags:["架勢","卸勢"],
  desc:"文法質變·特殊鍵改為架勢：←+K 立架 1.2 秒，架勢期間卸勢成功立即觸發原特殊技（同鍵變形）；架勢未卸勢則不耗原特殊冷卻"},
@@ -142,7 +142,7 @@ function grResRef(art){
         }
         if(ma2Key==="kuangyin"&&G.ma2.res.kuangyin>=60&&G.ma2.buff.mingdingT<=0){
           G.ma2.buff.mingdingT=8;
-          banner("酩酊","派生開啟：F 抽刀斷水 / 地趟掃腿");
+          banner("酩酊","派生鏈開啟：輕擊末段再按 J 抽刀斷水 / 醉臥後再按 ←+K 地趟掃腿");
           calliFx("酩酊","#e8cf96",38);
         }
       }};
@@ -260,7 +260,7 @@ function grGrammarTableHtml(art,inst){
   const d=gr.def,m=art.moves;
   const rows={
     xushi:"輕擊 J：連段 → <b>可蓄力</b>（按住蓄檔、鬆開釋放蓄力輕擊；點按仍連段）",
-    ranxin:"重擊 K："+m.heavy.name+" → <b>狀態·燃心點燃</b>（無攻擊）；原重擊併入派生 F；按住 K 仍蓄力「"+m.charged.name+"」",
+    ranxin:"重擊 K："+m.heavy.name+" → <b>狀態·燃心點燃</b>（無攻擊）；原重擊併入重擊派生鏈（再按 K）；按住 K 仍蓄力「"+m.charged.name+"」",
     jiashi:"特殊 ←+K："+m.special.name+" → <b>架勢</b>（卸勢成功觸發原特殊「"+m.special.name+"」）",
     zhaohuan:"武學 E："+m.martial.name+" → <b>召喚·脫手維持</b>（原地周期打擊，自身可易武）",
     yinbao:"特殊 ←+K："+m.special.name+" → <b>引爆異常層數</b>（無異常不可施展）"
@@ -332,7 +332,7 @@ function grIgnite(){
     floater(p.x,p.y-66,"燃心需「"+r.name+"」"+cost+"（目前 "+Math.floor(r.get())+
       "）——先命中累積","#e8cf96",15);
     toast("燃心訣是<b>狀態鍵</b>（無攻擊）：耗「"+r.name+"」"+cost+
-      " 點燃，原重擊併入派生 F。");
+      " 點燃，原重擊併入重擊派生鏈（再按 K）。");
     return false;
   }
   if(cost)grSpendRes(cost,art);
@@ -349,7 +349,7 @@ function grIgnite(){
   burst(p.x,p.y,"#c94a38",26,300);
   airRing(p.x,p.y,p.z+60,92,"#c94a38",.65);
   groundRing(p.x,p.y,120,"#c94a38",.6,4.6);
-  floater(p.x,p.y-72,"燃心點燃！"+dur+"s 輕擊附燃燒回資源 · F 追加原重擊（冷卻 10s）",
+  floater(p.x,p.y-72,"燃心點燃！"+dur+"s 輕擊附燃燒回資源 · 再按 K 追加原重擊（冷卻 10s）",
     "#ff8a70",16);
   G._grLastGrammar={id:"ranxin",dur:dur,cost:cost,at:G.time};
   updateHud();

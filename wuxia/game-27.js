@@ -794,7 +794,7 @@ drawPlayer=function(vw,vh){
     label=st.perceptLabel||"感知變形窗";
   }else if(st.derive>0){
     col="#ffd76a";
-    label="派生窗 F（"+st.derive.toFixed(1)+"s）";
+    label="派生鏈窗（"+st.derive.toFixed(1)+"s）";
   }else if(st.act){
     col="rgba(232,207,150,.55)";
     label=(LAB_KIND_LABEL[st.act.kind]||st.act.kind)+
@@ -1102,7 +1102,7 @@ function labRefreshLive(){
   if(st.ready.length)txt+=" · <b>取消窗可接 "+labKindNames(st.ready)+"</b>";
   else if(st.act&&st.pending.length)
     txt+=" · 取消窗將開："+labKindNames(st.pending);
-  if(st.derive>0)txt+=" · 派生窗 "+st.derive.toFixed(1)+"s";
+  if(st.derive>0)txt+=" · 派生鏈窗 "+st.derive.toFixed(1)+"s";
   if(st.percept>0)txt+=" · 感知反制窗 "+st.percept.toFixed(1)+"s";
   else if(st.perceptReady)txt+=" · <b>"+labEsc(st.perceptLabel)+"</b>";
   if(LAB.recording)txt+=" · <b>錄製中 "+LAB.rec.length+" 招</b>";

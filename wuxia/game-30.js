@@ -6,6 +6,7 @@
 (function(){
 "use strict";
 const CM_GEM_PRICE=120,CM_BOOTS_PRICE=140,CM_BOOTS_RATIO=.55;
+const AM_GEM_PRICE=130,AM_BOOTS_PRICE=150,AM_BOOTS_RATIO=.45;
 function cmStats(){return window.WUXIA_CHARGE_FLOAT?WUXIA_CHARGE_FLOAT.stats():null;}
 function cmChargeInfo(){
   if(!G)return null;
@@ -125,14 +126,51 @@ openWeapons=function(){
       "蓄力期間可方向移動；與蓄力移形訣取高＋其餘 25% 疊加。");
     updateHud();openWeapons();
   };
+  const bg2=document.createElement("button");
+  bg2.className="small-btn";bg2.id="buyBianzhanBtn";bg2.disabled=G.gold<AM_GEM_PRICE;
+  bg2.textContent="購邊戰移形訣（"+AM_GEM_PRICE+" 兩，定向·邊攻擊邊移動 40%）";
+  bg2.onclick=function(){
+    if(G.gold<AM_GEM_PRICE)return;
+    G.gold-=AM_GEM_PRICE;
+    const g=makeGem("support","bianzhan");
+    G.gemBag.push(g);
+    toast("購得 <b>"+gemName(g)+"</b>——鑲輔助槽後全攻擊招式期間可方向移動"+
+      "（常速 40%，升級至約 69%）；蓄力期間不生效，需蓄力移動詞條。");
+    updateHud();openWeapons();
+  };
+  const bb2=document.createElement("button");
+  bb2.className="small-btn";bb2.id="buyAtkMoveBootsBtn";
+  bb2.disabled=G.gold<AM_BOOTS_PRICE;
+  bb2.textContent="購遊身靴（"+AM_BOOTS_PRICE+" 兩，保證詞條「邊攻擊邊移動 "+
+    Math.round(AM_BOOTS_RATIO*100)+"%」）";
+  bb2.onclick=function(){
+    if(G.gold<AM_BOOTS_PRICE)return;
+    G.gold-=AM_BOOTS_PRICE;
+    if(!G.gearBag){G.gearBag=[];G.gearEq={};
+      G._stApplied={def:0,dmgPct:0,speedPct:0,crit:0,hp:0};}
+    const item={uid:"am"+Date.now().toString(36)+
+      Math.floor(Math.random()*1e6).toString(36),
+      slot:"boots",setId:G.sect.pathPref,rarity:2,name:"遊身靴",
+      stats:{speedPct:.065},
+      cfAffixes:[{k:"atkMove",v:AM_BOOTS_RATIO}]};
+    G.gearBag.push(item);
+    toast("購得 <b class=\"rar-2\">遊身靴</b>（靴·詞條「邊攻擊邊移動 "+
+      Math.round(AM_BOOTS_RATIO*100)+"%」）——在下方防具欄裝備後，"+
+      "全攻擊招式期間可方向移動；與邊戰移形訣取高＋其餘 25% 疊加，上限 90%。");
+    updateHud();openWeapons();
+  };
   row.appendChild(bg);row.appendChild(bb);
+  row.appendChild(bg2);row.appendChild(bb2);
   const note=document.createElement("small");
   note.id="cmShopNote";
   note.style.cssText="display:block;width:100%;color:var(--ink2);line-height:1.7";
   note.innerHTML="<b>蓄力移動</b>：寶石「蓄力移形訣」或裝備詞條「蓄力移動」"+
     "（靴/護腕掉落權重最高）皆可，蓄力期間以常速 50%–85% 方向移動（鍵盤/搖桿）；"+
     "開局寶石袋已贈低階移形訣，稀有掉落池亦有。無詞條蓄力定身；"+
-    "再疊「蓄勢不中斷訣」即完整蓄力流派。";
+    "再疊「蓄勢不中斷訣」即完整蓄力流派。"+
+    "<br><b>邊攻擊邊移動</b>：寶石「邊戰移形訣」或裝備詞條「邊攻擊邊移動」"+
+    "（靴/護腕掉落權重最高）皆可，全攻擊招式執行與後搖期間以常速 40%–90% 方向移動"+
+    "（含深度換位）；蓄力期間不生效（需蓄力移動詞條），無詞條攻擊定身。";
   row.appendChild(note);
 };
 const cmWeaponsBtn=document.querySelector("#weaponsBtn");
@@ -148,7 +186,8 @@ window.WUXIA_CHARGE_MOVE={
     return typeof RARE_SUPPORTS!=="undefined"&&
       RARE_SUPPORTS.some(function(d){return d.id==="xuyi";});},
   shop:{gemPrice:CM_GEM_PRICE,bootsPrice:CM_BOOTS_PRICE,
-    bootsRatio:CM_BOOTS_RATIO},
+    bootsRatio:CM_BOOTS_RATIO,atkMoveGemPrice:AM_GEM_PRICE,
+    atkMoveBootsPrice:AM_BOOTS_PRICE,atkMoveBootsRatio:AM_BOOTS_RATIO},
   starter:function(){
     if(!G)return false;
     if((G.gemBag||[]).some(function(g){return g.defId==="xuyi";}))return true;
@@ -161,6 +200,18 @@ window.WUXIA_CHARGE_MOVE={
       ratio:bar.dataset.ratio||"0",
       text:(bar.querySelector("#chargeTxt")||{}).textContent||""};},
   paint:function(){cmPaintBar();return this.bar();}
+};
+window.WUXIA_ATK_MOVE={
+  ratio:function(){const st=cmStats();return st?st.atkMove:0;},
+  sources:function(){const st=cmStats();
+    return st?(st.sources.atkMove||[]):[];},
+  status:function(){return window.WUXIA_CHARGE_FLOAT?
+    WUXIA_CHARGE_FLOAT.atkMove().text:null;},
+  inDropPool:function(){
+    return typeof RARE_SUPPORTS!=="undefined"&&
+      RARE_SUPPORTS.some(function(d){return d.id==="bianzhan";});},
+  shop:{gemPrice:AM_GEM_PRICE,bootsPrice:AM_BOOTS_PRICE,
+    bootsRatio:AM_BOOTS_RATIO}
 };
 cmEnsureBar();
 })();

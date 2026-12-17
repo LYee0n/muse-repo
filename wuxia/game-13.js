@@ -268,14 +268,14 @@ function maMartial(art){
       maSwing({angle:aimAngle(),range:118,arc:96,dmgMult:1.45,knock:180,postureMult:1.6,
         flow:7,weaponDef:def,baseDmg:bd,tags:["近戰","位移"],fxKind:"martial",fxPower:.6},
         {martial:true});
-      floater(p.x,p.y-58,"飛劍式！F 連環斬","#bfe3d8",16);}});
+      floater(p.x,p.y-58,"飛劍式！再按 E 連環斬","#bfe3d8",16);}});
     maOpenDerive("lianhuan",art.id,1.7);
   }else if(art.id==="jiuhengJian"){
     dashBelt(sg*190,0,.2);speedFx(p.x,p.y,sg,14,"#e0654a");
     maSwing({angle:a,range:128,arc:88,dmgMult:1.5,knock:180,postureMult:1.6,flow:7,
       tags:["近戰","位移","持續"],fxKind:"martial",fxPower:.6},
       {martial:true,bleedStacks:1});
-    floater(p.x,p.y-58,"衝刺裂傷斬！F 四段連斬","#e0654a",16);
+    floater(p.x,p.y-58,"衝刺裂傷斬！再按 E 四段連斬","#e0654a",16);
     maOpenDerive("siliang",art.id,1.7);
   }else if(art.id==="wumingQiang"){
     const hits=maCone(def.range+52,84,1.35,{knock:120,posture:52,fxKind:"martial",fxPower:.6},
@@ -330,7 +330,7 @@ function maMartial(art){
       flow:8,tags:["近戰","控制","範圍"],fxKind:"martial",fxPower:.65},
       {martial:true,qiangshiGain:6});
     groundRing(cx,p.y,150,weaponVfx(def).c2,.6,4.4);
-    floater(p.x,p.y-58,"轉槍聚攏！F 三連刺","#bfe3d8",16);
+    floater(p.x,p.y-58,"轉槍聚攏！再按同鍵三連刺","#bfe3d8",16);
     maOpenDerive("sanlian",art.id,1.8);
   }else if(art.id==="quyeQiang"){
     const lv=maXinfaLv(art);
@@ -418,13 +418,13 @@ function maSpecial(art){
         flow:7,tags:["近戰","位移"],fxKind:"derive",fxPower:.6},{special:true});
       floater(p.x,p.y-58,"突進回身！接輕擊","#bfe3d8",16);
     }else{
-      if(G.maRes.endurance<20){toast("耐力不足——退身劍氣需耐力 20。");return false;}
+      if(G.maRes.endurance<20){toast("耐力不足——退亦有方需耐力 20。");return false;}
       G.maRes.endurance-=20;
       dashBelt(-sg*140,0,.26);ghostAt(p.x+sg*60,p.y,p.z,sg,def.id);
       maSwordQi(1,2,{slow:3,mult:.9});
       buff.returnT=2.2;
       if(maXinfaLv(art)>=10)buff.nextTriple=6;
-      floater(p.x,p.y-58,"退身劍氣！減速"+(maXinfaLv(art)>=10?" · 下蓄三道":"")+" · 再按 ←+K 回身","#bfe3d8",15);
+      floater(p.x,p.y-58,"退亦有方！減速"+(maXinfaLv(art)>=10?" · 下蓄三道":"")+" · 再按 ←+K 回身","#bfe3d8",15);
     }
   }else if(art.id==="jiuhengJian"){
     if(G.maRes.endurance<15){toast("耐力不足——後閃血爆需耐力 15。");return false;}
@@ -480,7 +480,7 @@ function maSpecial(art){
       maSwing({angle:aimAngle(),range:166,arc:54,dmgMult:1.6,knock:200,postureMult:1.7,
         flow:8,weaponDef:def,baseDmg:bd,tags:["近戰","位移"],fxKind:"martial",fxPower:.65},
         {special:true,qiangshiGain:6});
-      floater(p.x,p.y-58,"擲槍閃身！F 三連刺","#bfe3d8",16);}});
+      floater(p.x,p.y-58,"擲槍閃身！再按同鍵三連刺","#bfe3d8",16);}});
     maOpenDerive("sanlian",art.id,1.8);
   }else if(art.id==="quyeQiang"){
     const bd2=bd;
@@ -490,7 +490,7 @@ function maSpecial(art){
         knock:240,postureMult:1.5,flow:6,weaponDef:def,baseDmg:bd2,
         tags:["近戰","位移","範圍"],fxKind:"spin",fxStep:i,fxPower:.55},
         {special:true,qiangshiGain:3});}}));
-    floater(p.x,p.y-58,"背槍旋衝！F 橫掃派生","#bfe3d8",16);
+    floater(p.x,p.y-58,"背槍旋衝！再按同鍵橫掃派生","#bfe3d8",16);
     maOpenDerive("hengsao",art.id,1.8);
   }
   G.deriveWindow=Math.max(G.deriveWindow,1.1);
@@ -692,13 +692,13 @@ function maSwapIn(art){
       flow:7,tags:["近戰","位移"],fxKind:"swap",fxPower:.55},
       {swap:true,qiangshiGain:6});
     maOpenDerive("sanlian",art.id,1.8);
-    floater(p.x,p.y-66,"易武·切入突刺 F 三連刺","#bfe3d8",15);
+    floater(p.x,p.y-66,"易武·切入突刺 再按同鍵三連刺","#bfe3d8",15);
   }else if(art.id==="quyeQiang"){
     maSwing({angle:aimAngle(),range:def.range+50,arc:152,dmgMult:1.4,knock:320,
       postureMult:1.8,flow:7,tags:["近戰","範圍"],fxKind:"swap",fxPower:.55},
       {swap:true,qiangshiGain:6});
     maOpenDerive("hengsao",art.id,1.8);
-    floater(p.x,p.y-66,"易武·切入橫掃 F 橫掃派生","#bfe3d8",15);
+    floater(p.x,p.y-66,"易武·切入橫掃 再按同鍵橫掃派生","#bfe3d8",15);
   }
 }
 function maDualDeriveExec(){

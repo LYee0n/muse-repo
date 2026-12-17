@@ -742,7 +742,7 @@ function comboRouteHtml(def){
     <span class="node">${mv.light[1]}</span><span class="arr">→</span>
     <span class="node hot">${mv.light[2]}（挑飛）</span><span class="arr">分支</span>
     <span class="node">K ${mv.heavy}</span>
-    <span class="node">F ${deriveName(def)}</span>
+    <span class="node">再按同鍵 ${deriveName(def)}</span>
     <span class="node">R 易武${other?"·"+other.name:""}${st.active?"（同勁路專屬派生）":""}</span>
     <span class="node">Shift 閃避/輕功</span>
     <span class="node">空白 跳躍取消</span></div>

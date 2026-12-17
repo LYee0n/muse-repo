@@ -14,7 +14,7 @@ function maArtCardHtml(art,slot){
     ["蓄力",mv.charged.name+(mv.charged.desc?"："+mv.charged.desc:"")],
     ["武學技 E",mv.martial.name+"（冷卻 "+mv.martial.cd+"s）"+(mv.martial.desc?"："+mv.martial.desc:"")],
     ["特殊技 ←+K",mv.special.name+(mv.special.desc?"："+mv.special.desc:"")],
-    ["派生 F",mv.derivative.map(d=>d.name+"（"+d.trigger+"）"+(d.desc?"："+d.desc:"")).join("；")],
+    ["派生鏈 同鍵再按",mv.derivative.map(d=>d.name+"（"+d.trigger+"）"+(d.desc?"："+d.desc:"")).join("；")],
     ["感知",mv.perception.name+"（"+mv.perception.condition+"）"+(mv.perception.desc?"："+mv.perception.desc:"")],
     ["易武技 R",mv.swap.name+(mv.swap.desc?"："+mv.swap.desc:"")],
     ["空中",mv.airLight.name+" · "+mv.airFall.name],
@@ -203,7 +203,7 @@ openMoveList=function(){
     <p style="font-size:13.5px;line-height:1.85;color:var(--ink2)">
     <b>寶石招式通用插入</b>：任何基礎招式取消窗開啟時可取消進核心秘技（5 鍵，冷卻看寶石欄），
     寶石招命中後自帶取消窗接回輕擊/派生/易武；相容只看武器類型＋標籤，同一顆寶石在不同武學都能插入。
-    ${maDualPair()?"<b>雙派生</b>：派生窗開啟時 F 施展本武學派生，G 或雙派生鈕切換至另一套雙槍派生。":""}</p>
+    ${maDualPair()?"<b>雙派生</b>：派生鏈待觸發時同鍵再按施展本武學延續招，G 或雙派生鈕施展另一套雙槍延續招。":""}</p>
     <div class="shop-row"><button class="small-btn red" data-ma-open="${G.activeSlot===1?1:0}">變更武學</button></div>`;
   const head=box.querySelector(".modal-head");
   if(head&&head.nextSibling)box.insertBefore(sec,head.nextSibling);
