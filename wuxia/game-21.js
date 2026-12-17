@@ -1,4 +1,3 @@
-
 /* ================= 按鍵文法改造（KEY_GRAMMAR_REFLECTION.md） =================
    燕雲原則：鍵位是輸入文法，功能由武學定義。
    - 每武學每槽位 functionType（combo/charge/state/stance/summon/heal/

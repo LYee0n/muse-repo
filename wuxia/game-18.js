@@ -1,4 +1,3 @@
-
 /* ================= 人體骨架＋紙娃娃（完整切換） =================
    玩家全門派（五組皮膚）、全武器（十八般＋扇/傘/繩鏢/手甲/雙刀掛件）、
    全武學（依武器文法動作庫＋武學標誌姿勢）皆用骨架；易武/換武器/換武學
@@ -7,7 +6,7 @@
    combo act（命中/取消標記來源）同源。 */
 (function(){
 "use strict";
-window.SKEL={on:true,fps:0,mode:"skeleton"};
+window.SKEL={on:true,fps:0,mode:"skeleton",skinMode:"parts"};
 const D2R=Math.PI/180;
 /* ---- 紙娃娃皮膚：門派定裝（華山藍白/狂刀赭紅/少林灰黃/唐門深紫/丐幫補丁土色） ---- */
 function skin(o){return Object.assign({
@@ -837,6 +836,8 @@ function skelRegisterArt(id,def,prefix){
 Object.keys(SKEL_ART_DEF).forEach(id=>skelRegisterArt(id,SKEL_ART_DEF[id],"art_"));
 Object.keys(SKEL_BASE_DEF).forEach(wid=>skelRegisterArt("base_"+wid,SKEL_BASE_DEF[wid],""));
 function skelArtAnimId(artId,slot,step){
+  if(slot==="light"&&window.SKEL&&window.SKEL._shiLightHook){
+    const _h=window.SKEL._shiLightHook(artId,step||0);if(_h)return _h;}
   const reg=artId&&SKEL_ART_POSES[artId];
   if(!reg)return null;
   if(slot==="light")return reg.light.length?
@@ -1141,6 +1142,34 @@ function skelLimb(a,b,w,color){
   ctx.strokeStyle="rgba(32,36,31,.5)";ctx.lineWidth=1.3;
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
 }
+/* ---- 部件圖皮膚層（P0 華山試作，見 APPEARANCE_UPGRADE.md） ----
+   主圖為切分而畫（側面/衣擺不遮膝/武器離手），切部件＋隱藏邊緣延伸補圖；
+   FK 關節為錨點、骨骼方向旋轉、骨長縮放。向量色塊保留作底層銜接與
+   fallback：部件圖未就緒或 skinMode="vector" 時整體退回色塊。
+   其他門派/敵人尚無部件圖，維持色塊（逐門派漸進替換）。
+   去背去白邊（十部件已重切）：原摳圖 alpha 羽化約 8px 且邊緣 RGB 被白底
+   污染，深色背景現白暈。處理＝alpha 侵蝕 2px＋alpha 曲線壓陡、邊緣像素
+   改取最近內部（alpha≥248 侵蝕核心）顏色去污染、最外 2px 向墨色
+   (26,30,28) 壓暗作描邊、透明區 RGB 以內部色填滿防解碼滲色，
+   無損 webp 重嵌。後續門派/怪物部件切圖須同流程，深色底驗證無白邊。 */
+const PART_DEFS={head:{ax:75.2,ay:115.2,ang:-1.4659,src:65,ref:15,wm:1.0},hair:{ax:79.7,ay:18.0,ang:1.739,src:157,ref:36,wm:1.0},torso:{ax:32.9,ay:170.1,ang:-1.5708,src:155.2,ref:36,wm:1.0},skirt:{ax:77.9,ay:12.6,ang:1.5708,src:183,ref:42,wm:1.0},sleeve:{ax:50.9,ay:16.7,ang:1.6199,src:165,ref:38,wm:1.0},forearm:{ax:25.7,ay:35.1,ang:-1.6657,src:39,ref:9,wm:1.0},hand:{ax:20.2,ay:10.8,ang:1.4957,src:42.0,ref:10,wm:1.0},thigh:{ax:41.4,ay:3.1,ang:1.6513,src:140.0,ref:31,wm:1.0},shin:{ax:37.4,ay:9.5,ang:1.6089,src:135,ref:31,wm:0.88},boot:{ax:28.8,ay:99.5,ang:0.0,src:90.0,ref:21,wm:1.0}};
+function partsReady(){
+  for(const n in PART_DEFS)if(!artReady("skin-huashan-"+n))return false;
+  return true;
+}
+function drawPart(name,joint,dirPt,lenUnits,opts){
+  const d=PART_DEFS[name],img=artReady("skin-huashan-"+name);
+  if(!d||!img)return;
+  opts=opts||{};
+  const s=lenUnits/d.src;
+  ctx.save();
+  ctx.translate(joint.x,joint.y);
+  ctx.rotate(Math.atan2(dirPt.y-joint.y,dirPt.x-joint.x)-d.ang+(opts.rot||0));
+  ctx.scale(s*d.wm*(opts.wm||1),s);
+  if(opts.dark){try{ctx.filter="brightness(.64) saturate(.78)";}catch(e){}}
+  ctx.drawImage(img,-d.ax,-d.ay);
+  ctx.restore();
+}
 /* 太極手型：掌（指尖領勁 fin 絕對角）/勾手（五指捏攏腕屈）/拳（拳面領勁） */
 function skelHand(end,hand,fin,skin,far){
   const type=Math.round(hand||0),a=(fin==null?90:fin)*D2R;
@@ -1255,6 +1284,10 @@ function drawSkeletalActor(o){
   ctx.scale(o.sign*sc*1.12*(o.scaleMul||1),sc*1.12*(o.scaleMul||1));
   if(pose.rot){ctx.translate(0,-58);ctx.rotate(pose.rot*D2R);ctx.translate(0,58);}
   const J=skelFK(pose,bulk),ink="#20241f";
+  const useParts=!!o.parts&&window.SKEL.skinMode!=="vector"&&partsReady();
+  const cuffOf=(arm,k)=>({x:arm.mid.x+(arm.end.x-arm.mid.x)*k,
+                           y:arm.mid.y+(arm.end.y-arm.mid.y)*k});
+  const toeRot=t=>(t||0)>18?.52:(t||0)<-14?-.34:0;
   let skirtLen=bareHands?Math.min(skin.skirtLen||42,29):(skin.skirtLen||42);
   if(gaitAnim)skirtLen=Math.min(skirtLen,23); /* 走跑露腿，跨步看得見 */
   else if(o.animId==="fist3"||o.animId==="tj_kick"||
@@ -1282,7 +1315,10 @@ function drawSkeletalActor(o){
     });
     ctx.restore();
   }
-  if(skin.capeOn){
+  if(useParts){
+    const hj={x:J.head.x-6,y:J.head.y-4};
+    drawPart("hair",hj,{x:hj.x-9-hairA*.85,y:hj.y+36},36);
+  }else if(skin.capeOn){
     ctx.fillStyle=skin.cape.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
     ctx.beginPath();
     ctx.moveTo(J.shoulder.x-6,J.shoulder.y+2);
@@ -1304,7 +1340,24 @@ function drawSkeletalActor(o){
     ctx.save();ctx.translate(J.armB.end.x,J.armB.end.y);ctx.rotate(wAngB);
     ctx.globalAlpha*=.92;drawWeaponShape(def,famLen*.92);ctx.restore();
   }
+  if(useParts){
+    drawPart("thigh",J.hipB,J.legB.mid,31,{dark:true});
+    drawPart("shin",J.legB.mid,J.legB.end,31,{dark:true});
+    drawPart("boot",J.legB.end,{x:J.legB.end.x+21,y:J.legB.end.y},21,
+      {dark:true,rot:toeRot(pose.toeB)});
+    drawPart("sleeve",J.shoulderB,cuffOf(J.armB,.55),38,{dark:true});
+    drawPart("forearm",J.armB.end,J.armB.mid,9,{dark:true});
+    const hbAng=fam.dual&&!bareHands?(90-pose.faB+pose.wrist)*D2R:
+      Math.atan2(J.armB.end.y-J.armB.mid.y,J.armB.end.x-J.armB.mid.x);
+    drawPart("hand",J.armB.end,
+      {x:J.armB.end.x+Math.cos(hbAng)*10,y:J.armB.end.y+Math.sin(hbAng)*10},
+      10,{dark:true});
+  }
   /* 衣擺（彈簧擺動，畫在近側腿之後層） */
+  if(useParts){
+    drawPart("skirt",J.hip,{x:J.hip.x-skirtA*.9,y:J.hip.y+skirtLen},skirtLen,
+      {wm:Math.min(1.4,42/Math.max(skirtLen,1))});
+  }else{
   ctx.fillStyle=skin.skirt.main;ctx.strokeStyle=ink;ctx.lineWidth=1.9;
   ctx.beginPath();
   ctx.moveTo(J.hip.x-13*bulk,J.hip.y-4);
@@ -1319,10 +1372,17 @@ function drawSkeletalActor(o){
   ctx.lineTo(J.hip.x+15-skirtA*.35,J.hip.y+skirtLen-2);ctx.stroke();
   if(skin.patch){ctx.fillStyle="rgba(138,122,74,.75)";
     ctx.fillRect(J.hip.x-9,J.hip.y+14,9,8);ctx.fillRect(J.hip.x+3,J.hip.y+24,7,7);}
+  }
   /* 近側腿 */
   skelLimb(J.hipF,J.legF.mid,12*bulk,skin.pants.main);
   skelLimb(J.legF.mid,J.legF.end,9.5*bulk,skin.pants.main);
   skelFoot(J.legF.end,pose.toeF,pose.weight,skin,false);
+  if(useParts){
+    drawPart("thigh",J.hipF,J.legF.mid,31);
+    drawPart("shin",J.legF.mid,J.legF.end,31);
+    drawPart("boot",J.legF.end,{x:J.legF.end.x+21,y:J.legF.end.y},21,
+      {rot:toeRot(pose.toeF)});
+  }
   /* 上身衣 */
   const ta=pose.torso*D2R;
   ctx.save();ctx.translate(J.hip.x,J.hip.y);ctx.rotate(ta);
@@ -1350,6 +1410,7 @@ function drawSkeletalActor(o){
   if(skin.pouch){ctx.fillStyle="#26243e";ctx.strokeStyle=ink;ctx.lineWidth=1.2;
     ctx.fillRect(9*bulk,2,9,11);ctx.strokeRect(9*bulk,2,9,11);}
   ctx.restore();
+  if(useParts)drawPart("torso",J.hip,J.shoulder,36);
   /* 頭＋髮型/頭飾（門派與兵種區分） */
   ctx.fillStyle=skin.head.skin;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
   ctx.beginPath();ctx.arc(J.head.x,J.head.y,11,0,6.29);ctx.fill();ctx.stroke();
@@ -1402,12 +1463,14 @@ function drawSkeletalActor(o){
   ctx.fillStyle=ink;ctx.beginPath();
   ctx.arc(J.head.x+6.2+clamp(pose.gaze||0,-12,22)*.07,
     J.head.y-.6-clamp(pose.gaze||0,-12,22)*.035,1.5,0,6.29);ctx.fill();
+  if(useParts)drawPart("head",J.shoulder,J.head,15);
   /* 近側臂＋袖 */
   skelLimb(J.shoulderF,J.armF.mid,(skin.sleeveW||11.5)*bulk,skin.sleeve.main);
   const cuff={x:J.armF.mid.x+(J.armF.end.x-J.armF.mid.x)*(bareHands?.34:.55),
               y:J.armF.mid.y+(J.armF.end.y-J.armF.mid.y)*(bareHands?.34:.55)};
-  ctx.fillStyle=skin.sleeve.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
   const cw=bareHands?.62:1;
+  if(!useParts){
+  ctx.fillStyle=skin.sleeve.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
   ctx.beginPath();
   ctx.moveTo(cuff.x-8*cw,cuff.y-6*cw);
   ctx.quadraticCurveTo(cuff.x-13*cw-sleeveA*.5,cuff.y+12*cw,
@@ -1418,7 +1481,12 @@ function drawSkeletalActor(o){
   ctx.strokeStyle=skin.sleeve.trim;ctx.lineWidth=2.6;
   ctx.beginPath();ctx.moveTo(cuff.x-5*cw-sleeveA,cuff.y+20*cw);
   ctx.lineTo(cuff.x+9*cw-sleeveA*.4,cuff.y+15*cw);ctx.stroke();
+  }
   skelLimb(J.armF.mid,J.armF.end,8.5*bulk,skin.sleeve.main);
+  if(useParts){
+    drawPart("sleeve",J.shoulderF,cuff,38);
+    drawPart("forearm",J.armF.end,J.armF.mid,9);
+  }
   if(bareHands)skelHand(J.armF.end,pose.handF,pose.finF,skin,false);
   else{ctx.fillStyle=skin.hand.skin;ctx.strokeStyle=ink;ctx.lineWidth=1.3;
     ctx.beginPath();ctx.arc(J.armF.end.x,J.armF.end.y,5,0,6.29);
@@ -1441,6 +1509,11 @@ function drawSkeletalActor(o){
     ctx.save();ctx.translate(J.armF.end.x,J.armF.end.y);ctx.rotate(wAng);
     drawWeaponShape(def,famLen);
     ctx.restore();
+  }
+  if(useParts){
+    const hAng=bareHands?((pose.finF==null?90:pose.finF)-90)*D2R:wAng;
+    drawPart("hand",J.armF.end,
+      {x:J.armF.end.x+Math.cos(hAng)*10,y:J.armF.end.y+Math.sin(hAng)*10},10);
   }
   ctx.restore();
   /* 武器拖尾（玩家） */
@@ -1492,6 +1565,7 @@ function drawSkeletalPlayer(vw,vh){
   if(p.invuln>0&&Math.floor(now*18)%2===0)alpha*=.6;
   if(G.buffs.stealth>0)alpha*=.55;
   drawSkeletalActor({state:skelState,skin,def,artId:art?art.id:null,
+    parts:G.sect.id==="sword",
     x,gy,sc,sign:p.faceSign,z:p.z,vx:p.vx,vy:p.vy,animId,animT,alpha,
     scaleMul:window.WUXIA_TAIJI_DEMO_SCALE||1,
     trail:!(art&&art.id==="taijiQuan"),
@@ -1657,6 +1731,7 @@ drawFighter=function(sx,gy,scale,o){
     const sectId=(o.sprite||"").replace("sect-","");
     const st=skelMakeState();st.lastT=G.time-.016;
     drawSkeletalActor({state:st,skin:SKEL_SKINS[sectId]||SKEL_SKINS[G.sect.id],
+      parts:sectId==="sword",
       def:o.weaponDef||curWeapon().def,artId:null,x:sx,gy,sc:scale,
       sign:o.sign||1,z:o.z||0,vx:0,animId:"dodge",animT:.18,alpha:.42});
     return;
@@ -1665,6 +1740,12 @@ drawFighter=function(sx,gy,scale,o){
 };
 addEventListener("keydown",e=>{
   if(e.code==="KeyY"&&G&&document.body.classList.contains("playing")&&!modalOpen){
+    if(e.shiftKey){
+      window.SKEL.skinMode=window.SKEL.skinMode==="vector"?"parts":"vector";
+      toast("華山部件圖皮膚：<b>"+
+        (window.SKEL.skinMode==="parts"?"開啟（部件圖）":"關閉（向量色塊對照）")+"</b>");
+      return;
+    }
     window.SKEL.on=!window.SKEL.on;
     toast("骨架紙娃娃（全門派/全武器/敵人）：<b>"+
       (window.SKEL.on?"開啟":"關閉（切圖除錯對照）")+"</b>");
@@ -1683,8 +1764,18 @@ openBuild=function(){
     十八般＋扇/傘/繩鏢/手甲/雙刀武器掛件、全武學依武器文法動作庫＋標誌姿勢，
     敵人/Boss 同骨架鏽紅皮膚；易武、換武器、換武學皆維持骨架，不退回切圖。
     按 <b>Y</b> 僅作除錯對照。</p>
-    <button class="small-btn red" id="skelToggleBtn">骨架紙娃娃：${window.SKEL.on?"開啟":"關閉"}</button>`;
+    <button class="small-btn red" id="skelToggleBtn">骨架紙娃娃：${window.SKEL.on?"開啟":"關閉"}</button>
+    <button class="small-btn" id="skinModeBtn">華山部件圖皮膚：${window.SKEL.skinMode==="parts"?"開啟":"關閉"}</button>
+    <p style="font-size:13.5px;line-height:1.8;color:var(--ink2)">
+    P0 試作：華山以主圖切部件＋隱藏邊緣補圖疊在 FK 骨架上（遠側肢暗化複用、
+    手覆蓋握柄換武器），其他門派/敵人維持向量色塊。Shift+Y 亦可切換對照。</p>`;
   body.insertBefore(div,body.children[1]||null);
+  div.querySelector("#skinModeBtn").addEventListener("click",ev=>{
+    window.SKEL.skinMode=window.SKEL.skinMode==="vector"?"parts":"vector";
+    ev.target.textContent="華山部件圖皮膚："+(window.SKEL.skinMode==="parts"?"開啟":"關閉");
+    toast("華山部件圖皮膚：<b>"+
+      (window.SKEL.skinMode==="parts"?"開啟（部件圖）":"關閉（向量色塊對照）")+"</b>");
+  });
   div.querySelector("#skelToggleBtn").addEventListener("click",ev=>{
     window.SKEL.on=!window.SKEL.on;
     ev.target.textContent="骨架紙娃娃："+(window.SKEL.on?"開啟":"關閉");
@@ -1696,7 +1787,7 @@ window.SKEL.sample=(id,u)=>{const a=SKEL_ANIM[id];return a?
   skelSample(id,clamp(u==null?0:u,0,1)*a.dur):null;};
 window.SKEL.pose=()=>Object.assign({anim:skelState.animId},skelState.pose);
 window.SKEL.state=()=>({on:window.SKEL.on,fps:window.SKEL.fps,
-  active:!!(window.SKEL.on&&G),mode:"skeleton-full",
+  active:!!(window.SKEL.on&&G),mode:"skeleton-full",skinMode:window.SKEL.skinMode,
   sect:G?G.sect.id:null,skin:skelState.skinId,weapon:skelState.wid,
   art:skelState.artId,anim:skelState.animId,enemySkeleton:true,
   skins:Object.keys(SKEL_SKINS),families:Object.keys(SKEL_FAM)});
@@ -1710,6 +1801,10 @@ window.SKEL.gait=()=>({anim:skelState.animId,phase:+(skelState.gaitU||0).toFixed
   speed:Math.round(skelState.gaitSpeed||0)});
 window.SKEL.artPoses=SKEL_ART_POSES;
 window.SKEL.genAnims=SKEL_GEN_ANIMS.slice();
+window.SKEL._anim=SKEL_ANIM;window.SKEL._genAnim=skelGenAnim;
+window.SKEL._slotScale=SKEL_SLOT_SCALE;window.SKEL._baseDef=SKEL_BASE_DEF;
+window.SKEL._attackAnims=SKEL_ATTACK_ANIMS;window.SKEL._dnfAttack=SKEL_DNF_ATTACK;
+window.SKEL._genAnims=SKEL_GEN_ANIMS;
 window.SKEL.preview=function(artId,slot,step,dur){
   const animId=skelArtAnimId(artId,slot,step||0);
   if(!animId)return null;
