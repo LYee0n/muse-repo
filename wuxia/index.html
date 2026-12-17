@@ -42,11 +42,12 @@
   <p class="controls-note">
     桌面：<b>A/D</b> 左右 · <b>W/S</b> 前景/後景換位 · <b>空白</b> 跳躍/二段跳 · <b>左鍵/J</b> 輕擊鍵 · <b>K</b> 重擊鍵（點按/按住蓄力，空中=落下攻擊）· <b>E/U</b> 武學鍵 · <b>R/I</b> 易武 · <b>F</b> 處決/感知反制（派生＝同鍵再按） · <b>L/右鍵</b> 格擋（點按=卸勢）· <b>Shift</b> 閃避/輕功 · <b>1</b> 武學鍵 · <b>2</b> 特殊鍵 · <b>3</b> 派生鏈提示 · <b>4</b> 易武（下方招式列即當前武學鍵位語義）· <b>5</b> 核心秘技 · <b>Z/X</b> 奇術 · <b>Q</b> 藥<br><b>按鍵文法</b>：鍵位只是輸入位置，功能由武學定義——輕擊可蓄力升空射擊（春色傘式按住 J；輕重擊本身是近身傘擊，遠程靠蓄力/飛花/脫手傘）、執筆扇式輕蓄旋風浮空、重擊可非攻擊狀態（三垢刀式點按 K 嗔焰點燃業火）、武學鍵可架勢/地形/嘲諷/累積、特殊鍵可引爆/治療/召喚維持/換位/醉臥。招式列每格標功能與狀態，換武學先看鍵位語義。<br>
     搓招連技：招式命中後收招可<b>取消</b>接下一招（提前輸入會緩衝排隊）。<b>→→+J</b> 突進招 · <b>↓↑+E</b> 挑飛招 · <b>↑+J</b> 對空招 · <b>←+K</b> 後撤反擊 · <b>↓+J</b> 下段掃堂 · 空中 <b>↓+J</b> 落下攻擊、<b>→→+J</b> 空中突進、<b>↑+J</b> 空中上挑。連段中 <b>R</b> 易武可接副武器招式；挑飛後跳起接空中輕擊/武學/易武。方向以面對方向為準（→=朝敵人），招式面板（側欄「招」）有每把武器的搓招表與連段路線圖。<br>
-    手機：左側搖桿左右移動與換位（快速撥動搖桿方向即搓招方向輸入），右側按鈕跳躍、揮擊與施招，自動朝向最近的敵人；按鈕同樣走輸入緩衝，基本連段可連按完成。<br>
+    輕擊踏步前移：每段依步法進逼（墊步→弓步→箭步，步幅隨武器/段位，貼身自動收步不穿身，太極上步與空中輕擊除外）。側欄「裝」或選角畫面「紙娃娃外觀」可換定裝款或自訂髮型/髮色/袍色/配飾/披風/袍長/袖型，按門派保存。手機：左側搖桿左右移動與換位（快速撥動搖桿方向即搓招方向輸入），右側按鈕跳躍、揮擊與施招，自動朝向最近的敵人；按鈕同樣走輸入緩衝，基本連段可連按完成。<br>
     構築採<b>插槽混合制</b>：主/副武學各一組核心插槽（1 武學寶石＋2 輔助＋1 心法）綁武學配裝保存，換武學自動切換、換裝備不動核心 build；裝備給擴充槽（額外輔助/奇術）與傳奇特性。形狀只作類別標識（○武學△輔助□心法◇奇術☆萬象效果 +20%），不再卡鑲嵌，洗形已移除；鏈結改共鳴計數，輔助依招式功能轉譯（狀態延長/架勢反擊段/召喚頻率/引爆波次）。同勁路雙武學共用資源池；感知格在資源滿/浮空標記/完美卸勢/跨武器狀態時同鍵變形。奇術（Z/X）冷卻在左下圖示以扇形遮罩與秒數顯示。武學在兵器庫/構築面板「變更武學」（或按 T）選用，未解鎖可試用本局；核心秘技（5 鍵）可插入任一武學連段取消窗。
   </p>
 </main>
 <div class="start-bar">
+  <button type="button" class="btn" id="appearBtnStart">紙娃娃外觀</button>
   <button type="button" class="btn" id="codexBtnStart">兵器圖鑑</button>
   <button type="button" class="btn primary calli" id="startBtn">踏 入 江 湖</button>
 </div>
@@ -93,6 +94,7 @@
     <button class="side-btn" id="meridianBtn" aria-label="經脈"><span class="ic">脈</span>經脈<span class="badge" id="meridianBadge">0</span></button>
     <button class="side-btn" id="codexBtn" aria-label="兵器圖鑑"><span class="ic">鑑</span>圖鑑</button>
     <button class="side-btn" id="moveBtn" aria-label="招式與搓招連技表"><span class="ic">招</span>招式</button>
+    <button class="side-btn" id="appearBtn" aria-label="紙娃娃外觀：髮型袍色配飾披風"><span class="ic">裝</span>外觀</button>
     <button class="side-btn" id="pauseBtn" aria-label="暫停與說明"><span class="ic">停</span>暫停</button>
     <button class="side-btn" id="soundBtn" aria-label="音效開關"><span class="ic" id="soundIc">音</span><span id="soundNm">音效</span></button>
   </div>
@@ -154,5 +156,8 @@
 <script src="game-35.js"></script>
 <script src="game-36.js"></script>
 <script src="game-37.js"></script>
+<script src="game-38.js"></script>
+<script src="game-39.js"></script>
+
 </body>
 </html>

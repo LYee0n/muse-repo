@@ -854,10 +854,13 @@ update=function(dt){
   }
   /* 破陣鐵衣：持續耗內力/換武學自動收勢 */
   if(KG.ironOn){
-    if(!art||art.id!=="pozhenDao"){
+    const ironOther=(typeof maOtherArt==="function")?maOtherArt():null;
+    const ironArt=(art&&art.id==="pozhenDao")?art:
+      (art&&art.id==="zhanxueDao"&&ironOther&&ironOther.id==="pozhenDao")?ironOther:null;
+    if(!ironArt){
       KG.ironOn=false;
     }else{
-      const drain=(maXinfaLv(art)>=5?1.5:3)*dt;
+      const drain=(maXinfaLv(ironArt)>=5?1.5:3)*dt;
       p.inner-=drain;
       if(p.inner<=0){
         p.inner=0;KG.ironOn=false;KG.ironCdUntil=G.time+6;

@@ -551,7 +551,7 @@ function ma2Light(art){
   if(buff.zanghuaT>0&&art.id==="youchunSan"&&maXinfaLv(art)>=10)ma2Gain("canhong",2);
   const ctx={light:true,step};
   const resKey=ma2ResKey(art);
-  if(art.id==="zhibiShan"||art.id==="caoyeShan")ctx.resGain=[resKey,art.id==="zhibiShan"?6:0];
+  if(art.id==="zhibiShan"||art.id==="caoyeShan")ctx.resGain=[resKey,art.id==="zhibiShan"?6:6];
   else if(art.id==="yaodianShan"||art.id==="yinhunSan")ctx.resGain=["dew",art.id==="yaodianShan"?7:6];
   else if(art.id==="chunseSan"||art.id==="sanJichu")ctx.resGain=["fanhua",6];
   else if(art.id==="youchunSan")ctx.resGain=["canhong",8];
@@ -578,9 +578,17 @@ function ma2Light(art){
     const n=nearestEnemy(320);
     if(n){p.x=clampStageX(n.x-signOf(n.x-p.x||1)*70);p.y=beltY(n.y);ghostAt(p.x,p.y,p.z,p.faceSign,def.id);}
   }
-  if(def.id==="shoujia"&&final){
+  if(art.id==="xuanshenQuan"&&final&&!air){
+    /* 懸身末段醉墜掃腿（鷹隼收歸垂象，懸身以地趟掃倒分化） */
+    G.pending.push({t:.14,fn:()=>{if(G.dead)return;
+      maAoe(p.x+aimSign()*54,p.y,118,1.15,{knock:360,posture:40,stun:.4},
+        {light:true,knockdown:true,resGain:["kuangyin",6]});
+      dustPuff(p.x+aimSign()*60,p.y,10,aimSign());
+      floater(p.x,p.y-62,"醉墜掃腿！掃倒","#e8cf96",15);}});
+  }
+  if(art.id==="chuixiangQuan"&&final){
     const n=nearestEnemy(360);
-    const falconN=art.id==="chuixiangQuan"&&maXinfaLv(art)>=5?2:1;
+    const falconN=maXinfaLv(art)>=5?2:1;
     for(let i=0;i<falconN;i++)G.pending.push({t:.16+i*.18,fn:()=>{if(!G.dead){
       ma2Falcon(n,1.15,{falcon:true});
       if(art.id==="chuixiangQuan")ma2Gain("tianzhi",1);}}});
@@ -675,7 +683,7 @@ function ma2Heavy(art){
     ma2Heal(30+charge*50,40+charge*60);
     floater(p.x,p.y-64,"聚露蓄力·治療護盾","#9fd8ae",16);
   }else if(art.id==="caoyeShan"){
-    ma2Proj({mult:1.6+charge*1.2,speed:860,life:.7,pierce:true,ctx:{resGain:["liufeng",0]}});
+    ma2Proj({mult:1.6+charge*1.2,speed:860,life:.7,pierce:true,ctx:{resGain:["liufeng",8]}});
     spawnSwingFx(def,{kind:"martial",power:.6,range:160});
   }else if(art.id==="chunseSan"){
     p.vz=Math.max(p.vz,640);p.jumps=Math.max(p.jumps,1);
@@ -928,8 +936,9 @@ function ma2Special(art){
       ma2Multi(hitsN,.15,i=>{p.vz=Math.max(p.vz,40);
         swing({range:150,arc:96,dmgMult:i===hitsN-1?1.7:1.15,knock:170,postureMult:1.5,flow:6,
           launch:i<hitsN-1?380:0,tags:["近戰","浮空"],fxKind:"air",fxStep:i%3,fxPower:.5},
-          {special:true,resGain:["dew",maXinfaLv(art)>=15?34:5]});});
-      floater(p.x,p.y-66,"感知追擊 "+hitsN+" 連！"+(cheng?"乘風強化":""),"#7fd8b8",16);
+          {special:true,resGain:["chengfeng",maXinfaLv(art)>=15?34:5]});});
+      if(cheng)buff.chengfengT=0; /* 乘風強化五連消耗乘風狀態 */
+      floater(p.x,p.y-66,"感知追擊 "+hitsN+" 連！"+(cheng?"乘風強化（耗乘風）":""),"#7fd8b8",16);
     }else{ /* 突進挑擊浮空上滯骨，留水影可閃回 */
       buff.shadowX=p.x;buff.shadowY=p.y;buff.shadowT=5;
       const n=nearestEnemy(460);
@@ -939,7 +948,7 @@ function ma2Special(art){
       p.vz=Math.max(p.vz,380);p.jumps=Math.max(p.jumps,1);
       swing({range:152,arc:100,dmgMult:1.45,knock:200,postureMult:1.7,flow:8,launch:520,
         tags:["近戰","浮空","位移"],fxKind:"launch",fxPower:.65},
-        {special:true,zhigu:1,resGain:["dew",8]});
+        {special:true,zhigu:1,resGain:["chengfeng",8]});
       floater(p.x,p.y-66,"突進挑擊·滯骨！再按 ←+K 閃回水影","#7fd8b8",15);
     }
   }else if(art.id==="yaodianShan"){
@@ -1100,7 +1109,7 @@ function ma2Derive(art){
     if(n){p.x=clampStageX(n.x-signOf(n.x-p.x||sg)*64);p.y=beltY(n.y);p.z=Math.max(p.z,110);p.vz=Math.max(p.vz,140);}
     ma2Multi(3,.15,i=>{p.vz=Math.max(p.vz,50);
       swing({range:150,arc:96,dmgMult:1.25,knock:180,postureMult:1.5,flow:7,launch:360,
-        tags:["近戰","浮空"],fxKind:"air",fxStep:i,fxPower:.55},{derive:true,resGain:["dew",8]});});
+        tags:["近戰","浮空"],fxKind:"air",fxStep:i,fxPower:.55},{derive:true,resGain:["chengfeng",8]});});
   }else if(art.id==="yaodianShan"){
     ma2Heal(90,70);
     maAoe(p.x,p.y,190,1.1,{knock:320,posture:40},{derive:true});
@@ -1144,7 +1153,10 @@ function ma2Derive(art){
       {derive:true,knockdown:i===2,chousha:true}));
     ma2RatBite(art);
   }else if(art.id==="xingyunBiao"){
-    const n=Math.max(2,buff.stanceTier+1);
+    const cards=Math.floor(st.res.enzipai||0);
+    if(cards>0){st.res.enzipai-=cards;
+      floater(p.x,p.y-78,"恩字牌 ×"+cards+" 追加連段！","#c9a0e0",15);}
+    const n=Math.max(2,buff.stanceTier+1+cards);
     const crit=maXinfaLv(art)>=15&&G.slowmo>0;
     ma2Multi(n,.14,i=>{dashBelt(aimSign()*44,0,.1);
       swing({range:158,arc:76,dmgMult:1.2,knock:200,postureMult:1.6,flow:7,
@@ -1414,9 +1426,11 @@ hitEnemy=function(e,dmg,opts){
     if(ctx.chousha){e.choushaT=6;floater(e.x,e.y-e.r-44,"仇殺令！","#ff8a70",14);}
     if(ctx.zhigu){e.zhiguT=5;floater(e.x,e.y-e.r-44,"滯骨！","#7fd8b8",14);}
     if(ctx.extendExhaust&&e.exhausted>0){
-      const cap=maXinfaLv(MA_BY_ID.yinhunSan)>=15?4:2;
-      e.exhausted=Math.min(cap,e.exhausted+.8);
-      floater(e.x,e.y-e.r-44,"氣竭延長！","#e8b8c4",14);}
+      /* 歸檔：延長總量上限（首領 +2／其他 +4，心法翻倍），只延長不縮短 */
+      const cap=(e.boss?2:4)*(maXinfaLv(MA_BY_ID.yinhunSan)>=15?2:1);
+      const used=e.exhaustExtend||0,add=Math.min(.8,cap-used);
+      if(add>0){e.exhausted+=add;e.exhaustExtend=used+add;
+        floater(e.x,e.y-e.r-44,"氣竭延長 +"+add.toFixed(1)+"！","#e8b8c4",14);}}
     if(ctx.tianwei)e.tianweiT=5;
     if(ctx.hitCountRes){
       st.hitCount++;
@@ -1467,7 +1481,7 @@ update=function(dt){
   const wwPrev=buff.windwallT;
   const dec=k=>{if(buff[k]>0)buff[k]=Math.max(0,buff[k]-dt);};
   ["chengfengT","windwallT","waterManT","healT","shieldT","windfieldT","liufengT",
-   "umbrellaT","dmgBuffT","zanghuaT","yehuoFormT","mingdingT","powangT","ratT",
+   "umbrellaT","dmgBuffT","zanghuaT","yehuoFormT","mingdingT","powangT","ratT","projBuffT",
    "huirenT","stanceT","drunkT","rootLockT","projBuffT","shadowT"].forEach(dec);
   if(wwPrev>0&&buff.windwallT<=0){ /* 風牆結束得乘風 */
     buff.chengfengT=Math.max(buff.chengfengT,maXinfaLv(MA_BY_ID.zhibiShan)>=10?99:4);

@@ -136,7 +136,9 @@ function tjHeavy(){
   G.deriveWindow=Math.max(G.deriveWindow,1.3);
   p.atkCd=Math.max(p.atkCd,.4);
   if(!charged){
-    const spend=st.res>=15?15:0;
+    const fwdHeld=aimSign()>0?(input.keys.KeyD||input.keys.ArrowRight):
+      (input.keys.KeyA||input.keys.ArrowLeft);
+    const spend=(fwdHeld&&st.res>=15)?15:0; /* 柔勁手動花費：按住前方向蓄勁 */
     if(spend)st.res-=spend;
     tjPose("tj_banlan",.62);
     calliFx("搬攔捶","#7fd8b8",32);
@@ -145,12 +147,14 @@ function tjHeavy(){
       {heavy:true});
     if(hits>0)tjGain(4);
     tjRing(p.x+sg*62,p.y,66,.6);
-    floater(p.x,p.y-54,"搬攔捶！"+(spend?"蓄勁耗柔勁 15":"柔勁不足·平捶"),
+    floater(p.x,p.y-54,"搬攔捶！"+(spend?"蓄勁耗柔勁 15":
+      st.res>=15?"平捶（按住前方向蓄勁耗柔勁）":"柔勁不足·平捶"),
       spend?"#7fd8b8":"#e8cf96",16);
     tjCast("搬攔捶");updateHud();return;
   }
   const free=maXinfaLv(art)>=15;
-  const spend=free?0:Math.min(40,Math.floor(st.res*(.4+charge*.6)));
+  const tierSpend=charge>=.85?40:charge>=.5?25:15; /* 十字手三檔花費 */
+  const spend=free?0:Math.min(tierSpend,Math.floor(st.res));
   st.res-=spend;
   tjPose("tj_shizi",.58,.58,1); /* 鬆開才分手開掌 */
   calliFx("十字手","#7fd8b8",36);

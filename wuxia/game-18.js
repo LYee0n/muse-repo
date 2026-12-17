@@ -77,6 +77,272 @@ const SKEL_ENEMY_SKINS={
   cultist:enemySkin("#2e4a42","#20362f","#7a3b2e",{hair:"hood"}),
   boss:enemySkin("#5e1f1a","#421512","#c94a38",{hair:"crown",bulk:1.20,skirtLen:52,capeOn:true}),
 };
+/* ---- 紙娃娃外觀：可選定裝款＋分項自訂（髮型/髮色/袍色/配飾/披風/袍長/袖型）
+   按門派分別保存（localStorage，失敗退回記憶體）；「門派定裝」恆保留為預設款，
+   未自訂的門派維持原定裝。外觀只換皮膚參數，骨架/動作/判定不變。 ---- */
+const AP_ROBES={
+  qingshan:{name:"青衫",main:"#5e7f74",mainFar:"#47635a",trim:"#2e4a42",inner:"#d8e2d4",
+    skirt:"#527468",pants:"#3c4a44",pantsFar:"#2e3a35",belt:"#2e4a42",buckle:"#c9a24a",
+    cape:"#3d5c52",ribbon:"#b3392b"},
+  yuebai:{name:"月白",main:"#eef0ea",mainFar:"#c9cec4",trim:"#8a97a8",inner:"#dfe5ea",
+    skirt:"#e2e6de",pants:"#5a6570",pantsFar:"#46505a",belt:"#7d8a99",buckle:"#a87c2f",
+    cape:"#aeb9c4",ribbon:"#b3392b"},
+  xuanhei:{name:"玄黑",main:"#33363d",mainFar:"#23262c",trim:"#8c2a20",inner:"#1d1f24",
+    skirt:"#2a2d34",pants:"#1f2126",pantsFar:"#16181c",belt:"#17181c",buckle:"#c9a24a",
+    cape:"#1c1e23",ribbon:"#8c2a20"},
+  feihong:{name:"緋紅",main:"#a83a32",mainFar:"#7e2a24",trim:"#e0b95c",inner:"#5e201c",
+    skirt:"#8c322b",pants:"#40302c",pantsFar:"#2f2320",belt:"#4a201c",buckle:"#e0b95c",
+    cape:"#6e2620",ribbon:"#e0b95c"},
+  ziyi:{name:"紫衣",main:"#5a4a7d",mainFar:"#443863",trim:"#c9a24a",inner:"#342a4e",
+    skirt:"#4c3f6b",pants:"#322a44",pantsFar:"#251f34",belt:"#2c2440",buckle:"#c9a24a",
+    cape:"#3a3054",ribbon:"#c9a24a"},
+  cangsong:{name:"蒼松",main:"#4a6b4f",mainFar:"#38523d",trim:"#c9b458",inner:"#d6dec8",
+    skirt:"#405f45",pants:"#33402f",pantsFar:"#26301f",belt:"#2e4028",buckle:"#a87c2f",
+    cape:"#2f4a34",ribbon:"#8c2a20"},
+  ejin:{name:"金縷",main:"#d9b45c",mainFar:"#b8933f",trim:"#8c5a20",inner:"#f0dfae",
+    skirt:"#c9a44a",pants:"#6b5636",pantsFar:"#52402a",belt:"#7a4a1e",buckle:"#f0dfae",
+    cape:"#a87c2f",ribbon:"#8c2a20"},
+  oufen:{name:"藕粉",main:"#d8a7b0",mainFar:"#b98590",trim:"#8c4a5e",inner:"#f2dde0",
+    skirt:"#c996a1",pants:"#6b4a52",pantsFar:"#52383f",belt:"#7a4252",buckle:"#e8cf96",
+    cape:"#a87482",ribbon:"#8c4a5e"},
+  lanyin:{name:"藍靛",main:"#3f5e8c",mainFar:"#2f4769",trim:"#d8c98a",inner:"#26364e",
+    skirt:"#37537d",pants:"#2a3444",pantsFar:"#1f2733",belt:"#22304a",buckle:"#d8c98a",
+    cape:"#2c4062",ribbon:"#b3392b"},
+};
+const AP_HAIRS={bun:"高髻玉簪",band:"束髮帶",pony:"高馬尾",loose:"披髮",twin:"雙髻",
+  hat:"斗笠",hood:"兜帽面罩",messy:"亂髮",shaved:"剃度"};
+const AP_HAIRCOLS={black:["墨黑","#26221e"],brown:["深棕","#4a3423"],
+  silver:["銀白","#cfd4d8"],indigo:["靛藍","#2c3a5e"],red:["緋紅","#7a2e24"],
+  grey:["花白","#8a8d90"]};
+const AP_ACCS={none:"無配飾",beads:"佛珠",gourd:"酒葫蘆",pouch:"錦囊",
+  patch:"補丁",jade:"玉佩",tassel:"紅流蘇",fan:"腰插摺扇"};
+const AP_PRESETS=[
+  {id:"sect",name:"門派定裝",desc:"本門原裝",sel:{}},
+  {id:"qingke",name:"青衫客",desc:"高馬尾 · 玉佩 · 短披",
+    sel:{hair:"pony",robe:"qingshan",acc:"jade",cape:"short",robeLen:"long",sleeve:"narrow"}},
+  {id:"yuexia",name:"月下白衣",desc:"披髮銀絲 · 長披廣袖",
+    sel:{hair:"loose",hairCol:"silver",robe:"yuebai",acc:"tassel",cape:"long",robeLen:"long",sleeve:"wide"}},
+  {id:"yexing",name:"玄衣夜行",desc:"兜帽 · 錦囊 · 長披",
+    sel:{hair:"hood",robe:"xuanhei",acc:"pouch",cape:"long",robeLen:"mid",sleeve:"narrow"}},
+  {id:"feiyi",name:"緋衣行者",desc:"雙髻 · 流蘇 · 短披",
+    sel:{hair:"twin",hairCol:"red",robe:"feihong",acc:"tassel",cape:"short",robeLen:"mid"}},
+  {id:"ziyin",name:"紫衣隱士",desc:"高髻 · 葫蘆 · 無披",
+    sel:{hair:"bun",hairCol:"indigo",robe:"ziyi",acc:"gourd",cape:"none",robeLen:"long",sleeve:"wide"}},
+  {id:"songdao",name:"蒼松道人",desc:"花白高髻 · 佛珠",
+    sel:{hair:"bun",hairCol:"grey",robe:"cangsong",acc:"beads",cape:"none",robeLen:"long"}},
+  {id:"jinlv",name:"金縷貴客",desc:"束髮帶 · 玉佩 · 長披",
+    sel:{hair:"band",robe:"ejin",acc:"jade",cape:"long",robeLen:"mid"}},
+  {id:"oufen",name:"藕粉俠影",desc:"雙髻 · 廣袖長袍",
+    sel:{hair:"twin",robe:"oufen",acc:"tassel",cape:"short",robeLen:"long",sleeve:"wide"}},
+  {id:"douli",name:"斗笠遊俠",desc:"斗笠 · 葫蘆 · 長披",
+    sel:{hair:"hat",robe:"lanyin",acc:"gourd",cape:"long",robeLen:"mid"}},
+];
+const AP_KEY="wuxia-appear-v1";
+let AP_STORE=null;
+function apLoad(){
+  if(AP_STORE)return AP_STORE;
+  try{AP_STORE=JSON.parse(localStorage.getItem(AP_KEY)||"{}")||{};}
+  catch(_){AP_STORE={};}
+  return AP_STORE;
+}
+function apSave(){try{localStorage.setItem(AP_KEY,JSON.stringify(AP_STORE));}catch(_){}}
+function apSelOf(sectId){return Object.assign({},apLoad()[sectId]||{});}
+function apSetSel(sectId,sel){
+  apLoad()[sectId]=sel;apSave();AP_CACHE={};
+}
+let AP_CACHE={};
+function appearSkin(sectId,selOverride){
+  const sel=selOverride||apSelOf(sectId);
+  const key=sectId+"|"+JSON.stringify(sel);
+  if(AP_CACHE[key])return AP_CACHE[key];
+  const base=SKEL_SKINS[sectId]||SKEL_SKINS.sword;
+  const sk=JSON.parse(JSON.stringify(base));
+  const pal=sel.robe&&AP_ROBES[sel.robe];
+  if(pal){
+    sk.torso={main:pal.main,mainFar:pal.mainFar,trim:pal.trim,inner:pal.inner};
+    sk.skirt={main:pal.skirt,trim:pal.trim};
+    sk.sleeve={main:pal.main,mainFar:pal.mainFar,trim:pal.trim};
+    sk.pants={main:pal.pants,mainFar:pal.pantsFar};
+    sk.belt={main:pal.belt,buckle:pal.buckle};
+    sk.cape={main:pal.cape};
+    sk.headwear={pin:pal.trim,ribbon:pal.ribbon||pal.trim};
+  }
+  if(sel.hair&&AP_HAIRS[sel.hair])sk.hair=sel.hair;
+  if(sel.hairCol&&AP_HAIRCOLS[sel.hairCol])sk.head.hair=AP_HAIRCOLS[sel.hairCol][1];
+  if(sel.acc&&AP_ACCS[sel.acc]){
+    sk.beads=sk.gourd=sk.pouch=sk.patch=false;sk.acc=null;
+    if(sel.acc==="beads")sk.beads=true;
+    else if(sel.acc==="gourd")sk.gourd=true;
+    else if(sel.acc==="pouch")sk.pouch=true;
+    else if(sel.acc==="patch")sk.patch=true;
+    else if(sel.acc!=="none")sk.acc=sel.acc; /* jade/tassel/fan */
+  }
+  if(sel.cape==="none")sk.capeOn=false;
+  else if(sel.cape==="short"){sk.capeOn=true;sk.capeLen=.62;}
+  else if(sel.cape==="long"){sk.capeOn=true;sk.capeLen=1.22;}
+  if(sel.robeLen==="short")sk.skirtLen=34;
+  else if(sel.robeLen==="mid")sk.skirtLen=46;
+  else if(sel.robeLen==="long")sk.skirtLen=62;
+  if(sel.sleeve==="narrow")sk.sleeveW=8.5;
+  else if(sel.sleeve==="wide")sk.sleeveW=14.5;
+  AP_CACHE[key]=sk;
+  return sk;
+}
+/* ---- 外觀面板：定裝款＋分項自訂，左側即時預覽（待機→輕擊三段踏步→走回） ---- */
+let apSect="sword",apRaf=0,apState=null,apT=0,apLast=0;
+function apChip(group,val,label,sel,dot){
+  const on=(sel[group]||"default")===val;
+  return `<button type="button" class="ap-chip${on?" sel":""}" data-ap-group="${group}"
+    data-ap-val="${val}" aria-pressed="${on}">${dot?`<i style="background:${dot}"></i>`:""}${label}</button>`;
+}
+function apGroupHtml(title,group,opts,sel){
+  return `<div class="ap-group"><h5>${title}</h5><div class="ap-chips">`+
+    apChip(group,"default","門派預設",sel)+
+    opts.map(o=>apChip(group,o[0],o[1],sel,o[2])).join("")+"</div></div>";
+}
+function openAppear(sectId){
+  apSect=sectId||(G?G.sect.id:SECTS[selectedSect].id);
+  if(G)G.paused=true;
+  const sel=apSelOf(apSect);
+  const presetId=sel.preset||"sect";
+  const sectTabs=SECTS.map(s=>
+    `<button type="button" class="ap-chip${s.id===apSect?" sel":""}" data-ap-sect="${s.id}"
+      aria-pressed="${s.id===apSect}"><i style="background:${s.color}"></i>${s.name}</button>`).join("");
+  const presets=AP_PRESETS.map(pr=>{
+    const pal=pr.sel.robe?AP_ROBES[pr.sel.robe]:null;
+    const base=SKEL_SKINS[apSect];
+    const c1=pal?pal.main:base.torso.main,c2=pal?pal.trim:base.torso.trim,
+      c3=pal?pal.cape:base.cape.main;
+    return `<button type="button" class="ap-preset${presetId===pr.id?" sel":""}"
+      data-ap-preset="${pr.id}" aria-pressed="${presetId===pr.id}">
+      <span class="ap-dots"><i style="background:${c1}"></i><i style="background:${c2}"></i><i style="background:${c3}"></i></span>
+      <b>${pr.name}</b><small>${pr.desc}</small></button>`;
+  }).join("");
+  openModal(modalHead("紙娃娃 · 外觀",
+    "定裝款一鍵換裝，或逐項自訂髮型／袍色／配飾／披風；按門派分別保存，門派定裝恆可回復。")+
+  `<div class="ap-wrap">
+    <div class="ap-left">
+      <canvas id="apCanvas" width="640" height="680" aria-label="外觀預覽"></canvas>
+      <div class="ap-cap">預覽：待機 → 輕擊三段踏步（墊步→弓步→箭步）→ 走回</div>
+      <div class="ap-chips ap-sects">${sectTabs}</div>
+    </div>
+    <div class="ap-right">
+      <div class="ap-group"><h5>可選定裝</h5><div class="ap-presets">${presets}</div></div>
+      ${apGroupHtml("髮型","hair",Object.keys(AP_HAIRS).map(k=>[k,AP_HAIRS[k]]),sel)}
+      ${apGroupHtml("髮色","hairCol",Object.keys(AP_HAIRCOLS).map(k=>[k,AP_HAIRCOLS[k][0],AP_HAIRCOLS[k][1]]),sel)}
+      ${apGroupHtml("袍色","robe",Object.keys(AP_ROBES).map(k=>[k,AP_ROBES[k].name,AP_ROBES[k].main]),sel)}
+      ${apGroupHtml("配飾","acc",Object.keys(AP_ACCS).map(k=>[k,AP_ACCS[k]]),sel)}
+      ${apGroupHtml("披風","cape",[["none","無披風"],["short","短披"],["long","長披"]],sel)}
+      ${apGroupHtml("袍長","robeLen",[["short","短打"],["mid","及膝"],["long","長袍"]],sel)}
+      ${apGroupHtml("袖型","sleeve",[["narrow","窄袖"],["wide","廣袖"]],sel)}
+      <div class="shop-row"><button type="button" class="small-btn" id="apReset">回復門派定裝</button>
+      <span class="ap-note">${G&&apSect!==G.sect.id?"此門派外觀將於以該門派入江湖時生效。":"換裝即時生效並已保存。"}</span></div>
+    </div>
+  </div>`);
+  const box=$("#modalBox");
+  box.querySelectorAll("[data-ap-sect]").forEach(b=>b.onclick=()=>openAppear(b.dataset.apSect));
+  box.querySelectorAll("[data-ap-preset]").forEach(b=>b.onclick=()=>{
+    const pr=AP_PRESETS.find(x=>x.id===b.dataset.apPreset);
+    apSetSel(apSect,Object.assign({},pr.sel,{preset:pr.id}));
+    openAppear(apSect);
+  });
+  box.querySelectorAll("[data-ap-group]").forEach(b=>b.onclick=()=>{
+    const s2=apSelOf(apSect);
+    if(b.dataset.apVal==="default")delete s2[b.dataset.apGroup];
+    else s2[b.dataset.apGroup]=b.dataset.apVal;
+    s2.preset="custom";
+    apSetSel(apSect,s2);
+    openAppear(apSect);
+  });
+  const rst=box.querySelector("#apReset");
+  if(rst)rst.onclick=()=>{apSetSel(apSect,{});openAppear(apSect);};
+  apStartPreview();
+}
+function apStartPreview(){
+  cancelAnimationFrame(apRaf);
+  if(!apState)apState=skelMakeState();
+  apState.lastT=apT;
+  apLast=performance.now();
+  const frame=now=>{
+    const cv2=document.querySelector("#apCanvas");
+    if(!cv2||!$("#modalWrap").classList.contains("open"))return;
+    const dt=Math.min(.05,(now-apLast)/1000);apLast=now;apT+=dt;
+    apDrawPreview(cv2);
+    apRaf=requestAnimationFrame(frame);
+  };
+  apRaf=requestAnimationFrame(frame);
+}
+function apDrawPreview(cv2){
+  const c2=cv2.getContext("2d");
+  const W=320,H=340,cyc=apT%3.6;
+  c2.setTransform(2,0,0,2,0,0);
+  const bg=c2.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#e9e2cc");bg.addColorStop(.62,"#d8d2b4");bg.addColorStop(1,"#b9b28e");
+  c2.fillStyle=bg;c2.fillRect(0,0,W,H);
+  c2.fillStyle="rgba(90,104,84,.35)"; /* 遠山 */
+  c2.beginPath();c2.moveTo(0,238);
+  c2.quadraticCurveTo(70,168,150,224);c2.quadraticCurveTo(225,150,320,222);
+  c2.lineTo(320,340);c2.lineTo(0,340);c2.closePath();c2.fill();
+  c2.strokeStyle="rgba(62,84,58,.55)";c2.lineWidth=5;c2.lineCap="round";
+  [26,44,292].forEach((bx,i)=>{ /* 竹 */
+    c2.beginPath();c2.moveTo(bx,340);c2.quadraticCurveTo(bx+(i-1)*7,190,bx+(i-1)*13,36);c2.stroke();
+    c2.lineWidth=2.4;
+    for(let j=0;j<4;j++){const ly=70+j*44;
+      c2.beginPath();c2.moveTo(bx+(i-1)*10,ly);
+      c2.quadraticCurveTo(bx+22,ly-12,bx+38,ly+4);c2.stroke();}
+    c2.lineWidth=5;
+  });
+  c2.fillStyle="rgba(70,76,58,.30)";
+  c2.beginPath();c2.ellipse(160,306,128,17,0,0,6.29);c2.fill();
+  let animId="idle",animT=cyc,x=128,sign=1;
+  const seg=(t0,t1)=>clamp((cyc-t0)/(t1-t0),0,1);
+  if(cyc<1.0){animId="idle";animT=cyc;}
+  else if(cyc<1.34){animId="light1";animT=cyc-1.0;x=128+13*seg(1.0,1.34);}
+  else if(cyc<1.68){animId="light2";animT=cyc-1.34;x=141+16*seg(1.34,1.68);}
+  else if(cyc<2.10){animId="light3";animT=cyc-1.68;x=157+20*seg(1.68,2.10);}
+  else if(cyc<2.5){animId="idle";animT=cyc;x=177;}
+  else{animId="walk";animT=cyc;sign=-1;x=177-49*seg(2.5,3.6);}
+  const def=WBY[SECT_DUAL[apSect][0]];
+  const mainCtx=ctx,mainG=G;
+  ctx=c2;G={time:apT};
+  try{
+    drawSkeletalActor({state:apState,skin:appearSkin(apSect),def,artId:null,
+      parts:false,x,gy:302,sc:1.5,sign,z:0,vx:animId==="walk"?-90:0,vy:0,
+      animId,animT,alpha:1,trail:false,swinging:animId.indexOf("light")===0});
+  }finally{ctx=mainCtx;G=mainG;}
+}
+(function(){
+  const st=document.createElement("style");
+  st.textContent=
+  ".ap-wrap{display:flex;gap:18px;align-items:flex-start}"+
+  ".ap-left{flex:0 0 320px;max-width:100%}"+
+  "#apCanvas{width:320px;max-width:100%;height:auto;border:2px solid rgba(32,36,31,.5);border-radius:8px;display:block}"+
+  ".ap-cap{font-size:12.5px;color:var(--ink2);margin:7px 2px 9px;line-height:1.5}"+
+  ".ap-right{flex:1;min-width:0}"+
+  ".ap-group{margin:0 0 13px}.ap-group h5{margin:0 0 7px;font-size:15px;letter-spacing:.14em}"+
+  ".ap-chips{display:flex;flex-wrap:wrap;gap:6px}"+
+  ".ap-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid rgba(32,36,31,.45);"+
+  "background:#fbf4df;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:34px}"+
+  ".ap-chip i{width:13px;height:13px;border-radius:50%;border:1px solid rgba(32,36,31,.5);display:inline-block}"+
+  ".ap-chip.sel{background:var(--red);border-color:var(--red-d);color:#f9efdb}"+
+  ".ap-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}"+
+  ".ap-preset{text-align:left;border:1.5px solid rgba(32,36,31,.45);background:#fbf4df;border-radius:8px;"+
+  "padding:9px 11px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:64px}"+
+  ".ap-preset b{font-size:15px}.ap-preset small{color:var(--ink2);font-size:12px;line-height:1.45}"+
+  ".ap-preset.sel{border-color:var(--red-d);background:#f6e3c8;box-shadow:inset 0 0 0 1.5px var(--red-d)}"+
+  ".ap-dots{display:flex;gap:4px}.ap-dots i{width:15px;height:15px;border-radius:50%;border:1px solid rgba(32,36,31,.5)}"+
+  ".ap-note{font-size:13px;color:var(--ink2);margin-left:10px}"+
+  "@media (max-width:760px){.ap-wrap{flex-direction:column}.ap-left{flex:none;margin:0 auto}}";
+  document.head.appendChild(st);
+  const b1=document.querySelector("#appearBtn");
+  if(b1)b1.addEventListener("pointerdown",e=>{e.preventDefault();openAppear();});
+  const b2=document.querySelector("#appearBtnStart");
+  if(b2)b2.addEventListener("click",()=>openAppear());
+})();
+window.WUXIA_APPEAR={open:openAppear,skin:appearSkin,sel:apSelOf,
+  presets:AP_PRESETS.map(p=>({id:p.id,name:p.name,sel:p.sel})),
+  robes:Object.keys(AP_ROBES),hairs:Object.keys(AP_HAIRS),accs:Object.keys(AP_ACCS),
+  set:function(sectId,sel){apSetSel(sectId,sel||{});return apSelOf(sectId);}};
 /* ---- 武器文法：掛件長度/雙持/雙手握持/站姿/前傾/速度 ---- */
 const SKEL_FAM={
   jian:{len:68,lean:2,speed:1},dao:{len:56,lean:6,arm:-8,stance:4,speed:.92},
@@ -1335,6 +1601,15 @@ function drawSkeletalActor(o){
     def,o.animId,o.artId);
   if(o.parts&&o.animId==="idle"){ /* 華山待機持劍：肘自然下沉彎曲，非直棍平舉 */
     target.uaF=35;target.faF=83;target.wrist=-6;}
+  if(o.isPlayer&&window.SKEL.stepPose&&o.z<=14){
+    /* 步法前移姿勢同步：步幅越大弓步越深——前腿前探、後腿蹬直、沉身、
+       重心前移、胯前送；位移量與站姿寬度對應，腳掌落點不滑（見步法層） */
+    const sp=window.SKEL.stepPose;
+    if(sp.amt>0){target.thF+=sp.amt*.62;target.thB-=sp.amt*.5;
+      target.shF-=sp.amt*.34;target.rootY+=sp.amt*.16;
+      target.rootX=(target.rootX||0)+sp.amt*.22;
+      target.weight=clamp((target.weight==null?.5:target.weight)+sp.amt*.012,0,.92);}
+  }
   const blend=1-Math.exp(-dt/(taijiPose?.06:gaitAnim?.028:.045));
   for(const k in POSE0)st.pose[k]+=(target[k]-st.pose[k])*blend;
   const pose=st.pose,bulk=skin.bulk||1;
@@ -1407,24 +1682,25 @@ function drawSkeletalActor(o){
     const hj={x:J.head.x-4,y:J.head.y-5};
     drawPart("hair",hj,{x:hj.x-5-clamp(hairA,-12,12)*.5,y:hj.y+46},46,{wm:.78});
   }else if(skin.capeOn){
+    const capePx=skirtLen*(skin.capeLen||1); /* 短披/長披（外觀可選） */
     ctx.fillStyle=skelGrad(J.shoulder.x,J.shoulder.y,J.hip.x-24-skirtA,
-      J.hip.y+skirtLen,skin.cape.main,.14,-.30);
+      J.hip.y+capePx,skin.cape.main,.14,-.30);
     ctx.strokeStyle=ink;ctx.lineWidth=1.6;
     ctx.beginPath();
     ctx.moveTo(J.shoulder.x-6,J.shoulder.y+2);
-    ctx.quadraticCurveTo(J.hip.x-27-skirtA*.7,J.hip.y+18,J.hip.x-19-skirtA,J.hip.y+skirtLen+3);
-    ctx.quadraticCurveTo(J.hip.x-10-skirtA*.6,J.hip.y+skirtLen-4,J.hip.x-4,J.hip.y+skirtLen-9);
+    ctx.quadraticCurveTo(J.hip.x-27-skirtA*.7,J.hip.y+18,J.hip.x-19-skirtA,J.hip.y+capePx+3);
+    ctx.quadraticCurveTo(J.hip.x-10-skirtA*.6,J.hip.y+capePx-4,J.hip.x-4,J.hip.y+capePx-9);
     ctx.quadraticCurveTo(J.hip.x-2,J.hip.y+20,J.hip.x-2,J.hip.y+4);
     ctx.closePath();ctx.fill();ctx.stroke();
     ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1.3;
     ctx.beginPath();
     ctx.moveTo(J.shoulder.x-8,J.shoulder.y+8);
-    ctx.quadraticCurveTo(J.hip.x-18-skirtB*.7,J.hip.y+24,J.hip.x-14-skirtB,J.hip.y+skirtLen-2);
+    ctx.quadraticCurveTo(J.hip.x-18-skirtB*.7,J.hip.y+24,J.hip.x-14-skirtB,J.hip.y+capePx-2);
     ctx.stroke();
     ctx.strokeStyle=skin.torso.trim;ctx.lineWidth=1.6;
     ctx.beginPath();
-    ctx.moveTo(J.hip.x-19-skirtA,J.hip.y+skirtLen+3);
-    ctx.quadraticCurveTo(J.hip.x-10-skirtA*.6,J.hip.y+skirtLen-4,J.hip.x-4,J.hip.y+skirtLen-9);
+    ctx.moveTo(J.hip.x-19-skirtA,J.hip.y+capePx+3);
+    ctx.quadraticCurveTo(J.hip.x-10-skirtA*.6,J.hip.y+capePx-4,J.hip.x-4,J.hip.y+capePx-9);
     ctx.stroke();
   }
   /* 遠側腿/臂（暗色後層）＋副手武器（雙持）；
@@ -1630,6 +1906,45 @@ function drawSkeletalActor(o){
     ctx.beginPath();ctx.arc(-15*bulk,2,3.2,0,6.29);ctx.fill();ctx.stroke();}
   if(skin.pouch){ctx.fillStyle="#26243e";ctx.strokeStyle=ink;ctx.lineWidth=1.2;
     ctx.fillRect(9*bulk,2,9,11);ctx.strokeRect(9*bulk,2,9,11);}
+  if(skin.acc==="jade"){ /* 玉佩：繩結＋玉環＋穗，隨衣擺彈簧擺 */
+    ctx.strokeStyle="#8c2a20";ctx.lineWidth=1.4;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(6*bulk,3.5);
+    ctx.quadraticCurveTo(6.6*bulk-sash*.4,8,6.2*bulk-sash*.7,11);ctx.stroke();
+    ctx.fillStyle=skelGrad(3,11,9,19,"#5e9b7a",.4,-.3);
+    ctx.strokeStyle=ink;ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.ellipse(6.2*bulk-sash*.7,15,3.4,4.4,.12,0,6.29);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle="#e9f2e4";ctx.beginPath();
+    ctx.ellipse(6.2*bulk-sash*.7,15,1.5,2.2,.12,0,6.29);ctx.fill();
+    ctx.strokeStyle="#8c2a20";ctx.lineWidth=1.2;
+    for(let i=-1;i<=1;i++){ctx.beginPath();
+      ctx.moveTo(6.2*bulk-sash*.7+i*1.4,19);
+      ctx.quadraticCurveTo(6.2*bulk-sash+i*1.8,23,6*bulk-sash*1.15+i*2,26.5);
+      ctx.stroke();}
+  }
+  if(skin.acc==="tassel"){ /* 紅流蘇：金帽＋絲束，隨衣擺彈簧擺 */
+    ctx.fillStyle="#c9a24a";ctx.strokeStyle=ink;ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.moveTo(-9.5*bulk,3.5);ctx.lineTo(-6.5*bulk,3.5);
+    ctx.lineTo(-7*bulk-sash*.5,8);ctx.lineTo(-9*bulk-sash*.5,8);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#b3392b";ctx.lineWidth=1.5;ctx.lineCap="round";
+    for(let i=0;i<5;i++){const fx=-9.2*bulk+i*1.15;
+      ctx.beginPath();ctx.moveTo(fx-sash*.5,8);
+      ctx.quadraticCurveTo(fx-sash*.9,15,fx-sash*1.25+(i-2)*.7,22.5);
+      ctx.stroke();}
+  }
+  if(skin.acc==="fan"){ /* 腰插摺扇：扇骨束斜插腰後 */
+    ctx.save();ctx.translate(-11*bulk,1);ctx.rotate(.62+sash*.012);
+    ctx.fillStyle="#e9dfc4";ctx.strokeStyle=ink;ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-4.6,17);
+    ctx.quadraticCurveTo(0,19.6,4.6,17);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle="rgba(90,70,50,.7)";ctx.lineWidth=.9;
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(0,1);
+      ctx.lineTo(i*2.1,17.4-Math.abs(i)*.7);ctx.stroke();}
+    ctx.strokeStyle="#8c2a20";ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(-3.4,6.5);ctx.lineTo(3.4,6.5);ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
   }
   if(useParts){
@@ -1686,6 +2001,16 @@ function drawSkeletalActor(o){
       ctx.beginPath();ctx.arc(J.head.x-3.5,J.head.y-11,4.8,0,6.29);ctx.fill();
       ctx.strokeStyle=skin.headwear.pin;ctx.lineWidth=2.6;ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(J.head.x-10,J.head.y-15);ctx.lineTo(J.head.x+3,J.head.y-11);ctx.stroke();
+    }else if(skin.hair==="pony"){ /* 高馬尾：冠頂束結＋金環，尾束見髮束段 */
+      ctx.beginPath();ctx.arc(J.head.x-4,J.head.y-12.5,4.4,0,6.29);ctx.fill();
+      ctx.strokeStyle="#c9a24a";ctx.lineWidth=2.4;ctx.lineCap="round";
+      ctx.beginPath();ctx.arc(J.head.x-4,J.head.y-11,4.6,Math.PI*.15,Math.PI*.95);ctx.stroke();
+    }else if(skin.hair==="twin"){ /* 雙髻：雙團＋紅繩結 */
+      ctx.beginPath();ctx.arc(J.head.x-8,J.head.y-9.5,4.6,0,6.29);ctx.fill();
+      ctx.beginPath();ctx.arc(J.head.x+5.5,J.head.y-10.5,4.3,0,6.29);ctx.fill();
+      ctx.fillStyle=skin.headwear.ribbon;
+      ctx.beginPath();ctx.arc(J.head.x-8,J.head.y-12.5,1.9,0,6.29);ctx.fill();
+      ctx.beginPath();ctx.arc(J.head.x+5.5,J.head.y-13.4,1.8,0,6.29);ctx.fill();
     }else if(skin.hair==="band"){
       ctx.strokeStyle=skin.headwear.ribbon;ctx.lineWidth=4.4;ctx.lineCap="round";
       ctx.beginPath();ctx.arc(J.head.x-1,J.head.y-5,10.4,Math.PI*1.02,Math.PI*1.92);ctx.stroke();
@@ -1707,17 +2032,44 @@ function drawSkeletalActor(o){
     ctx.beginPath();ctx.moveTo(J.head.x-6.8,J.head.y-5);
     ctx.quadraticCurveTo(J.head.x-7.4,J.head.y+1,J.head.x-6.2,J.head.y+6);ctx.stroke();
   }
-  /* 髮束（彈簧） */
-  if(skin.hair!=="shaved"&&skin.hair!=="hood"){
-    const pt={x:J.head.x-11-hairA,y:J.head.y+30};
+  /* 髮束（彈簧）：雙髻雙尾、高馬尾冠頂垂尾、披髮寬長、其餘單束 */
+  if(skin.hair==="twin"){
+    ctx.fillStyle=skelGrad(J.head.x-8,J.head.y-9,J.head.x-15-hairA,J.head.y+24,
+      skin.head.hair,.28,-.15);
+    ctx.strokeStyle="rgba(24,28,26,.65)";ctx.lineWidth=1.2;
+    ctx.beginPath();
+    ctx.moveTo(J.head.x-9.5,J.head.y-8);
+    ctx.quadraticCurveTo(J.head.x-16-hairA*.6,J.head.y+6,J.head.x-14.5-hairA,J.head.y+23);
+    ctx.quadraticCurveTo(J.head.x-10.5-hairA*.6,J.head.y+9,J.head.x-6.5,J.head.y-6);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(J.head.x+6.5,J.head.y-9);
+    ctx.quadraticCurveTo(J.head.x+11-hairA*.4,J.head.y+4,J.head.x+9.5-hairA*.7,J.head.y+19);
+    ctx.quadraticCurveTo(J.head.x+6-hairA*.4,J.head.y+6,J.head.x+3.8,J.head.y-7);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle=skin.headwear.ribbon;ctx.lineWidth=1.8;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(J.head.x-8,J.head.y-12);
+    ctx.quadraticCurveTo(J.head.x-14-hairA*.7,J.head.y-2,J.head.x-13.5-hairA,J.head.y+9);
+    ctx.stroke();
+  }else if(skin.hair!=="shaved"&&skin.hair!=="hood"){
+    const pony=skin.hair==="pony",loose=skin.hair==="loose";
+    const pt={x:J.head.x-(loose?14:11)-hairA*(pony?1.25:1),
+      y:J.head.y+(pony?36:loose?40:30)};
     ctx.fillStyle=skelGrad(J.head.x-5,J.head.y-8,pt.x,pt.y,skin.head.hair,.28,-.15);
     ctx.strokeStyle="rgba(24,28,26,.65)";ctx.lineWidth=1.2;
     ctx.beginPath();
-    ctx.moveTo(J.head.x-4.5,J.head.y-9.5);
-    ctx.quadraticCurveTo(J.head.x-14-hairA*.55,J.head.y+8,pt.x,pt.y);
-    ctx.quadraticCurveTo(J.head.x-9.5-hairA*.7,J.head.y+12,J.head.x-8.6,J.head.y-4);
-    ctx.quadraticCurveTo(J.head.x-7,J.head.y-8.6,J.head.x-4.5,J.head.y-9.5);
+    ctx.moveTo(J.head.x-4.5,J.head.y-(pony?13.5:9.5));
+    ctx.quadraticCurveTo(J.head.x-(loose?17:14)-hairA*.55,J.head.y+8,pt.x,pt.y);
+    ctx.quadraticCurveTo(J.head.x-(loose?12.5:9.5)-hairA*.7,J.head.y+12,J.head.x-8.6,J.head.y-4);
+    ctx.quadraticCurveTo(J.head.x-7,J.head.y-8.6,J.head.x-4.5,J.head.y-(pony?13.5:9.5));
     ctx.closePath();ctx.fill();ctx.stroke();
+    if(loose){ /* 披髮前束垂肩 */
+      ctx.beginPath();
+      ctx.moveTo(J.head.x+6.8,J.head.y-6);
+      ctx.quadraticCurveTo(J.head.x+10.5-hairA*.35,J.head.y+10,J.head.x+8-hairA*.6,J.head.y+26);
+      ctx.quadraticCurveTo(J.head.x+5.4-hairA*.35,J.head.y+10,J.head.x+4.2,J.head.y-4);
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }
     ctx.strokeStyle=skelShade(skin.head.hair,.6);ctx.lineWidth=1;ctx.lineCap="round";
     for(let i=0;i<3;i++){ctx.beginPath();
       ctx.moveTo(J.head.x-6-i*1.3,J.head.y-7+i*2);
@@ -1845,7 +2197,7 @@ function drawSkeletalActor(o){
 }
 function drawSkeletalPlayer(vw,vh){
   const p=G.player,def=curWeapon().def,art=typeof maCurArt==="function"?maCurArt():null;
-  const skin=SKEL_SKINS[G.sect.id]||SKEL_SKINS.sword;
+  const skin=appearSkin(G.sect.id); /* 紙娃娃外觀（門派定裝或自訂） */
   const x=projX(p.x,vw),gy=projY(p.y,vh),sc=projScale(p.y);
   const now=G.time;
   skelState.frames++;skelState.fpsT+=.016;
@@ -1872,7 +2224,7 @@ function drawSkeletalPlayer(vw,vh){
   if(p.invuln>0&&Math.floor(now*18)%2===0)alpha*=.6;
   if(G.buffs.stealth>0)alpha*=.55;
   drawSkeletalActor({state:skelState,skin,def,artId:art?art.id:null,
-    parts:false,
+    parts:false,isPlayer:true,
     x,gy,sc,sign:p.faceSign,z:p.z,vx:p.vx,vy:p.vy,animId,animT,alpha,
     scaleMul:window.WUXIA_TAIJI_DEMO_SCALE||1,
     trail:!(art&&art.id==="taijiQuan"),
@@ -2037,7 +2389,8 @@ drawFighter=function(sx,gy,scale,o){
   if(window.SKEL.on&&G&&o&&o.ghost){
     const sectId=(o.sprite||"").replace("sect-","");
     const st=skelMakeState();st.lastT=G.time-.016;
-    drawSkeletalActor({state:st,skin:SKEL_SKINS[sectId]||SKEL_SKINS[G.sect.id],
+    drawSkeletalActor({state:st,skin:sectId===G.sect.id?appearSkin(sectId):
+      (SKEL_SKINS[sectId]||appearSkin(G.sect.id)),
       parts:false,
       def:o.weaponDef||curWeapon().def,artId:null,x:sx,gy,sc:scale,
       sign:o.sign||1,z:o.z||0,vx:0,animId:"dodge",animT:.18,alpha:.42});

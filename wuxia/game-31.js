@@ -131,7 +131,9 @@ _comboOrig.heavyRelease=function(){
         floater(p.x,p.y-74,"二檔躍砸！耗刀勢 "+cost,"#ffd76a",17);});
     }else floater(p.x,p.y-70,"二檔需刀勢 "+cost+"（輕擊/斬雪累積）","#e8cf96",14);
   }
-  if(art.id==="suotianBiao"&&t<.32&&G.ma2&&G.ma2.res.tianzhi>=1){
+  if(art.id==="suotianBiao"&&t<.32&&G.ma2&&G.ma2.res.tianzhi>=1&&
+     (aimSign()>0?(input.keys.KeyD||input.keys.ArrowRight):
+      (input.keys.KeyA||input.keys.ArrowLeft))){ /* 天志手動花費：按住前方向 */
     G.ma2.res.tianzhi-=1;
     pend(.12,()=>{maSwing({angle:aimAngle(),range:196,arc:110,dmgMult:1.15,knock:320,
       postureMult:1.8,flow:6,weaponDef:def,baseDmg:bd,tags:["近戰","範圍"],
