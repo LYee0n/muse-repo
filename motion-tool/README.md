@@ -93,6 +93,33 @@ MVP 法：挑腕速較大（或信心較高）的手，沿前臂方向延伸
 靜止持劍、劍與背景同色、特效遮擋時信心低，僅供參考；
 後續可加武器物件偵測模型輔助。
 
+## 轉換器：motion-def → 《江湖十八兵》骨架招式
+
+`converter/motion_to_wuxia.py` 把本工具輸出的 motion-def/v1 JSON 直接轉成
+遊戲 `SKEL_ANIM` 的 pose 關鍵幀（`wuxia/game-18.js`）。兩邊角度慣例本來就
+一致（肢體 0=下垂、正值朝向側；軀幹/頭 0=直立、正值前傾），不用換算；
+轉換器負責武器手定為前側、root 自動貼地、±180 跳變 unwrap 後中值平滑、
+大開大合放大（預設 ×1.35，tanh 軟上限壓噪聲）、抽稀到指定關鍵幀數。
+
+```sh
+# 先用本工具產 JSON（--start 跳過錄屏 UI 段）
+motion-tool yanyun-skill.mp4 --start 2 --auto-segment -o skill.json
+
+# 再轉成可貼進 SKEL_ANIM 的招式定義
+python3 converter/motion_to_wuxia.py skill.json --start 2 \
+  --exaggerate 1.35 --name capturedMove --max-keys 24 > captured-move.js
+```
+
+選項：`--start <秒>`（跳過開頭秒數）、`--segment <編號>`（預設取最長段）、
+`--exaggerate <倍數>`（預設 1.35，1.0=不放大）、`--max-keys <數>`（預設 24）、
+`--name <招式名>`（預設 `capturedMove`）。輸出貼進 `SKEL_ANIM` 即可；
+招式時長取該段實際秒數，節奏需在遊戲端再依招式定位調整。
+
+範例：`examples/yanyun-capture.js`（由 `examples/yanyun-skill-v2.json`
+實轉）。注意該範例來源是背面逆光影片，手臂角度不可靠，主要看步型與軀幹；
+側面、大人物、關 UI 的素材轉出品質才足以直接用。轉換器輸出尚未實際貼進
+遊戲驗證過，貼入後請在遊戲內檢查一遍。
+
 ## 建置
 
 需求：Rust stable、ffmpeg（影片輸入與 MP4 預覽時）、ONNX Runtime 共享庫。
