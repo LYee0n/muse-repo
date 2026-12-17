@@ -98,8 +98,8 @@ MVP 法：挑腕速較大（或信心較高）的手，沿前臂方向延伸
 `converter/motion_to_wuxia.py` 把本工具輸出的 motion-def/v1 JSON 直接轉成
 遊戲 `SKEL_ANIM` 的 pose 關鍵幀（`wuxia/game-18.js`）。兩邊角度慣例本來就
 一致（肢體 0=下垂、正值朝向側；軀幹/頭 0=直立、正值前傾），不用換算；
-轉換器負責武器手定為前側、root 自動貼地、±180 跳變 unwrap 後中值平滑、
-大開大合放大（預設 ×1.35，tanh 軟上限壓噪聲）、抽稀到指定關鍵幀數。
+轉換器負責武器手定為前側、root 貼地/騰空、異常幀剔除與平滑、
+大開大合放大、抽稀到指定關鍵幀數。
 
 ```sh
 # 先用本工具產 JSON（--start 跳過錄屏 UI 段）
@@ -107,18 +107,33 @@ motion-tool yanyun-skill.mp4 --start 2 --auto-segment -o skill.json
 
 # 再轉成可貼進 SKEL_ANIM 的招式定義
 python3 converter/motion_to_wuxia.py skill.json --start 2 \
-  --exaggerate 1.35 --name capturedMove --max-keys 24 > captured-move.js
+  --amplify 1.35 --name capturedMove --max-keys 24 > captured-move.js
 ```
 
 選項：`--start <秒>`（跳過開頭秒數）、`--segment <編號>`（預設取最長段）、
-`--exaggerate <倍數>`（預設 1.35，1.0=不放大）、`--max-keys <數>`（預設 24）、
-`--name <招式名>`（預設 `capturedMove`）。輸出貼進 `SKEL_ANIM` 即可；
-招式時長取該段實際秒數，節奏需在遊戲端再依招式定位調整。
+`--amplify <倍數>`（別名 `--exaggerate`；預設 1.35，1.0=忠實原動作，
+調高剪影更大開大合但噪聲同步放大，建議 1.2–1.6）、
+`--max-keys <數>`（預設 24）、`--front auto|L|R`（武器/前側，預設取
+多數武器手）、`--name <招式名>`（預設 `capturedMove`）。輸出貼進
+`SKEL_ANIM` 即可；招式時長取該段實際秒數，節奏需在遊戲端再依招式
+定位調整。單招請先分段（每段 1–3 秒、16–24 keys）；整段連招直接轉
+key 間距太長，插值會像慢動作變形。
+
+抗噪處理（2026-12-17 診斷 preview「動作很怪」後加入）：前側整段固定
+（逐幀判定曾使前後肢互換 26 次）、異常幀剔除插值（軀幹近倒立、
+肘折到 ~0°）、facing 翻轉幀鏡像/左右互換逐幀校正、unwrap 平滑後
+rewrap（避免累積整圈把姿勢釘在上限）、手臂加寬中值平滑（背面視角
+手臂 2D 投影角會翻，側面骨架無法表示）、放大改分段線性（tanh 會把
+舉過頭的手臂壓成僵硬平台）、均勻＋變化量混合抽稀、rootY 騰空與
+rootX 步幅擺動。輸出檔頭註解會報告剔除/校正幀數。
 
 範例：`examples/yanyun-capture.js`（由 `examples/yanyun-skill-v2.json`
-實轉）。注意該範例來源是背面逆光影片，手臂角度不可靠，主要看步型與軀幹；
-側面、大人物、關 UI 的素材轉出品質才足以直接用。轉換器輸出尚未實際貼進
-遊戲驗證過，貼入後請在遊戲內檢查一遍。
+實轉，32 keys）與 `examples/preview.html`（新舊轉換器對照預覽，
+瀏覽器開啟）。注意該範例來源是背面逆光＋10 秒整段連招，手臂角度
+仍不可靠，主要看步型與軀幹；側面、大人物、關 UI 的素材轉出品質才
+足以直接用。轉換器以合成乾淨動作驗證過（角度誤差平均約 7°，主要
+來自手臂平滑延遲）；輸出尚未實際貼進遊戲驗證，貼入後請在遊戲內
+檢查一遍。
 
 ## 建置
 

@@ -2,109 +2,345 @@
 """motion-def/v1 (motion-tool) -> 《江湖十八兵》 SKEL_ANIM pose keys.
 
 Angle conventions already match: limb 0 = pointing down, positive toward
-facing; torso/head 0 = upright, positive lean forward. So conversion is
-mostly side assignment (weapon hand = front/near side), root grounding,
-keyframe thinning, and optional 大開大合 exaggeration of the deviation
-from the game's neutral stance (POSE0 in wuxia/game-18.js).
+facing; torso/head 0 = upright, positive lean forward. Conversion is side
+assignment (weapon hand = front/near side), root grounding, keyframe
+thinning, and optional 大開大合 exaggeration of the deviation from the
+game's neutral stance (POSE0 in wuxia/game-18.js).
+
+Robustness (back-view / occluded captures are noisy; diagnosed 2026-12-17
+on the 燕雲 sample, where the preview looked 怪):
+  * Front side is fixed for the whole segment (confidence-weighted
+    majority weapon hand). Per-frame assignment swapped front/back limbs
+    26 times in the sample -- the single biggest source of weirdness.
+  * Outlier frames (torso near upside-down, elbow folded to ~0 deg) are
+    rejected and interpolated; per-field spikes are median-replaced.
+  * Per-frame mirror / L-R-swap correction: if negating all angles (a
+    facing-flip transition frame) or swapping L/R labels is much closer
+    to the previous corrected frame, apply it.
+  * Unwrap-then-smooth, then shift each series back so its median sits in
+    [-180, 180]; without this, accumulated +-360 turns pinned poses at
+    the exaggeration cap for seconds.
+  * Exaggeration is piecewise-linear (full factor up to 80 deg deviation,
+    gentler beyond) instead of tanh, which saturated overhead arms into
+    a frozen plateau.
+  * rootY allows airborne rise from rootHeight (grounding alone only
+    ever sank the hip into a squat); rootX carries step sway.
 
 Usage:
-  python3 motion_to_wuxia.py skill.json --start 2 --exaggerate 1.35 \
+  python3 motion_to_wuxia.py skill.json --start 2 --amplify 1.35 \
       --name capturedMove --max-keys 24 > captured-move.js
 """
 import argparse, copy, json, math, statistics, sys
 
 POSE0 = dict(torso=4, head=0, uaF=14, faF=34, uaB=-16, faB=6,
              thF=12, shF=2, thB=-14, shB=-4, rootY=0, rootX=0, wrist=0)
-CAPS = dict(torso=(-45, 55), head=(-40, 40), uaF=(-170, 175), faF=(-170, 175),
-            uaB=(-170, 175), faB=(-170, 175), thF=(-90, 110), shF=(-120, 70),
-            thB=(-90, 110), shB=(-120, 70), wrist=(-90, 90))
+CAPS = dict(torso=(-45, 55), head=(-38, 38), uaF=(-160, 160), faF=(-160, 160),
+            uaB=(-160, 160), faB=(-160, 160), thF=(-95, 115), shF=(-120, 70),
+            thB=(-95, 115), shB=(-120, 70), wrist=(-55, 55))
+LIMB_FIELDS = ["upperArmL", "upperArmR", "forearmL", "forearmR",
+               "thighL", "thighR", "shinL", "shinR"]
+SWAP_PAIRS = [("upperArmL", "upperArmR"), ("forearmL", "forearmR"),
+              ("thighL", "thighR"), ("shinL", "shinR"),
+              ("elbowFlexL", "elbowFlexR"), ("kneeFlexL", "kneeFlexR")]
 
 def clamp(v, lo, hi): return max(lo, min(hi, v))
+def wrap180(v): return (v + 180) % 360 - 180
 
-def convert_key(kf, ex):
-    a = kf["angles"]
-    front = (kf.get("weapon") or {}).get("hand", "R")
-    back = "L" if front == "R" else "R"
-    pose = dict(
-        torso=a["torso"], head=a["head"] - a["torso"],
-        uaF=a[f"upperArm{front}"], faF=a[f"forearm{front}"],
-        uaB=a[f"upperArm{back}"], faB=a[f"forearm{back}"],
-        thF=a[f"thigh{front}"], shF=a[f"shin{front}"],
-        thB=a[f"thigh{back}"], shB=a[f"shin{back}"],
-        wrist=0.0,
-    )
-    w = kf.get("weapon") or {}
-    if w.get("confidence", 0) >= 0.3 and "angleDeg" in w:
-        # wrist = weapon angle relative to forearm (game adds it on top)
-        pose["wrist"] = w["angleDeg"] - pose["faF"]
-    for key in pose:  # soft exaggeration: tanh keeps noisy extremes usable
-        dev = (pose[key] - POSE0[key]) * ex
-        cap = 40 if key in ("torso", "head") else 60 if key == "wrist" else 125
-        pose[key] = POSE0[key] + cap * math.tanh(dev / cap)
-        if key in CAPS: pose[key] = clamp(pose[key], *CAPS[key])
-    # ground the root: hip sits at y=-62+rootY, legs are 31+31
-    ext = []
-    for th, sh in ((pose["thF"], pose["shF"]), (pose["thB"], pose["shB"])):
-        ext.append(31 * math.cos(math.radians(th)) + 31 * math.cos(math.radians(sh)))
-    pose["rootY"] = round(clamp(62 - max(ext), -6, 30), 1)
-    pose["rootX"] = 0
-    return {k: round(v, 1) for k, v in pose.items()}
+def ang_cost(a, b, fields):
+    return sum(abs(wrap180(a[f] - b[f])) for f in fields)
+
+def reject_outliers(kfs):
+    """Mark implausible frames, interpolate their angles from good ones.
+    Returns (kfs, rejected_count)."""
+    bad = []
+    for k in kfs:
+        a = k["angles"]
+        bad.append(abs(wrap180(a["torso"])) > 70
+                   or abs(wrap180(a["head"] - a["torso"])) > 85
+                   or min(a.get("elbowFlexL", 90), a.get("elbowFlexR", 90)) < 12)
+    if all(bad) or not any(bad):
+        return kfs, sum(bad)
+    fields = list(kfs[0]["angles"])
+    good = [i for i, b in enumerate(bad) if not b]
+    for i, b in enumerate(bad):
+        if not b:
+            continue
+        prev = max([g for g in good if g < i], default=None)
+        nxt = min([g for g in good if g > i], default=None)
+        for f in fields:
+            if prev is not None and nxt is not None:
+                v0 = kfs[prev]["angles"][f]
+                v1 = v0 + wrap180(kfs[nxt]["angles"][f] - v0)
+                kfs[i]["angles"][f] = wrap180(
+                    v0 + (v1 - v0) * (i - prev) / (nxt - prev))
+            elif prev is not None:
+                kfs[i]["angles"][f] = kfs[prev]["angles"][f]
+            else:
+                kfs[i]["angles"][f] = kfs[nxt]["angles"][f]
+    return kfs, sum(bad)
+
+def fix_mirror_and_swaps(kfs):
+    """Per-frame: if mirroring (negate) or L/R-swapping this frame's
+    angles is far closer to the previous corrected frame, apply it.
+    Catches facing-flip transition frames and detector label swaps."""
+    fields = ["torso"] + LIMB_FIELDS
+    fixed = 0
+    for i in range(1, len(kfs)):
+        prev, cur = kfs[i - 1]["angles"], kfs[i]["angles"]
+        raw = ang_cost(cur, prev, fields)
+        if raw < 120:
+            continue
+        neg = {f: -cur[f] for f in cur}
+        swapped = dict(cur)
+        for l, r in SWAP_PAIRS:
+            if l in cur and r in cur:
+                swapped[l], swapped[r] = cur[r], cur[l]
+        cands = [(ang_cost(neg, prev, fields), neg),
+                 (ang_cost(swapped, prev, fields), swapped)]
+        best_cost, best = min(cands, key=lambda c: c[0])
+        if best_cost < 0.55 * raw:
+            kfs[i]["angles"] = best
+            fixed += 1
+    return kfs, fixed
+
+def despike(kfs):
+    """Replace per-field spikes: value far from the median of its +-2
+    neighbours while those neighbours agree with each other."""
+    fields = list(kfs[0]["angles"])
+    n = 0
+    for f in fields:
+        vals = [k["angles"][f] for k in kfs]
+        out = list(vals)
+        for i in range(len(vals)):
+            nb = [vals[j] for j in range(max(0, i - 2), min(len(vals), i + 3))
+                  if j != i]
+            if len(nb) < 3:
+                continue
+            med = statistics.median(nb)
+            if (abs(wrap180(vals[i] - med)) > 70
+                    and max(abs(wrap180(x - med)) for x in nb) < 45):
+                out[i] = med
+                n += 1
+        for k, v in zip(kfs, out):
+            k["angles"][f] = v
+    return kfs, n
 
 def smooth(kfs):
-    """Unwrap +-180 jumps, then median-5 + mean-3 per angle field.
-    Back-view captures spike hard; without this, thinning keeps noise."""
+    """Unwrap +-180 jumps, median + mean-3 per angle field, then rewrap
+    each value to [-180, 180] (no accumulated-turn saturation). Arms get
+    a wider median window (~0.65s): in back/3-4 view their 2D projected
+    angle flips as the arm crosses the torso, and a side-view skeleton
+    cannot represent that -- heavy smoothing is the pragmatic fix."""
     kfs = copy.deepcopy(kfs)
+    dur = max(kfs[-1]["t"] - kfs[0]["t"], 0.01)
+    fps = len(kfs) / dur
+    def window(seconds, lo, hi):
+        w = int(round(fps * seconds))
+        w = max(lo, min(hi, w))
+        return w if w % 2 == 1 else w + 1
     for f in kfs[0]["angles"]:
         vals = [k["angles"][f] for k in kfs]
         for i in range(1, len(vals)):
-            while vals[i] - vals[i-1] > 180: vals[i] -= 360
-            while vals[i] - vals[i-1] < -180: vals[i] += 360
-        med = [statistics.median(vals[max(0, i-2):i+3]) for i in range(len(vals))]
-        vals = [sum(med[max(0, i-1):i+2]) / len(med[max(0, i-1):i+2])
+            vals[i] = vals[i - 1] + wrap180(vals[i] - vals[i - 1])
+        w = (window(0.65, 5, 11) if f.startswith(("upperArm", "forearm"))
+             else window(0.4, 3, 7))
+        h = w // 2
+        med = [statistics.median(vals[max(0, i - h):i + h + 1])
+               for i in range(len(vals))]
+        vals = [sum(med[max(0, i - 1):i + 2]) / len(med[max(0, i - 1):i + 2])
                 for i in range(len(med))]
-        for k, v in zip(kfs, vals): k["angles"][f] = v
+        for k, v in zip(kfs, vals):
+            k["angles"][f] = wrap180(v)
     return kfs
 
+def pick_front(kfs, override):
+    if override in ("L", "R"):
+        return override
+    score = {"L": 0.0, "R": 0.0}
+    for k in kfs:
+        w = k.get("weapon") or {}
+        if w.get("hand") in score:
+            score[w["hand"]] += 0.3 + w.get("confidence", 0)
+    return "R" if score["R"] >= score["L"] else "L"
+
+def exaggerate(dev, ex):
+    """Piecewise: full factor to 80 deg, gentler beyond (no plateau)."""
+    a = abs(dev)
+    mag = min(a, 80) * ex + max(0.0, a - 80) * 0.35
+    return math.copysign(mag, dev)
+
+def convert(kfs, front, ex):
+    """Smoothed keyframes -> list of (t, pose dict)."""
+    back = "L" if front == "R" else "R"
+    wrist_raw = []
+    for k in kfs:
+        w = k.get("weapon") or {}
+        if (w.get("hand") == front and w.get("confidence", 0) >= 0.4
+                and "angleDeg" in w):
+            wrist_raw.append(wrap180(w["angleDeg"]
+                                     - k["angles"][f"forearm{front}"]))
+        else:
+            wrist_raw.append(None)
+    known = [i for i, v in enumerate(wrist_raw) if v is not None]
+    wrist = []
+    for i, v in enumerate(wrist_raw):
+        if v is not None:
+            wrist.append(v)
+        elif not known:
+            wrist.append(0.0)
+        else:
+            prev = max([j for j in known if j < i], default=None)
+            nxt = min([j for j in known if j > i], default=None)
+            if prev is not None and nxt is not None:
+                v0 = wrist_raw[prev]
+                v1 = v0 + wrap180(wrist_raw[nxt] - v0)
+                wrist.append(wrap180(v0 + (v1 - v0) * (i - prev) / (nxt - prev)))
+            else:
+                wrist.append(wrist_raw[prev if prev is not None else nxt])
+    wrist = [statistics.median(wrist[max(0, i - 2):i + 3])
+             for i in range(len(wrist))]
+    rh = [k.get("rootHeight", 1.0) for k in kfs]
+    rh_s = [statistics.median(rh[max(0, i - 2):i + 3]) for i in range(len(rh))]
+    baseline = sorted(rh_s)[len(rh_s) // 4]
+    rx = [k.get("root", [0, 0])[0] for k in kfs]
+    rx_s = [statistics.median(rx[max(0, i - 2):i + 3]) for i in range(len(rx))]
+    half = max(6, len(rx) // 8)
+    poses = []
+    for i, k in enumerate(kfs):
+        a = k["angles"]
+        pose = dict(
+            torso=a["torso"],
+            head=clamp(wrap180(a["head"] - a["torso"]), -35, 35),
+            uaF=a[f"upperArm{front}"], faF=a[f"forearm{front}"],
+            uaB=a[f"upperArm{back}"], faB=a[f"forearm{back}"],
+            thF=a[f"thigh{front}"], shF=a[f"shin{front}"],
+            thB=a[f"thigh{back}"], shB=a[f"shin{back}"],
+            wrist=clamp(wrist[i], -55, 55),
+        )
+        for key in list(pose):
+            factor = 1 + (ex - 1) / 2 if key == "head" else ex
+            pose[key] = POSE0[key] + exaggerate(pose[key] - POSE0[key], factor)
+            if key in CAPS:
+                pose[key] = clamp(pose[key], *CAPS[key])
+        ext = max(31 * math.cos(math.radians(pose[th]))
+                  + 31 * math.cos(math.radians(pose[sh]))
+                  for th, sh in (("thF", "shF"), ("thB", "shB")))
+        grounded = clamp(62 - ext, 0, 26)
+        # rootHeight alone is unreliable (ankles occluded by UI etc.):
+        # only rise when the legs are also tucked (grounded large),
+        # i.e. genuinely airborne rather than standing tall in frame
+        jump = (clamp((rh_s[i] - baseline) * 36, 0, 20)
+                * clamp(grounded / 18, 0, 1))
+        pose["rootY"] = round(clamp(grounded - jump, -18, 26), 1)
+        lo, hi = max(0, i - half), min(len(rx_s), i + half + 1)
+        sway = rx_s[i] - statistics.median(rx_s[lo:hi])
+        pose["rootX"] = round(clamp(sway * 14, -16, 20), 1)
+        poses.append((k["t"], {kk: round(v, 1) for kk, v in pose.items()}))
+    ry = [p["rootY"] for _, p in poses]
+    for i, (_, p) in enumerate(poses):
+        p["rootY"] = round(statistics.median(ry[max(0, i - 1):i + 2]), 1)
+    return poses
+
 def thin(keys, max_keys):
-    """Keep first/last plus the keys with the largest pose change."""
-    if len(keys) <= max_keys: return keys
+    """Hybrid thinning: a uniform-time backbone (preserves rhythm --
+    pure largest-change selection clusters keys on noise flips and
+    leaves long morphing gaps) plus largest-change keys filling the
+    rest, per-field contribution capped."""
+    if len(keys) <= max_keys:
+        return keys
+    n_backbone = max(2, int(max_keys * 0.6))
+    keep = {round(i * (len(keys) - 1) / (n_backbone - 1))
+            for i in range(n_backbone)}
     scored = []
     for i in range(1, len(keys) - 1):
-        d = sum(abs(keys[i][1][f] - keys[i-1][1][f]) for f in POSE0)
+        d = sum(min(abs(keys[i][1][f] - keys[i - 1][1][f]), 25) for f in POSE0)
         scored.append((d, i))
-    keep = {0, len(keys) - 1}
-    min_gap = 0.5 / max_keys  # normalized time; stops spike clusters
+    min_gap = 0.6 / max_keys
     for _, i in sorted(scored, reverse=True):
-        if len(keep) >= max_keys: break
+        if len(keep) >= max_keys:
+            break
+        if i in keep:
+            continue
         if all(abs(keys[i][0] - keys[j][0]) >= min_gap for j in keep):
             keep.add(i)
     return [keys[i] for i in sorted(keep)]
 
+def make_continuous(keys):
+    """After thinning, shift limb angles by +-360 where needed so
+    linear interpolation between keys crosses the +-180 seam the short
+    way (overhead) instead of sweeping through 0. Values may exceed
+    +-180 slightly; direction is unchanged (sin/cos)."""
+    fields = ["uaF", "faF", "uaB", "faB", "thF", "shF", "thB", "shB"]
+    for i in range(1, len(keys)):
+        prev, cur = keys[i - 1][1], keys[i][1]
+        for f in fields:
+            # only genuine seam crossings: adjusted step must be small,
+            # otherwise it is a detection flip and shifting would
+            # accumulate whole turns key after key
+            if abs(prev[f]) <= 185 and cur[f] - prev[f] > 290:
+                cur[f] -= 360
+            elif abs(prev[f]) <= 185 and cur[f] - prev[f] < -290:
+                cur[f] += 360
+            cur[f] = round(cur[f], 1)
+    return keys
+
+def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
+                 max_keys=24, front_override="auto"):
+    if data.get("format") != "motion-def/v1":
+        raise ValueError(f"unexpected format: {data.get('format')!r}")
+    segs = data["segments"]
+    seg = segs[segment] if segment >= 0 else max(
+        segs, key=lambda s: s["end"] - s["start"])
+    kfs = copy.deepcopy([k for k in seg["keyframes"] if k["t"] >= start])
+    if len(kfs) < 2:
+        raise ValueError("fewer than 2 keyframes after --start")
+    kfs, n_rejected = reject_outliers(kfs)
+    kfs, n_fixed = fix_mirror_and_swaps(kfs)
+    kfs, n_despiked = despike(kfs)
+    front = pick_front(kfs, front_override)
+    poses = convert(smooth(kfs), front, exaggerate_factor)
+    t0, dur = poses[0][0], poses[-1][0] - poses[0][0]
+    keys = make_continuous(thin([((t - t0) / dur, p) for t, p in poses],
+                                max_keys))
+    stats = dict(segment=seg["index"], seg_start=seg["start"],
+                 seg_end=seg["end"], front=front, rejected=n_rejected,
+                 mirror_swap_fixed=n_fixed, despiked=n_despiked,
+                 frames=len(kfs))
+    return dur, keys, stats
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("input")
-    ap.add_argument("--start", type=float, default=0, help="skip seconds (recording UI)")
-    ap.add_argument("--segment", type=int, default=-1, help="segment index, -1 = longest")
-    ap.add_argument("--exaggerate", type=float, default=1.35)
+    ap.add_argument("--start", type=float, default=0,
+                    help="skip seconds (recording UI)")
+    ap.add_argument("--segment", type=int, default=-1,
+                    help="segment index, -1 = longest")
+    ap.add_argument("--exaggerate", "--amplify", type=float, default=1.35,
+                    dest="exaggerate",
+                    help="大開大合放大係數 (default 1.35; 1.0 = faithful, "
+                         "higher = bigger silhouettes but more noise)")
     ap.add_argument("--max-keys", type=int, default=24)
+    ap.add_argument("--front", choices=["auto", "L", "R"], default="auto",
+                    help="weapon/front side; auto = majority weapon hand")
     ap.add_argument("--name", default="capturedMove")
     args = ap.parse_args()
     data = json.load(open(args.input))
-    if data.get("format") != "motion-def/v1":
-        sys.exit(f"unexpected format: {data.get('format')!r}")
-    segs = data["segments"]
-    seg = segs[args.segment] if args.segment >= 0 else max(
-        segs, key=lambda s: s["end"] - s["start"])
-    kfs = smooth([k for k in seg["keyframes"] if k["t"] >= args.start])
-    if len(kfs) < 2: sys.exit("fewer than 2 keyframes after --start")
-    t0, dur = kfs[0]["t"], kfs[-1]["t"] - kfs[0]["t"]
-    keys = thin([((k["t"] - t0) / dur, convert_key(k, args.exaggerate))
-                 for k in kfs], args.max_keys)
+    try:
+        dur, keys, st = convert_data(data, args.start, args.segment,
+                                     args.exaggerate, args.max_keys,
+                                     args.front)
+    except ValueError as e:
+        sys.exit(str(e))
     body = ",\n    ".join(
-        f"[{t:.3f},P({json.dumps(p, separators=(',', ':'))})]" for t, p in keys)
-    print(f"/* from {args.input} segment {seg['index']} "
-          f"{seg['start']:.2f}-{seg['end']:.2f}s, exaggerate x{args.exaggerate}; "
-          f"paste into SKEL_ANIM (wuxia/game-18.js) */")
+        f"[{t:.3f},P({json.dumps(p, separators=(',', ':'))})]"
+        for t, p in keys)
+    print(f"/* from {args.input} segment {st['segment']} "
+          f"{st['seg_start']:.2f}-{st['seg_end']:.2f}s, amplify "
+          f"x{args.exaggerate}, front={st['front']}, rejected "
+          f"{st['rejected']} outlier frames, fixed "
+          f"{st['mirror_swap_fixed']} mirror/swap frames, despiked "
+          f"{st['despiked']} values; paste into SKEL_ANIM "
+          f"(wuxia/game-18.js) */")
     print(f"{args.name}:{{dur:{dur:.2f},keys:[\n    {body}]}}")
 
 if __name__ == "__main__":
