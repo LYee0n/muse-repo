@@ -1,3 +1,4 @@
+
 /* ================= 輸入與瞄準 ================= */
 const input={keys:{},mouseX:innerWidth/2,mouseY:innerHeight/2,mouseAimT:-9,atkHeld:false,joyX:0,joyY:0,joyActive:false};
 function aimSign(){

@@ -1,3 +1,4 @@
+
 /* ================= 人體骨架＋紙娃娃（完整切換） =================
    玩家全門派（五組皮膚）、全武器（十八般＋扇/傘/繩鏢/手甲/雙刀掛件）、
    全武學（依武器文法動作庫＋武學標誌姿勢）皆用骨架；易武/換武器/換武學
@@ -30,7 +31,7 @@ const SKEL_SKINS={
     hand:{skin:"#d9a878"},pants:{main:"#33302c",mainFar:"#262420"},
     boots:{main:"#241d18"},belt:{main:"#2e2118",buckle:"#c9a24a"},
     cape:{main:"#3d1f1a"},headwear:{pin:"#c94a38",ribbon:"#8c2a20"},
-    bulk:1.15,skirtLen:33,sleeveW:9,hair:"band"}),
+    bulk:1.13,skirtLen:41,sleeveW:9,hair:"band"}),
   staff:skin({head:{skin:"#dcb088",hair:"#3a342c"},
     torso:{main:"#9a7f4a",mainFar:"#75603a",trim:"#5e4a2a",inner:"#cbb98a"},
     skirt:{main:"#6e5a38",trim:"#a87c2f"},
@@ -38,7 +39,7 @@ const SKEL_SKINS={
     hand:{skin:"#dcb088"},pants:{main:"#5c5040",mainFar:"#463c30"},
     boots:{main:"#3a3226"},belt:{main:"#4a3a26",buckle:"#a87c2f"},
     cape:{main:"#6e5a38"},headwear:{pin:"#a87c2f",ribbon:"#8c2a20"},
-    bulk:1.09,skirtLen:37,sleeveW:10,hair:"shaved",capeOn:false,beads:true}),
+    bulk:1.07,skirtLen:45,sleeveW:10,hair:"shaved",capeOn:false,beads:true}),
   tang:skin({head:{skin:"#e3bda0",hair:"#1e1c30"},
     torso:{main:"#3d3a5e",mainFar:"#2c2a46",trim:"#7a6ea8",inner:"#26243e"},
     skirt:{main:"#2e2c4a",trim:"#7a6ea8"},
@@ -46,7 +47,7 @@ const SKEL_SKINS={
     hand:{skin:"#e3bda0"},pants:{main:"#26243a",mainFar:"#1c1a2c"},
     boots:{main:"#1c1a26"},belt:{main:"#241f3d",buckle:"#9a8ae0"},
     cape:{main:"#241f3d"},headwear:{pin:"#9a8ae0",ribbon:"#4a4468"},
-    bulk:.94,skirtLen:40,sleeveW:9.5,hair:"hood",pouch:true}),
+    bulk:.92,skirtLen:49,sleeveW:9.5,hair:"hood",pouch:true}),
   fist:skin({head:{skin:"#d9a878",hair:"#2c2620"},
     torso:{main:"#6b6a4a",mainFar:"#4e4d36",trim:"#8a7a4a",inner:"#57543e"},
     skirt:{main:"#5a563e",trim:"#8a7a4a"},
@@ -54,7 +55,7 @@ const SKEL_SKINS={
     hand:{skin:"#d9a878"},pants:{main:"#4a4636",mainFar:"#38352a"},
     boots:{main:"#33291e"},belt:{main:"#4a3a26",buckle:"#8a7a4a"},
     cape:{main:"#4e4a38"},headwear:{pin:"#8a7a4a",ribbon:"#6b5636"},
-    bulk:1.0,skirtLen:35,sleeveW:10,hair:"messy",capeOn:false,patch:true,gourd:true}),
+    bulk:.98,skirtLen:43,sleeveW:10,hair:"messy",capeOn:false,patch:true,gourd:true}),
 };
 /* 敵人鏽紅皮膚（同骨架，體型/頭飾區分兵種，Boss 放大＋披風冠飾） */
 function enemySkin(main,far,trim,o){
@@ -66,15 +67,15 @@ function enemySkin(main,far,trim,o){
     hand:{skin:"#d8a878"},pants:{main:"#3d322a",mainFar:"#2e2620"},
     boots:{main:"#241c16"},belt:{main:"#33241c",buckle:"#8a6a3a"},
     cape:{main:"#4a241c"},headwear:{pin:"#7a3b2e",ribbon:"#7a3b2e"},
-    bulk:1.02,skirtLen:36,sleeveW:10,hair:"band"},o||{}));}
+    bulk:1.0,skirtLen:43,sleeveW:10,hair:"band"},o||{}));}
 const SKEL_ENEMY_SKINS={
   bandit:enemySkin("#6e4630","#4e3222","#7a3b2e",{hair:"hat"}),
   spearman:enemySkin("#5e4a34","#423324","#7a3b2e",{hair:"band"}),
-  assassin:enemySkin("#3a3f52","#282c3a","#7a3b2e",{hair:"hood",bulk:.92,skirtLen:40}),
-  archer:enemySkin("#47503c","#333a2c","#7a3b2e",{hair:"hat",bulk:.95}),
-  monk:enemySkin("#6b5636","#4e3f28","#8c2a20",{hair:"shaved",bulk:1.26,skirtLen:32,beads:true}),
+  assassin:enemySkin("#3a3f52","#282c3a","#7a3b2e",{hair:"hood",bulk:.90,skirtLen:48}),
+  archer:enemySkin("#47503c","#333a2c","#7a3b2e",{hair:"hat",bulk:.93,skirtLen:44}),
+  monk:enemySkin("#6b5636","#4e3f28","#8c2a20",{hair:"shaved",bulk:1.24,skirtLen:39,beads:true}),
   cultist:enemySkin("#2e4a42","#20362f","#7a3b2e",{hair:"hood"}),
-  boss:enemySkin("#5e1f1a","#421512","#c94a38",{hair:"crown",bulk:1.22,skirtLen:44,capeOn:true}),
+  boss:enemySkin("#5e1f1a","#421512","#c94a38",{hair:"crown",bulk:1.20,skirtLen:52,capeOn:true}),
 };
 /* ---- 武器文法：掛件長度/雙持/雙手握持/站姿/前傾/速度 ---- */
 const SKEL_FAM={
@@ -1116,9 +1117,11 @@ function skelFK(pose,bulk,slim){
      腰胯帶動：胯微反移、肩隨腰轉，胯不外頂；含胸拔背使肩點微前沉。
      slim（華山部件圖）：腿38+38、軀幹43、頸頭12、臂28+26，
      再修長一截、頭佔比更小，貼近美術圖修長挺拔；他派/敵人不變。 */
-  const legL=slim?38:35,torsoL=slim?43:40,neckL=slim?12:13;
+  /* 向量升級：全員修長比例（腿37+37/軀幹42/頸頭12，約7.5頭身），
+     姿勢角度不變，只拉長骨段、縮小頭佔比 */
+  const legL=slim?38:37,torsoL=slim?43:42,neckL=12;
   const hip={x:pose.rootX-waist*.05,
-    y:slim?-76+pose.rootY*1.23:-70+pose.rootY*1.13};
+    y:slim?-76+pose.rootY*1.23:-74+pose.rootY*1.18};
   const ta=(pose.torso+chest*.22)*D2R;
   const shoulder={x:hip.x+Math.sin(ta)*torsoL+waist*.16,
     y:hip.y-Math.cos(ta)*torsoL-breath*1.1};
@@ -1132,21 +1135,44 @@ function skelFK(pose,bulk,slim){
     return{mid,end};
   };
   const shoulderF={x:shoulder.x,y:shoulder.y+(pose.dropF||0)};
-  const shoulderB={x:shoulder.x-(slim?4.6:5.5)*bulk-waist*.08,
+  const shoulderB={x:shoulder.x-(slim?4.6:5.0)*bulk-waist*.08,
     y:shoulder.y+2+(pose.dropB||0)};
   const hipF={x:hip.x+4+waist*.04,y:hip.y+2};
   const hipB={x:hip.x-4-waist*.04,y:hip.y+2};
-  const armF=limb(shoulderF,pose.uaF,pose.faF,slim?28:27,slim?26:25);
-  const armB=limb(shoulderB,pose.uaB,pose.faB,slim?28:27,slim?26:25);
+  const armF=limb(shoulderF,pose.uaF,pose.faF,28,26);
+  const armB=limb(shoulderB,pose.uaB,pose.faB,28,26);
   const legF=limb(hipF,pose.thF,pose.shF,legL,legL);
   const legB=limb(hipB,pose.thB,pose.shB,legL,legL);
   return{hip,shoulder,shoulderF,shoulderB,hipF,hipB,head,armF,armB,legF,legB};
 }
+function skelShade(hex,amt){ /* amt>0 提亮 <0 壓暗，供漸層/遠近明暗 */
+  if(!hex||hex[0]!=="#")return hex;
+  const n=parseInt(hex.slice(1),16);let r=n>>16&255,g=n>>8&255,b=n&255;
+  if(amt>=0){r+=(255-r)*amt;g+=(255-g)*amt;b+=(255-b)*amt;}
+  else{r*=1+amt;g*=1+amt;b*=1+amt;}
+  return "rgb("+(r|0)+","+(g|0)+","+(b|0)+")";}
+function skelGrad(x0,y0,x1,y1,c,hi,lo){
+  const g=ctx.createLinearGradient(x0,y0,x1,y1);
+  g.addColorStop(0,skelShade(c,hi));g.addColorStop(.48,c);
+  g.addColorStop(1,skelShade(c,lo));return g;}
+/* 錐形肢體：根部寬、末端收窄＋橫向漸層（受光面亮、背光面暗）＋
+   水墨描邊＋一道高光摺線，取代圓頭粗線，讀起來修長有布料感 */
 function skelLimb(a,b,w,color){
-  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap="round";
-  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-  ctx.strokeStyle="rgba(32,36,31,.5)";ctx.lineWidth=1.3;
-  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+  const px=-dy/len,py=dx/len,w1=w/2,w2=w*.35;
+  ctx.fillStyle=skelGrad(a.x+px*w1,a.y+py*w1,a.x-px*w1,a.y-py*w1,color,.22,-.28);
+  ctx.strokeStyle="rgba(24,28,26,.72)";ctx.lineWidth=1.2;ctx.lineJoin="round";
+  ctx.beginPath();
+  ctx.moveTo(a.x+px*w1,a.y+py*w1);
+  ctx.quadraticCurveTo(a.x+dx*.5+px*w*.45,a.y+dy*.5+py*w*.45,b.x+px*w2,b.y+py*w2);
+  ctx.quadraticCurveTo(b.x+dx/len*w2*.95,b.y+dy/len*w2*.95,b.x-px*w2,b.y-py*w2);
+  ctx.quadraticCurveTo(a.x+dx*.5-px*w*.39,a.y+dy*.5-py*w*.39,a.x-px*w1,a.y-py*w1);
+  ctx.quadraticCurveTo(a.x-dx/len*w1*.75,a.y-dy/len*w1*.75,a.x+px*w1,a.y+py*w1);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=Math.max(.9,w*.12);
+  ctx.lineCap="round";ctx.beginPath();
+  ctx.moveTo(a.x+px*w*.20+dx*.10,a.y+py*w*.20+dy*.10);
+  ctx.lineTo(b.x+px*w*.12-dx*.08,b.y+py*w*.12-dy*.08);ctx.stroke();
 }
 /* ---- 部件圖皮膚層（P0 華山試作，見 APPEARANCE_UPGRADE.md） ----
    主圖為切分而畫（側面/衣擺不遮膝/武器離手），切部件＋隱藏邊緣延伸補圖；
@@ -1262,7 +1288,8 @@ function skelFoot(end,toe,weightShare,skin,far){
   const groundK=clamp(1-Math.max(0,3.5-end.y)/64,0,1);
   ctx.fillStyle="rgba(32,36,31,"+((0.10+share*.30)*groundK)+")";
   ctx.beginPath();ctx.ellipse(end.x+5,3.5,13*groundK+3,3.6,0,0,6.29);ctx.fill();
-  ctx.fillStyle=skin.boots.main;ctx.strokeStyle="#20241f";
+  ctx.fillStyle=skelGrad(end.x,end.y-7,end.x,end.y+4,skin.boots.main,.30,-.25);
+  ctx.strokeStyle="#20241f";
   ctx.lineWidth=far?1.1:1.4;ctx.lineJoin="round";
   ctx.beginPath();
   if(t>18){ /* 虛步趾點：踝在上、趾尖觸地 */
@@ -1279,7 +1306,11 @@ function skelFoot(end,toe,weightShare,skin,far){
     ctx.lineTo(end.x+13,end.y+3.4);ctx.lineTo(end.x-6,end.y+3.4);
     ctx.closePath();
   }
-  ctx.fill();ctx.stroke();ctx.restore();
+  ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=1.1;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(end.x-4,end.y-2.6);
+  ctx.quadraticCurveTo(end.x+3,end.y-3.4,end.x+10,end.y-.6);ctx.stroke();
+  ctx.restore();
 }
 /* 通用骨架演員：玩家/敵人/殘影共用（皮膚、武器掛件、體型參數化） */
 function drawSkeletalActor(o){
@@ -1342,13 +1373,13 @@ function drawSkeletalActor(o){
   const cuffOf=(arm,k)=>({x:arm.mid.x+(arm.end.x-arm.mid.x)*k,
                            y:arm.mid.y+(arm.end.y-arm.mid.y)*k});
   const toeRot=t=>(t||0)>18?.52:(t||0)<-14?-.34:0;
-  let skirtLen=bareHands?Math.min(skin.skirtLen||42,useParts?46:29)
+  let skirtLen=bareHands?Math.min(skin.skirtLen||42,useParts?46:38)
     :(skin.skirtLen||42);
-  if(gaitAnim)skirtLen=Math.min(skirtLen,useParts?48:23);
+  if(gaitAnim)skirtLen=Math.min(skirtLen,useParts?48:37);
     /* 走跑長袍及膝下，分片跟步幅（見下），不再短袍露整腿 */
   else if(o.animId==="fist3"||o.animId==="tj_kick"||
     (SKEL_ANIM[o.animId]&&SKEL_ANIM[o.animId].skirtShort))
-    skirtLen=Math.min(skirtLen,useParts?40:24); /* 踢腿/滑鏟/掃堂收袍露腿 */
+    skirtLen=Math.min(skirtLen,useParts?40:30); /* 踢腿/滑鏟/掃堂收袍露腿 */
   const famLen=(o.animId&&(o.animId.indexOf("fist")===0||
     (SKEL_ANIM[o.animId]&&SKEL_ANIM[o.animId].fistLike)))?fam.len*.52:fam.len;
   if(smearing&&st.smear.length>1&&Math.abs(dUa)>2.5){
@@ -1376,12 +1407,25 @@ function drawSkeletalActor(o){
     const hj={x:J.head.x-4,y:J.head.y-5};
     drawPart("hair",hj,{x:hj.x-5-clamp(hairA,-12,12)*.5,y:hj.y+46},46,{wm:.78});
   }else if(skin.capeOn){
-    ctx.fillStyle=skin.cape.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
+    ctx.fillStyle=skelGrad(J.shoulder.x,J.shoulder.y,J.hip.x-24-skirtA,
+      J.hip.y+skirtLen,skin.cape.main,.14,-.30);
+    ctx.strokeStyle=ink;ctx.lineWidth=1.6;
     ctx.beginPath();
     ctx.moveTo(J.shoulder.x-6,J.shoulder.y+2);
-    ctx.quadraticCurveTo(J.hip.x-26-skirtA*.7,J.hip.y+18,J.hip.x-18-skirtA,J.hip.y+skirtLen+2);
-    ctx.quadraticCurveTo(J.hip.x-4,J.hip.y+skirtLen-8,J.hip.x-2,J.hip.y+4);
+    ctx.quadraticCurveTo(J.hip.x-27-skirtA*.7,J.hip.y+18,J.hip.x-19-skirtA,J.hip.y+skirtLen+3);
+    ctx.quadraticCurveTo(J.hip.x-10-skirtA*.6,J.hip.y+skirtLen-4,J.hip.x-4,J.hip.y+skirtLen-9);
+    ctx.quadraticCurveTo(J.hip.x-2,J.hip.y+20,J.hip.x-2,J.hip.y+4);
     ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,.28)";ctx.lineWidth=1.3;
+    ctx.beginPath();
+    ctx.moveTo(J.shoulder.x-8,J.shoulder.y+8);
+    ctx.quadraticCurveTo(J.hip.x-18-skirtB*.7,J.hip.y+24,J.hip.x-14-skirtB,J.hip.y+skirtLen-2);
+    ctx.stroke();
+    ctx.strokeStyle=skin.torso.trim;ctx.lineWidth=1.6;
+    ctx.beginPath();
+    ctx.moveTo(J.hip.x-19-skirtA,J.hip.y+skirtLen+3);
+    ctx.quadraticCurveTo(J.hip.x-10-skirtA*.6,J.hip.y+skirtLen-4,J.hip.x-4,J.hip.y+skirtLen-9);
+    ctx.stroke();
   }
   /* 遠側腿/臂（暗色後層）＋副手武器（雙持）；
      部件圖開啟時向量底層全隱藏，只留大腿/前臂銜接填充 */
@@ -1395,8 +1439,10 @@ function drawSkeletalActor(o){
   skelLimb(J.shoulderB,J.armB.mid,10*bulk,skin.sleeve.mainFar);
   skelLimb(J.armB.mid,J.armB.end,8*bulk,skin.sleeve.mainFar);
   if(bareHands)skelHand(J.armB.end,pose.handB,pose.finB,skin,true);
-  else{ctx.fillStyle=skin.hand.skin;
-    ctx.beginPath();ctx.arc(J.armB.end.x,J.armB.end.y,4.6,0,6.29);ctx.fill();}
+  else{ctx.fillStyle=skelShade(skin.hand.skin,-.18);
+    ctx.strokeStyle="rgba(24,28,26,.7)";ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.ellipse(J.armB.end.x,J.armB.end.y,4.6,4.1,.4,0,6.29);
+    ctx.fill();ctx.stroke();}
   }
   if(fam.dual&&!bareHands){
     const wAngB=(90-pose.faB+pose.wrist)*D2R;
@@ -1438,22 +1484,59 @@ function drawSkeletalActor(o){
     drawPart("skirt",skirtJoint,skirtDir,skirtLen+7,
       {wm:skirtWm,clip:[.34,.66],rot:(skirtRotB+skirtRotF)*.35});
   }else{
-  ctx.fillStyle=skin.skirt.main;ctx.strokeStyle=ink;ctx.lineWidth=1.9;
+  /* 長袍三片布料：後片壓暗遲滯、中片漸層主體、前片提亮跟步，
+     摺影隨彈簧擺、雙道鑲邊、波浪下緣——布料物理讀得出層次 */
+  const hemB={x:J.hip.x-13-skirtB*1.1,y:J.hip.y+skirtLen+2},
+        hemM={x:J.hip.x+1-skirtA*.55,y:J.hip.y+skirtLen-6},
+        hemF={x:J.hip.x+15-skirtF*.4,y:J.hip.y+skirtLen};
+  ctx.strokeStyle=ink;ctx.lineWidth=1.6;ctx.lineJoin="round";
+  ctx.fillStyle=skelShade(skin.skirt.main,-.30); /* 後片 */
   ctx.beginPath();
-  ctx.moveTo(J.hip.x-13*bulk,J.hip.y-4);
-  ctx.quadraticCurveTo(J.hip.x-20-skirtA,J.hip.y+skirtLen*.62,J.hip.x-12-skirtA*1.15,J.hip.y+skirtLen);
-  ctx.lineTo(J.hip.x+2-skirtA*.5,J.hip.y+skirtLen-8);
-  ctx.lineTo(J.hip.x+15-skirtA*.35,J.hip.y+skirtLen-2);
-  ctx.quadraticCurveTo(J.hip.x+17*bulk,J.hip.y+16,J.hip.x+13*bulk,J.hip.y-4);
+  ctx.moveTo(J.hip.x-12*bulk,J.hip.y-5);
+  ctx.quadraticCurveTo(J.hip.x-21-skirtB*.8,J.hip.y+skirtLen*.6,hemB.x,hemB.y);
+  ctx.quadraticCurveTo(J.hip.x-6-skirtB*.6,J.hip.y+skirtLen-3,J.hip.x-4,J.hip.y-3);
   ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle=skin.skirt.trim;ctx.lineWidth=2.6;
-  ctx.beginPath();ctx.moveTo(J.hip.x-12-skirtA*1.15,J.hip.y+skirtLen);
-  ctx.lineTo(J.hip.x+2-skirtA*.5,J.hip.y+skirtLen-8);
-  ctx.lineTo(J.hip.x+15-skirtA*.35,J.hip.y+skirtLen-2);ctx.stroke();
-  ctx.strokeStyle="rgba(32,36,31,.45)";ctx.lineWidth=1.4;
+  ctx.fillStyle=skelGrad(J.hip.x+8,J.hip.y-4,J.hip.x-14-skirtA,
+    J.hip.y+skirtLen,skin.skirt.main,.16,-.24); /* 中片 */
   ctx.beginPath();
-  ctx.moveTo(J.hip.x-5,J.hip.y);ctx.lineTo(J.hip.x-6-skirtB*.8,J.hip.y+skirtLen-4);
-  ctx.moveTo(J.hip.x+6,J.hip.y);ctx.lineTo(J.hip.x+7-skirtF*.8,J.hip.y+skirtLen-5);
+  ctx.moveTo(J.hip.x-11*bulk,J.hip.y-5);
+  ctx.quadraticCurveTo(J.hip.x-17-skirtA*.9,J.hip.y+skirtLen*.62,hemB.x+3,hemB.y-1);
+  ctx.quadraticCurveTo((hemB.x+hemM.x)/2,J.hip.y+skirtLen+1,hemM.x,hemM.y);
+  ctx.quadraticCurveTo(J.hip.x+8-skirtA*.3,J.hip.y+skirtLen*.5,J.hip.x+10*bulk,J.hip.y-5);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=skelGrad(J.hip.x+14,J.hip.y,J.hip.x+2-skirtF,
+    J.hip.y+skirtLen,skin.skirt.main,.26,-.10); /* 前片 */
+  ctx.beginPath();
+  ctx.moveTo(J.hip.x+3,J.hip.y-5);
+  ctx.quadraticCurveTo(J.hip.x+16*bulk,J.hip.y+skirtLen*.42,hemF.x,hemF.y);
+  ctx.quadraticCurveTo((hemF.x+hemM.x)/2+2,J.hip.y+skirtLen-1,hemM.x+2,hemM.y+1);
+  ctx.quadraticCurveTo(J.hip.x+6-skirtF*.5,J.hip.y+skirtLen*.45,J.hip.x+3,J.hip.y-5);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(32,36,31,.34)";ctx.lineWidth=1.3;ctx.lineCap="round";
+  ctx.beginPath(); /* 摺影三道，隨各片彈簧彎曲 */
+  ctx.moveTo(J.hip.x-7,J.hip.y+2);
+  ctx.quadraticCurveTo(J.hip.x-10-skirtB*.7,J.hip.y+skirtLen*.55,hemB.x+5,hemB.y-4);
+  ctx.moveTo(J.hip.x,J.hip.y+2);
+  ctx.quadraticCurveTo(J.hip.x-2-skirtA*.7,J.hip.y+skirtLen*.55,hemM.x-2,hemM.y-3);
+  ctx.moveTo(J.hip.x+8,J.hip.y+2);
+  ctx.quadraticCurveTo(J.hip.x+10-skirtF*.6,J.hip.y+skirtLen*.5,hemF.x-4,hemF.y-4);
+  ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1.6;
+  ctx.beginPath(); /* 前片受光摺 */
+  ctx.moveTo(J.hip.x+11,J.hip.y+4);
+  ctx.quadraticCurveTo(J.hip.x+13-skirtF*.5,J.hip.y+skirtLen*.5,hemF.x-2,hemF.y-6);
+  ctx.stroke();
+  ctx.strokeStyle=skin.skirt.trim;ctx.lineWidth=2.4; /* 下襬鑲邊 */
+  ctx.beginPath();
+  ctx.moveTo(hemB.x,hemB.y);
+  ctx.quadraticCurveTo((hemB.x+hemM.x)/2,J.hip.y+skirtLen+1,hemM.x,hemM.y);
+  ctx.quadraticCurveTo((hemF.x+hemM.x)/2+2,J.hip.y+skirtLen-1,hemF.x,hemF.y);
+  ctx.stroke();
+  ctx.strokeStyle=skelShade(skin.skirt.trim,.35);ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(hemB.x+1,hemB.y-3.4);
+  ctx.quadraticCurveTo((hemB.x+hemM.x)/2,J.hip.y+skirtLen-2.4,hemM.x,hemM.y-3.4);
+  ctx.quadraticCurveTo((hemF.x+hemM.x)/2+2,J.hip.y+skirtLen-4.4,hemF.x-1,hemF.y-3.4);
   ctx.stroke();
   if(skin.patch){ctx.fillStyle="rgba(138,122,74,.75)";
     ctx.fillRect(J.hip.x-9,J.hip.y+14,9,8);ctx.fillRect(J.hip.x+3,J.hip.y+24,7,7);}
@@ -1477,24 +1560,71 @@ function drawSkeletalActor(o){
   const ta=pose.torso*D2R;
   if(!useParts){
   ctx.save();ctx.translate(J.hip.x,J.hip.y);ctx.rotate(ta);
-  ctx.fillStyle=skin.torso.main;ctx.strokeStyle=ink;ctx.lineWidth=2;
+  /* 收腰軀幹：肩寬腰窄、橫向漸層（胸前受光、背側壓暗） */
+  ctx.fillStyle=skelGrad(13*bulk,-20,-14*bulk,-6,skin.torso.main,.18,-.26);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.7;
   const chestCurve=(pose.chest||0)*.55,breathW=(pose.breath||0)*1.1;
   ctx.beginPath();
-  ctx.moveTo(-13*bulk,4);
-  ctx.quadraticCurveTo(-14*bulk-chestCurve,-16,-11*bulk,-30); /* 拔背：背部圓撐 */
-  ctx.quadraticCurveTo(0,-39-breathW,12*bulk,-31);
-  ctx.quadraticCurveTo(13*bulk-chestCurve*.7,-14,14*bulk,4); /* 含胸：胸前微凹 */
-  ctx.quadraticCurveTo(0,9,-13*bulk,4);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle=skin.torso.inner;
-  ctx.beginPath();ctx.moveTo(-4,-36);ctx.lineTo(7,-34);ctx.lineTo(1,-16);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=skin.torso.trim;ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(-6,-37);ctx.lineTo(2,-15);ctx.lineTo(10,-36);ctx.stroke();
+  ctx.moveTo(-10.5*bulk,5);
+  ctx.quadraticCurveTo(-13*bulk-chestCurve,-14,-10.5*bulk,-31); /* 拔背 */
+  ctx.quadraticCurveTo(-4,-38.5-breathW,3,-38-breathW); /* 肩斜 */
+  ctx.quadraticCurveTo(10*bulk,-36,11.5*bulk,-30);
+  ctx.quadraticCurveTo(12*bulk-chestCurve*.7,-13,11*bulk,5); /* 含胸收腰 */
+  ctx.quadraticCurveTo(0,9.5,-10.5*bulk,5);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle="rgba(32,36,31,.26)";ctx.lineWidth=1.2;ctx.lineCap="round";
+  ctx.beginPath(); /* 衣紋摺：腋下與腰側 */
+  ctx.moveTo(9*bulk,-24);ctx.quadraticCurveTo(7*bulk,-14,8.5*bulk,-4);
+  ctx.moveTo(-8*bulk,-22);ctx.quadraticCurveTo(-6.5*bulk,-12,-7.5*bulk,-3);
+  ctx.stroke();
+  /* 交領：內衫 V＋雙層領緣（外領鑲邊、內領壓暗） */
+  ctx.fillStyle=skelGrad(6,-36,-2,-16,skin.torso.inner,.12,-.18);
+  ctx.beginPath();ctx.moveTo(-3.5,-37);ctx.lineTo(7.5,-35);ctx.lineTo(1.5,-17);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle=skelShade(skin.torso.trim,-.25);ctx.lineWidth=4.6;
+  ctx.beginPath();ctx.moveTo(-5.5,-37.5);ctx.lineTo(2,-15.5);ctx.lineTo(10,-36);ctx.stroke();
+  ctx.strokeStyle=skin.torso.trim;ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(-5.5,-37.5);ctx.lineTo(2,-15.5);ctx.lineTo(10,-36);ctx.stroke();
+  ctx.strokeStyle=skelShade(skin.torso.trim,.45);ctx.lineWidth=.9;
+  ctx.beginPath();ctx.moveTo(-4.2,-36.6);ctx.lineTo(2.6,-17.5);ctx.lineTo(9,-35.2);ctx.stroke();
+  ctx.fillStyle=skin.torso.trim; /* 領口盤扣 */
+  ctx.beginPath();ctx.arc(2,-15.5,1.9,0,6.29);ctx.fill();
   if(skin.patch){ctx.fillStyle="rgba(90,86,62,.8)";ctx.fillRect(-10,-22,8,7);}
   if(skin.beads){ctx.fillStyle="#4a3a26";
     for(let i=0;i<6;i++){ctx.beginPath();
       ctx.arc(-5+i*2.2,-32+Math.sin(i/5*Math.PI)*9,1.9,0,6.29);ctx.fill();}}
-  ctx.fillStyle=skin.belt.main;ctx.fillRect(-14*bulk,-3,28*bulk,7);
-  ctx.fillStyle=skin.belt.buckle;ctx.fillRect(-3,-2,7,5);
+  /* 腰帶：漸層帶身＋扣＋結＋兩條垂帶（隨衣擺彈簧飄）＋腰牌 */
+  ctx.fillStyle=skelGrad(0,-4,0,5,skin.belt.main,.22,-.30);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.3;
+  ctx.beginPath();
+  ctx.moveTo(-11.5*bulk,-3.5);ctx.lineTo(11.5*bulk,-3.5);
+  ctx.lineTo(11*bulk,3.5);ctx.quadraticCurveTo(0,5.5,-11*bulk,3.5);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle=skelShade(skin.belt.main,.4);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-11*bulk,-1.8);ctx.lineTo(11*bulk,-1.8);ctx.stroke();
+  ctx.fillStyle=skelGrad(-3,-3,4,3,skin.belt.buckle,.35,-.25);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.1;
+  ctx.beginPath();ctx.rect(-3.2,-2.6,7,5.4);ctx.fill();ctx.stroke();
+  ctx.fillStyle=skelShade(skin.belt.buckle,-.35);
+  ctx.beginPath();ctx.arc(.3,0,1.5,0,6.29);ctx.fill();
+  const sash=clamp(skirtA*.55,-14,14);
+  ctx.fillStyle=skelShade(skin.belt.main,.08);ctx.strokeStyle=ink;ctx.lineWidth=1.1;
+  ctx.beginPath(); /* 垂帶長 */
+  ctx.moveTo(-6*bulk,3.5);
+  ctx.quadraticCurveTo(-8*bulk-sash*.6,12,-7*bulk-sash,20);
+  ctx.lineTo(-3.4*bulk-sash,19);
+  ctx.quadraticCurveTo(-4*bulk-sash*.5,11,-3*bulk,3.5);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath(); /* 垂帶短 */
+  ctx.moveTo(-2.6*bulk,3.5);
+  ctx.quadraticCurveTo(-3.4*bulk-sash*.5,10,-2.8*bulk-sash*.85,15.5);
+  ctx.lineTo(.4*bulk-sash*.85,14.6);
+  ctx.quadraticCurveTo(-.2*bulk-sash*.4,9,.6*bulk,3.5);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle=skin.belt.buckle;ctx.lineWidth=1.2; /* 腰牌繩＋牌 */
+  ctx.beginPath();ctx.moveTo(8.5*bulk,3);ctx.lineTo(9.5*bulk-sash*.3,9);ctx.stroke();
+  ctx.fillStyle=skelShade(skin.belt.buckle,.15);ctx.strokeStyle=ink;ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(9.8*bulk-sash*.3,12,2.6,3.6,.15,0,6.29);
+  ctx.fill();ctx.stroke();
   if(skin.gourd){ctx.fillStyle="#8a6a3a";ctx.strokeStyle=ink;ctx.lineWidth=1.2;
     ctx.beginPath();ctx.arc(-15*bulk,8,5,0,6.29);ctx.fill();ctx.stroke();
     ctx.beginPath();ctx.arc(-15*bulk,2,3.2,0,6.29);ctx.fill();ctx.stroke();}
@@ -1510,11 +1640,29 @@ function drawSkeletalActor(o){
   }
   /* 頭＋髮型/頭飾（門派與兵種區分；部件圖時向量頭/紅髮帶全隱藏） */
   if(!useParts){
-  ctx.fillStyle=skin.head.skin;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
-  ctx.beginPath();ctx.arc(J.head.x,J.head.y,9.4,0,6.29);ctx.fill();ctx.stroke();
+  /* 頸＋修長臉型：橢圓下頜收窄、膚色漸層、耳 */
+  skelLimb({x:J.shoulder.x+1,y:J.shoulder.y+1},
+    {x:J.head.x,y:J.head.y+6},6,skin.head.skin);
+  ctx.fillStyle=skelGrad(J.head.x+7,J.head.y-6,J.head.x-7,J.head.y+7,
+    skin.head.skin,.16,-.20);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(J.head.x-7.6,J.head.y-4);
+  ctx.quadraticCurveTo(J.head.x-8.2,J.head.y-11,J.head.x-1,J.head.y-11.6);
+  ctx.quadraticCurveTo(J.head.x+7.8,J.head.y-11.2,J.head.x+7.6,J.head.y-3);
+  ctx.quadraticCurveTo(J.head.x+7,J.head.y+4.5,J.head.x+2.6,J.head.y+8.6);
+  ctx.quadraticCurveTo(J.head.x-2,J.head.y+9.4,J.head.x-5.4,J.head.y+5);
+  ctx.quadraticCurveTo(J.head.x-7.4,J.head.y+1,J.head.x-7.6,J.head.y-4);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=skelShade(skin.head.skin,-.10);ctx.strokeStyle="rgba(24,28,26,.5)";
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(J.head.x-3.4,J.head.y+.6,1.9,2.7,.1,0,6.29);
+  ctx.fill();ctx.stroke();
   ctx.fillStyle=skin.head.hair;
   if(skin.hair==="shaved"){
-    ctx.beginPath();ctx.arc(J.head.x-1,J.head.y-3.5,8.8,Math.PI*.95,Math.PI*1.95);ctx.fill();
+    ctx.beginPath();ctx.arc(J.head.x-1,J.head.y-3.5,8.4,Math.PI*.95,Math.PI*1.95);ctx.fill();
+    ctx.strokeStyle=skelShade(skin.head.hair,.5);ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(J.head.x-1,J.head.y-3.5,7.2,Math.PI*1.15,Math.PI*1.8);ctx.stroke();
   }else if(skin.hair==="hood"){
     ctx.beginPath();ctx.arc(J.head.x-2,J.head.y-2,13,Math.PI*.72,Math.PI*2.12);
     ctx.quadraticCurveTo(J.head.x-14,J.head.y+14,J.head.x-7,J.head.y+16);
@@ -1522,18 +1670,18 @@ function drawSkeletalActor(o){
     ctx.fillStyle=skin.torso.main;
     ctx.fillRect(J.head.x+1,J.head.y+3,10,6); /* 面罩 */
   }else if(skin.hair==="hat"){
-    ctx.beginPath();ctx.arc(J.head.x-1.5,J.head.y-3,9.0,Math.PI*.82,Math.PI*2.02);ctx.fill();
+    ctx.beginPath();ctx.arc(J.head.x-1.2,J.head.y-3.2,8.5,Math.PI*.82,Math.PI*2.02);ctx.fill();
     ctx.fillStyle="#8a6f42";ctx.strokeStyle=ink;ctx.lineWidth=1.6;
     ctx.beginPath();ctx.ellipse(J.head.x,J.head.y-9,19,5,-.08,0,6.29);ctx.fill();ctx.stroke();
     ctx.beginPath();ctx.arc(J.head.x,J.head.y-10,9,Math.PI,0);ctx.fill();ctx.stroke();
   }else if(skin.hair==="crown"){
-    ctx.beginPath();ctx.arc(J.head.x-1.5,J.head.y-3,9.0,Math.PI*.82,Math.PI*2.02);ctx.fill();
+    ctx.beginPath();ctx.arc(J.head.x-1.2,J.head.y-3.2,8.5,Math.PI*.82,Math.PI*2.02);ctx.fill();
     ctx.fillStyle="#a87c2f";ctx.strokeStyle=ink;ctx.lineWidth=1.4;
     ctx.beginPath();ctx.moveTo(J.head.x-9,J.head.y-12);ctx.lineTo(J.head.x-6,J.head.y-21);
     ctx.lineTo(J.head.x-1,J.head.y-14);ctx.lineTo(J.head.x+3,J.head.y-22);
     ctx.lineTo(J.head.x+7,J.head.y-13);ctx.closePath();ctx.fill();ctx.stroke();
   }else{
-    ctx.beginPath();ctx.arc(J.head.x-1.5,J.head.y-3,9.0,Math.PI*.82,Math.PI*2.02);ctx.fill();
+    ctx.beginPath();ctx.arc(J.head.x-1.2,J.head.y-3.2,8.5,Math.PI*.82,Math.PI*2.02);ctx.fill();
     if(skin.hair==="bun"){
       ctx.beginPath();ctx.arc(J.head.x-3.5,J.head.y-11,4.8,0,6.29);ctx.fill();
       ctx.strokeStyle=skin.headwear.pin;ctx.lineWidth=2.6;ctx.lineCap="round";
@@ -1549,18 +1697,54 @@ function drawSkeletalActor(o){
       ctx.strokeStyle=skin.head.hair;ctx.lineWidth=3.4;ctx.lineCap="round";ctx.stroke();
     }
   }
+  if(skin.hair!=="hood"&&skin.hair!=="hat"&&skin.hair!=="crown"){
+    ctx.strokeStyle=skelShade(skin.head.hair,.55);ctx.lineWidth=1.1;
+    ctx.lineCap="round";
+    for(let i=0;i<3;i++){ctx.beginPath();
+      ctx.arc(J.head.x-1.2,J.head.y-3.2,7.6-i*1.7,
+        Math.PI*(1.02+i*.1),Math.PI*(1.72+i*.06));ctx.stroke();}
+    ctx.strokeStyle=skin.head.hair;ctx.lineWidth=1.6; /* 鬢角 */
+    ctx.beginPath();ctx.moveTo(J.head.x-6.8,J.head.y-5);
+    ctx.quadraticCurveTo(J.head.x-7.4,J.head.y+1,J.head.x-6.2,J.head.y+6);ctx.stroke();
+  }
   /* 髮束（彈簧） */
   if(skin.hair!=="shaved"&&skin.hair!=="hood"){
-    ctx.strokeStyle=skin.head.hair;ctx.lineWidth=4.6;ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(J.head.x-8,J.head.y-6);
-    ctx.quadraticCurveTo(J.head.x-15-hairA*.6,J.head.y+10,J.head.x-12-hairA,J.head.y+26);ctx.stroke();
-    ctx.strokeStyle=skin.headwear.ribbon;ctx.lineWidth=2.4;
-    ctx.beginPath();ctx.moveTo(J.head.x-7,J.head.y-12);
-    ctx.quadraticCurveTo(J.head.x-16-hairA*.7,J.head.y+2,J.head.x-15-hairA,J.head.y+16);ctx.stroke();
+    const pt={x:J.head.x-11-hairA,y:J.head.y+30};
+    ctx.fillStyle=skelGrad(J.head.x-5,J.head.y-8,pt.x,pt.y,skin.head.hair,.28,-.15);
+    ctx.strokeStyle="rgba(24,28,26,.65)";ctx.lineWidth=1.2;
+    ctx.beginPath();
+    ctx.moveTo(J.head.x-4.5,J.head.y-9.5);
+    ctx.quadraticCurveTo(J.head.x-14-hairA*.55,J.head.y+8,pt.x,pt.y);
+    ctx.quadraticCurveTo(J.head.x-9.5-hairA*.7,J.head.y+12,J.head.x-8.6,J.head.y-4);
+    ctx.quadraticCurveTo(J.head.x-7,J.head.y-8.6,J.head.x-4.5,J.head.y-9.5);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle=skelShade(skin.head.hair,.6);ctx.lineWidth=1;ctx.lineCap="round";
+    for(let i=0;i<3;i++){ctx.beginPath();
+      ctx.moveTo(J.head.x-6-i*1.3,J.head.y-7+i*2);
+      ctx.quadraticCurveTo(J.head.x-12.5-hairA*.55-i,J.head.y+9+i*3,
+        pt.x+1.6-i*1.4,pt.y-3-i*4);ctx.stroke();}
+    ctx.strokeStyle=skin.headwear.ribbon;ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(J.head.x-6,J.head.y-11);
+    ctx.quadraticCurveTo(J.head.x-15-hairA*.7,J.head.y+1,J.head.x-14.5-hairA,J.head.y+15);
+    ctx.stroke();
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(J.head.x-5,J.head.y-10.4);
+    ctx.quadraticCurveTo(J.head.x-12.5-hairA*.65,J.head.y+3,J.head.x-11.5-hairA,J.head.y+12);
+    ctx.stroke();
   }
-  ctx.fillStyle=ink;ctx.beginPath();
-  ctx.arc(J.head.x+5.4+clamp(pose.gaze||0,-12,22)*.07,
-    J.head.y-.6-clamp(pose.gaze||0,-12,22)*.035,1.5,0,6.29);ctx.fill();
+  const gz=clamp(pose.gaze||0,-12,22);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.7;ctx.lineCap="round"; /* 眉 */
+  ctx.beginPath();
+  ctx.moveTo(J.head.x+2.2+gz*.05,J.head.y-3.6-gz*.02);
+  ctx.quadraticCurveTo(J.head.x+5+gz*.06,J.head.y-4.6-gz*.03,
+    J.head.x+7.2+gz*.06,J.head.y-3.4-gz*.02);ctx.stroke();
+  ctx.fillStyle=ink;ctx.beginPath(); /* 眼 */
+  ctx.ellipse(J.head.x+5+gz*.07,J.head.y-1.2-gz*.035,1.35,1.7,0,0,6.29);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();
+  ctx.arc(J.head.x+5.5+gz*.07,J.head.y-1.9-gz*.035,.45,0,6.29);ctx.fill();
+  ctx.strokeStyle="rgba(90,60,40,.55)";ctx.lineWidth=1; /* 鼻樑 */
+  ctx.beginPath();ctx.moveTo(J.head.x+7.3,J.head.y-.4);
+  ctx.quadraticCurveTo(J.head.x+7.9,J.head.y+1.8,J.head.x+6.6,J.head.y+3.2);ctx.stroke();
   }
   if(useParts)drawPart("head",J.shoulder,J.head,12,{wm:.94}); /* 不再橫向壓扁臉 */
   /* 近側臂＋袖（部件圖時只留前臂銜接） */
@@ -1570,17 +1754,32 @@ function drawSkeletalActor(o){
               y:J.armF.mid.y+(J.armF.end.y-J.armF.mid.y)*(bareHands?.34:.55)};
   const cw=bareHands?.62:1;
   if(!useParts){
-  ctx.fillStyle=skin.sleeve.main;ctx.strokeStyle=ink;ctx.lineWidth=1.8;
+  ctx.fillStyle=skelGrad(cuff.x+9*cw,cuff.y-6*cw,cuff.x-11*cw-sleeveA,
+    cuff.y+18*cw,skin.sleeve.main,.20,-.28);
+  ctx.strokeStyle=ink;ctx.lineWidth=1.6;ctx.lineJoin="round";
   ctx.beginPath();
-  ctx.moveTo(cuff.x-8*cw,cuff.y-6*cw);
-  ctx.quadraticCurveTo(cuff.x-13*cw-sleeveA*.5,cuff.y+12*cw,
-    cuff.x-5*cw-sleeveA,cuff.y+20*cw);
-  ctx.lineTo(cuff.x+9*cw-sleeveA*.4,cuff.y+15*cw);
-  ctx.quadraticCurveTo(cuff.x+11*cw,cuff.y+2*cw,cuff.x+7*cw,cuff.y-7*cw);
+  ctx.moveTo(cuff.x-7.5*cw,cuff.y-6.5*cw);
+  ctx.quadraticCurveTo(cuff.x-13.5*cw-sleeveA*.5,cuff.y+11*cw,
+    cuff.x-5.5*cw-sleeveA,cuff.y+21*cw);
+  ctx.quadraticCurveTo(cuff.x+2*cw-sleeveA*.7,cuff.y+18.5*cw,
+    cuff.x+9.5*cw-sleeveA*.4,cuff.y+15.5*cw);
+  ctx.quadraticCurveTo(cuff.x+11*cw,cuff.y+2*cw,cuff.x+6.5*cw,cuff.y-7.5*cw);
   ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle=skin.sleeve.trim;ctx.lineWidth=2.6;
-  ctx.beginPath();ctx.moveTo(cuff.x-5*cw-sleeveA,cuff.y+20*cw);
-  ctx.lineTo(cuff.x+9*cw-sleeveA*.4,cuff.y+15*cw);ctx.stroke();
+  ctx.strokeStyle="rgba(32,36,31,.30)";ctx.lineWidth=1.2;ctx.lineCap="round";
+  ctx.beginPath(); /* 袖摺兩道隨袖彈簧彎 */
+  ctx.moveTo(cuff.x-2*cw,cuff.y-3*cw);
+  ctx.quadraticCurveTo(cuff.x-5*cw-sleeveA*.6,cuff.y+8*cw,cuff.x-3*cw-sleeveA*.9,cuff.y+18*cw);
+  ctx.moveTo(cuff.x+4*cw,cuff.y-3*cw);
+  ctx.quadraticCurveTo(cuff.x+3*cw-sleeveA*.4,cuff.y+7*cw,cuff.x+5.5*cw-sleeveA*.5,cuff.y+15*cw);
+  ctx.stroke();
+  ctx.strokeStyle=skin.sleeve.trim;ctx.lineWidth=2.6; /* 袖緣鑲邊 */
+  ctx.beginPath();ctx.moveTo(cuff.x-5.5*cw-sleeveA,cuff.y+21*cw);
+  ctx.quadraticCurveTo(cuff.x+2*cw-sleeveA*.7,cuff.y+18.5*cw,
+    cuff.x+9.5*cw-sleeveA*.4,cuff.y+15.5*cw);ctx.stroke();
+  ctx.strokeStyle=skelShade(skin.sleeve.trim,.4);ctx.lineWidth=.9;
+  ctx.beginPath();ctx.moveTo(cuff.x-5*cw-sleeveA*.95,cuff.y+18.2*cw);
+  ctx.quadraticCurveTo(cuff.x+2*cw-sleeveA*.65,cuff.y+15.8*cw,
+    cuff.x+9*cw-sleeveA*.38,cuff.y+13*cw);ctx.stroke();
   }
   if(!useParts)skelLimb(J.armF.mid,J.armF.end,8.5*bulk,skin.sleeve.main);
   if(useParts){
@@ -1590,9 +1789,14 @@ function drawSkeletalActor(o){
     drawPart("forearm",J.armF.end,J.armF.mid,10);
   }
   if(bareHands&&!useParts)skelHand(J.armF.end,pose.handF,pose.finF,skin,false);
-  else if(!useParts){ctx.fillStyle=skin.hand.skin;ctx.strokeStyle=ink;ctx.lineWidth=1.3;
-    ctx.beginPath();ctx.arc(J.armF.end.x,J.armF.end.y,5,0,6.29);
-    ctx.fill();ctx.stroke();}
+  else if(!useParts){
+    ctx.fillStyle=skelGrad(J.armF.end.x+3,J.armF.end.y-3,J.armF.end.x-3,
+      J.armF.end.y+4,skin.hand.skin,.18,-.22);
+    ctx.strokeStyle=ink;ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.ellipse(J.armF.end.x,J.armF.end.y,5,4.4,.4,0,6.29);
+    ctx.fill();ctx.stroke();
+    ctx.strokeStyle="rgba(90,60,40,.5)";ctx.lineWidth=.9;
+    ctx.beginPath();ctx.arc(J.armF.end.x+1.4,J.armF.end.y-.6,2.6,-.6,1.5);ctx.stroke();}
   /* 主手武器掛件（握點=手骨，長度依武器文法） */
   const wAng=(90-pose.faF+pose.wrist)*D2R; /* 劍身與前臂成線，不再 V 形折腕 */
   if(o.windupGlow&&!bareHands){

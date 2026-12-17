@@ -1,3 +1,4 @@
+
 /* ===== 美術資源（嵌入式 data URI 資源表）與合成音效 =====
    全部圖片以 key 存於 window.ART_ASSETS，程式以 artSrc(key) 取圖，
    單一 HTML 自包含、不依賴外部圖檔。角色 sprite 由五大門派定裝圖

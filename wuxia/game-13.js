@@ -1,3 +1,4 @@
+
 /* ================= 武學招式執行器（基礎招式，無寶石完整可玩） ================= */
 function maCtxSet(ctx,dur){
   if(!G)return;maEnsure();
