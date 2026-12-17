@@ -1,4 +1,4 @@
-/* from examples/yanyun-skill-v2.json segment 1 1.17-12.00s, amplify x1.35, front=R, rejected 8 outlier frames, fixed 8 mirror/swap frames, despiked 1 values; paste into SKEL_ANIM (wuxia/game-18.js) */
+/* from examples/yanyun-skill-v2.json segment 1 1.17-12.00s, amplify x1.35, front=R, rejected 8 outlier frames, fixed 8 mirror/swap frames, despiked 1 values; FLIP segment 10.17-11.08s (mark: detector does not report flip rotation, see README); paste into SKEL_ANIM (wuxia/game-18.js) */
 yanyunCapture:{dur:10.00,keys:[
     [0.000,P({"torso":0.0,"head":9.2,"uaF":-4.2,"faF":11.1,"uaB":4.0,"faB":25.0,"thF":0.6,"shF":-21.7,"thB":16.4,"shB":-10.8,"wrist":1.0,"rootY":-0.2,"rootX":2.2})],
     [0.058,P({"torso":-0.5,"head":15.1,"uaF":9.2,"faF":75.4,"uaB":-3.1,"faB":38.9,"thF":8.7,"shF":-27.5,"thB":25.9,"shB":-16.5,"wrist":1.0,"rootY":-0.4,"rootX":-1.3})],
@@ -10,7 +10,6 @@ yanyunCapture:{dur:10.00,keys:[
     [0.225,P({"torso":25.1,"head":-3.9,"uaF":-34.0,"faF":-34.4,"uaB":-44.9,"faB":-51.8,"thF":-0.9,"shF":-60.6,"thB":42.0,"shB":-43.2,"wrist":16.4,"rootY":10.7,"rootX":-0.6})],
     [0.250,P({"torso":13.1,"head":-6.2,"uaF":-7.8,"faF":49.5,"uaB":-50.8,"faB":-84.6,"thF":47.5,"shF":-25.6,"thB":35.4,"shB":-53.1,"wrist":1.0,"rootY":10.2,"rootX":6.2})],
     [0.275,P({"torso":-8.8,"head":-1.0,"uaF":65.7,"faF":142.0,"uaB":-62.6,"faB":-104.3,"thF":30.0,"shF":3.5,"thB":-10.7,"shB":-32.6,"wrist":-29.2,"rootY":0.9,"rootX":4.9})],
-    [0.308,P({"torso":8.0,"head":3.0,"uaF":71.0,"faF":158.6,"uaB":-86.9,"faB":-124.9,"thF":10.6,"shF":11.9,"thB":-37.0,"shB":-29.4,"wrist":2.5,"rootY":0.8,"rootX":0.3})],
     [0.333,P({"torso":9.9,"head":15.1,"uaF":8.3,"faF":154.4,"uaB":-91.7,"faB":138.8,"thF":40.3,"shF":11.7,"thB":-34.3,"shB":-37.9,"wrist":4.0,"rootY":8.0,"rootX":-2.8})],
     [0.367,P({"torso":6.4,"head":29.7,"uaF":-0.5,"faF":144.3,"uaB":-30.8,"faB":122.2,"thF":40.9,"shF":-23.5,"thB":10.2,"shB":-45.2,"wrist":5.5,"rootY":6.2,"rootX":-2.9})],
     [0.392,P({"torso":0.8,"head":25.0,"uaF":-7.7,"faF":68.1,"uaB":11.0,"faB":92.1,"thF":24.1,"shF":-29.3,"thB":16.2,"shB":-37.1,"wrist":5.4,"rootY":-0.1,"rootX":-0.8})],
@@ -24,11 +23,12 @@ yanyunCapture:{dur:10.00,keys:[
     [0.667,P({"torso":-4.0,"head":26.9,"uaF":-83.8,"faF":-95.3,"uaB":-21.7,"faB":-120.3,"thF":24.2,"shF":-2.9,"thB":13.4,"shB":-7.0,"wrist":-43.3,"rootY":1.0,"rootX":3.2})],
     [0.692,P({"torso":2.9,"head":26.8,"uaF":-30.7,"faF":-99.7,"uaB":-12.0,"faB":119.7,"thF":86.4,"shF":-22.7,"thB":95.3,"shB":-20.8,"wrist":21.2,"rootY":26,"rootX":1.7})],
     [0.725,P({"torso":28.6,"head":17.5,"uaF":-20.9,"faF":-120.6,"uaB":-63.0,"faB":118.3,"thF":97.8,"shF":-44.3,"thB":99.9,"shB":-42.6,"wrist":-14.8,"rootY":26,"rootX":-1.8})],
-    [0.750,P({"torso":27.4,"head":19.6,"uaF":-14.1,"faF":154.4,"uaB":-65.0,"faB":117.3,"thF":60.2,"shF":-49.4,"thB":83.9,"shB":-45.0,"wrist":-16.7,"rootY":26,"rootX":1.0})],
     [0.775,P({"torso":12.8,"head":25.1,"uaF":36.6,"faF":149.4,"uaB":-42.4,"faB":111.1,"thF":21.3,"shF":-43.7,"thB":50.3,"shB":-29.0,"wrist":-1.8,"rootY":1.1,"rootX":6.2})],
-    [0.833,P({"torso":-5.5,"head":38,"uaF":40.1,"faF":148.1,"uaB":-17.8,"faB":19.6,"thF":13.9,"shF":-34.9,"thB":17.4,"shB":-24.9,"wrist":48.5,"rootY":1.8,"rootX":2.0})],
-    [0.858,P({"torso":39.8,"head":38,"uaF":4.7,"faF":132.5,"uaB":-18.6,"faB":-31.3,"thF":4.2,"shF":-63.1,"thB":0.4,"shB":-59.0,"wrist":55,"rootY":15.0,"rootX":-15.5})],
-    [0.892,P({"torso":27.5,"head":22.0,"uaF":17.1,"faF":82.9,"uaB":-28.5,"faB":-38.8,"thF":47.6,"shF":-38.9,"thB":-24.3,"shB":-74.1,"wrist":-4.7,"rootY":16.9,"rootX":-16})],
+    [0.817,P({"torso":-8.3,"head":19.7,"uaF":53.3,"faF":148.4,"uaB":-20.6,"faB":72.3,"thF":17.3,"shF":-34.5,"thB":30.6,"shB":-20.1,"wrist":26.6,"rootY":-0.0,"rootX":8.3})],
+    [0.833,P({"torso":-5.5,"head":38,"uaF":40.1,"faF":148.1,"uaB":-17.8,"faB":19.6,"thF":13.9,"shF":-34.9,"thB":17.4,"shB":-24.9,"wrist":48.5,"rootY":-20.5,"rootX":2.0})],
+    [0.858,P({"torso":39.8,"head":38,"uaF":4.7,"faF":132.5,"uaB":-18.6,"faB":-31.3,"thF":4.2,"shF":-63.1,"thB":0.4,"shB":-59.0,"wrist":55,"rootY":-37.6,"rootX":-15.5})],
+    [0.892,P({"torso":27.5,"head":22.0,"uaF":17.1,"faF":82.9,"uaB":-28.5,"faB":-38.8,"thF":47.6,"shF":-38.9,"thB":-24.3,"shB":-74.1,"wrist":-4.7,"rootY":-20.5,"rootX":-16})],
+    [0.908,P({"torso":13.9,"head":1.5,"uaF":28.8,"faF":68.3,"uaB":-34.8,"faB":-37.7,"thF":68.6,"shF":-21.9,"thB":-29.9,"shB":-76.5,"wrist":-2.6,"rootY":-0.0,"rootX":-12.3})],
     [0.942,P({"torso":12.2,"head":14.1,"uaF":17.4,"faF":17.6,"uaB":-36.7,"faB":-16.8,"thF":82.1,"shF":0.3,"thB":41.9,"shB":-57.2,"wrist":-2.6,"rootY":22.3,"rootX":3.9})],
     [0.975,P({"torso":13.8,"head":31.5,"uaF":-19.3,"faF":3.0,"uaB":-21.1,"faB":30.1,"thF":72.4,"shF":-7.7,"thB":70.5,"shB":-19.7,"wrist":-2.5,"rootY":14.3,"rootX":4.1})],
     [1.000,P({"torso":10.9,"head":33.4,"uaF":-22.7,"faF":-0.4,"uaB":-9.9,"faB":31.0,"thF":44.3,"shF":-12.2,"thB":38.7,"shB":-19.8,"wrist":-2.5,"rootY":2.5,"rootX":0.4})]]}

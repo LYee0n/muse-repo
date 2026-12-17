@@ -241,7 +241,7 @@ def convert(kfs, front, ex):
         p["rootY"] = round(statistics.median(ry[max(0, i - 1):i + 2]), 1)
     return poses
 
-def thin(keys, max_keys):
+def thin(keys, max_keys, forced=()):
     """Hybrid thinning: a uniform-time backbone (preserves rhythm --
     pure largest-change selection clusters keys on noise flips and
     leaves long morphing gaps) plus largest-change keys filling the
@@ -250,7 +250,7 @@ def thin(keys, max_keys):
         return keys
     n_backbone = max(2, int(max_keys * 0.6))
     keep = {round(i * (len(keys) - 1) / (n_backbone - 1))
-            for i in range(n_backbone)}
+            for i in range(n_backbone)} | set(forced)
     scored = []
     for i in range(1, len(keys) - 1):
         d = sum(min(abs(keys[i][1][f] - keys[i - 1][1][f]), 25) for f in POSE0)
@@ -284,8 +284,100 @@ def make_continuous(keys):
             cur[f] = round(cur[f], 1)
     return keys
 
+def detect_flip(kfs):
+    """Detect a backflip/flip segment. The pose detector does NOT report
+    the rotation: torso stays upright-ish (max ~52 deg in the sample)
+    and shoulders stay above hips in keypoints -- it 'corrects' the
+    flip into a crouch-jump. The tells are head angle inverting
+    relative to torso (|head-torso| > 70) plus hip parabola / root
+    retreat. Returns (start_idx, end_idx) inclusive, or None."""
+    core = [i for i, k in enumerate(kfs)
+            if abs(wrap180(k["angles"]["head"] - k["angles"]["torso"])) > 70]
+    if len(core) < 2:
+        return None
+    # largest cluster allowing gaps of 2
+    clusters, cur = [], [core[0]]
+    for i in core[1:]:
+        if i - cur[-1] <= 3:
+            cur.append(i)
+        else:
+            clusters.append(cur); cur = [i]
+    clusters.append(cur)
+    cluster = max(clusters, key=len)
+    if len(cluster) < 2:
+        return None
+    # a real flip is brief; a multi-second "inverted head" cluster is
+    # detection garbage (e.g. chart-photo sequences), not a flip
+    if kfs[cluster[-1]]["t"] - kfs[cluster[0]]["t"] > 1.2:
+        return None
+    # a flip travels (retreat/advance); static inverted-head detections
+    # (chart photos, hair occlusion) do not
+    rx = [kfs[i].get("root", [0, 0])[0] for i in cluster]
+    if max(rx) - min(rx) < 0.5:
+        return None
+    # expand to takeoff/landing: rootHeight depressed or head still off
+    lo, hi = cluster[0], cluster[-1]
+    med_rh = statistics.median(k.get("rootHeight", 1.0) for k in kfs)
+    while lo > 0 and kfs[hi]["t"] - kfs[lo - 1]["t"] <= 1.6 and (kfs[lo - 1].get("rootHeight", 1.0) < 0.8 * med_rh
+                      or abs(wrap180(kfs[lo - 1]["angles"]["head"]
+                                     - kfs[lo - 1]["angles"]["torso"])) > 45):
+        lo -= 1
+    while hi < len(kfs) - 1 and kfs[hi + 1]["t"] - kfs[lo]["t"] <= 1.6 and (kfs[hi + 1].get("rootHeight", 1.0) < 0.8 * med_rh
+                      or abs(wrap180(kfs[hi + 1]["angles"]["head"]
+                                     - kfs[hi + 1]["angles"]["torso"])) > 45):
+        hi += 1
+    # pad +-0.25s for takeoff/landing so the root parabola and any
+    # synthesized rotation join the capture smoothly
+    t_lo, t_hi = kfs[lo]["t"] - 0.25, kfs[hi]["t"] + 0.25
+    while lo > 0 and kfs[lo - 1]["t"] >= t_lo:
+        lo -= 1
+    while hi < len(kfs) - 1 and kfs[hi + 1]["t"] <= t_hi:
+        hi += 1
+    return lo, hi
+
+def apply_flip(poses, flip, mode):
+    """poses: list of (t, pose). mode: mark | procedural | raw.
+    mark: keep captured angles, but give the hip its airborne parabola
+    (captured rootY sinks into a squat during flips -- the opposite of
+    what happened). procedural: synthesize the flip rotation the
+    detector never reported (torso/limbs rotate -360, tuck, parabola,
+    retreat); boundary poses are blended so it joins the capture."""
+    if not flip or mode == "raw":
+        return poses
+    lo, hi = flip
+    n = max(hi - lo, 1)
+    if mode == "mark":
+        for i in range(lo, hi + 1):
+            prog = (i - lo) / n
+            poses[i][1]["rootY"] = round(-38 * math.sin(math.pi * prog), 1)
+        return poses
+    # procedural
+    base_lo = poses[max(lo - 1, 0)][1]
+    base_hi = poses[min(hi + 1, len(poses) - 1)][1]
+    angle_fields = ["torso", "head", "uaF", "faF", "uaB", "faB",
+                    "thF", "shF", "thB", "shB"]
+    for i in range(lo, hi + 1):
+        prog = (i - lo) / n
+        # ease: fast rotation through inversion, slower at ends
+        rot = -360 * (prog - 0.12 * math.sin(2 * math.pi * prog) / (2 * math.pi) * 2)
+        tuck = math.sin(math.pi * prog)
+        pose = poses[i][1]
+        for f in angle_fields:
+            base = base_lo[f] + (base_hi[f] - base_lo[f]) * prog
+            pose[f] = round(base + (rot if f != "head" else rot * 0.92), 1)
+        pose["shF"] = round(pose["shF"] - 45 * tuck, 1)
+        pose["shB"] = round(pose["shB"] - 45 * tuck, 1)
+        pose["thF"] = round(pose["thF"] + 35 * tuck, 1)
+        pose["thB"] = round(pose["thB"] + 35 * tuck, 1)
+        pose["rootY"] = round(-38 * tuck, 1)
+        pose["rootX"] = round(base_lo["rootX"]
+                              + (base_hi["rootX"] - base_lo["rootX"]) * prog
+                              - 10 * tuck, 1)
+    return poses
+
+
 def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
-                 max_keys=24, front_override="auto"):
+                 max_keys=24, front_override="auto", flip_mode="mark"):
     if data.get("format") != "motion-def/v1":
         raise ValueError(f"unexpected format: {data.get('format')!r}")
     segs = data["segments"]
@@ -294,18 +386,24 @@ def convert_data(data, start=0.0, segment=-1, exaggerate_factor=1.35,
     kfs = copy.deepcopy([k for k in seg["keyframes"] if k["t"] >= start])
     if len(kfs) < 2:
         raise ValueError("fewer than 2 keyframes after --start")
+    flip = detect_flip(kfs)  # before cleaning erases the head signal
     kfs, n_rejected = reject_outliers(kfs)
     kfs, n_fixed = fix_mirror_and_swaps(kfs)
     kfs, n_despiked = despike(kfs)
     front = pick_front(kfs, front_override)
-    poses = convert(smooth(kfs), front, exaggerate_factor)
+    poses = apply_flip(convert(smooth(kfs), front, exaggerate_factor),
+                       flip, flip_mode)
     t0, dur = poses[0][0], poses[-1][0] - poses[0][0]
+    forced = (flip[0], (flip[0] + flip[1]) // 2, flip[1]) if flip else ()
     keys = make_continuous(thin([((t - t0) / dur, p) for t, p in poses],
-                                max_keys))
+                                max_keys, forced))
     stats = dict(segment=seg["index"], seg_start=seg["start"],
                  seg_end=seg["end"], front=front, rejected=n_rejected,
                  mirror_swap_fixed=n_fixed, despiked=n_despiked,
-                 frames=len(kfs))
+                 frames=len(kfs),
+                 flip=(round(kfs[flip[0]]["t"], 2),
+                       round(kfs[flip[1]]["t"], 2)) if flip else None,
+                 flip_mode=flip_mode)
     return dur, keys, stats
 
 def main():
@@ -320,6 +418,13 @@ def main():
                     help="大開大合放大係數 (default 1.35; 1.0 = faithful, "
                          "higher = bigger silhouettes but more noise)")
     ap.add_argument("--max-keys", type=int, default=24)
+    ap.add_argument("--flip", choices=["mark", "procedural", "raw"],
+                    default="mark",
+                    help="flip/backflip segment handling: mark = keep "
+                         "captured angles + airborne root parabola + "
+                         "header note (default); procedural = synthesize "
+                         "the -360 rotation the detector never reports; "
+                         "raw = no special handling")
     ap.add_argument("--front", choices=["auto", "L", "R"], default="auto",
                     help="weapon/front side; auto = majority weapon hand")
     ap.add_argument("--name", default="capturedMove")
@@ -328,7 +433,7 @@ def main():
     try:
         dur, keys, st = convert_data(data, args.start, args.segment,
                                      args.exaggerate, args.max_keys,
-                                     args.front)
+                                     args.front, args.flip)
     except ValueError as e:
         sys.exit(str(e))
     body = ",\n    ".join(
@@ -339,8 +444,11 @@ def main():
           f"x{args.exaggerate}, front={st['front']}, rejected "
           f"{st['rejected']} outlier frames, fixed "
           f"{st['mirror_swap_fixed']} mirror/swap frames, despiked "
-          f"{st['despiked']} values; paste into SKEL_ANIM "
-          f"(wuxia/game-18.js) */")
+          f"{st['despiked']} values"
+          + (f"; FLIP segment {st['flip'][0]}-{st['flip'][1]}s "
+             f"({st['flip_mode']}: detector does not report flip "
+             f"rotation, see README)" if st["flip"] else "")
+          + "; paste into SKEL_ANIM (wuxia/game-18.js) */")
     print(f"{args.name}:{{dur:{dur:.2f},keys:[\n    {body}]}}")
 
 if __name__ == "__main__":
