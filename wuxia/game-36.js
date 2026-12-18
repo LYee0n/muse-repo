@@ -192,15 +192,56 @@ function nowS(){return performance.now()/1000;}
    經 MediaElementSource→各自增益→sunoGain（狀態淡入/暫停）→sunoDuck
    （獨奏試聽退後）→master（總音量/靜音/面板 duck 一併生效）。 */
 var SUNO_TRACKS=[
- {src:"data:application/octet-stream;base64,"+window.BGM_PARTS.slice(0,2).join(""),title:"雲峰之旅 · 其一",end:159.4,xfade:5},
- {src:"data:application/octet-stream;base64,"+window.BGM_PARTS.slice(2,5).join(""),title:"雲峰之旅 · 其二",end:183.9,xfade:6},
- {src:"data:application/octet-stream;base64,"+window.BGM_PARTS.slice(5,8).join(""),title:"雲峰之旅 · 其三",end:201.2,xfade:5}];
-var SUNO_VICTORY={src:"data:application/octet-stream;base64,"+window.BGM_PARTS.slice(8,9).join(""),title:"凱旋短曲"};
+ {src:null,parts:[0,2],title:"雲峰之旅 · 其一",end:159.4,xfade:5},
+ {src:null,parts:[2,5],title:"雲峰之旅 · 其二",end:183.9,xfade:6},
+ {src:null,parts:[5,8],title:"雲峰之旅 · 其三",end:201.2,xfade:5}];
+var SUNO_VICTORY={src:null,parts:[8,9],title:"凱旋短曲"};
+/* ---------- BGM 分片逐曲懶載入（Pages 版） ----------
+   bgm-01..09.js 不再同步載入（原合計約 10.5MB 擋啟動）；
+   每首只在需要時動態載自己的分片（其一 2 片、其二/其三各 3 片、
+   勝利 1 片），分片以索引寫入 window.BGM_PARTS，可平行載。 */
+var bgmPartPromises={};
+function bgmLoadPart(i){
+  if(window.BGM_PARTS&&typeof window.BGM_PARTS[i]==="string")
+    return Promise.resolve();
+  if(bgmPartPromises[i])return bgmPartPromises[i];
+  bgmPartPromises[i]=new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    s.src="bgm-"+(i+1<10?"0":"")+(i+1)+".js";
+    s.onload=function(){
+      if(window.BGM_PARTS&&typeof window.BGM_PARTS[i]==="string")resolve();
+      else reject(new Error("bgm part "+i+" empty"));};
+    s.onerror=function(){delete bgmPartPromises[i];
+      reject(new Error("bgm part "+i+" load failed"));};
+    document.head.appendChild(s);
+  });
+  return bgmPartPromises[i];
+}
+function bgmTrackSrc(track){ /* 回傳 Promise<data URI|null>，失敗不拋 */
+  if(track.src)return Promise.resolve(track.src);
+  if(track._loading)return track._loading;
+  var jobs=[];
+  for(var i=track.parts[0];i<track.parts[1];i++)jobs.push(bgmLoadPart(i));
+  track._loading=Promise.all(jobs).then(function(){
+    track.src="data:application/octet-stream;base64,"+
+      window.BGM_PARTS.slice(track.parts[0],track.parts[1]).join("");
+    return track.src;
+  }).catch(function(){track._loading=null;return null;});
+  return track._loading;
+}
+function sunoEnsureSrc(el,track){ /* 確保 el 已掛上該曲 src；回傳 Promise<boolean> */
+  return bgmTrackSrc(track).then(function(src){
+    if(!src)return false;
+    if(el.getAttribute("src")!==src){el.src=src;el.preload="auto";el.load();}
+    return true;
+  });
+}
+
 var sunoGain=null,sunoDuck=null,sunoEls=[],sunoCur=0,sunoActive=0,
     sunoReady=false,sunoFailed=false,sunoFading=false,sunoWanted=false,
     sunoPauseTimer=null,vicEl=null,vicGain=null,vicReady=false,vicPlaying=false;
 function sunoMakeEl(track){
-  var el=new Audio();el.preload="none";el.src=track.src;
+  var el=new Audio();el.preload="none";if(track.src)el.src=track.src;
   el.addEventListener("error",function(){
     if(el===sunoEls[sunoActive]&&!sunoReady){sunoFailed=true;syncPanel();}});
   el.addEventListener("canplay",function(){
@@ -218,24 +259,24 @@ function sunoInit(){ /* ensureCtx 後呼叫：建增益圖與播放器（尚不�
     g.connect(sunoGain);
     sunoEls.push(el);el._gain=g;
   }
-  vicEl=new Audio();vicEl.preload="none";vicEl.src=SUNO_VICTORY.src;
+  vicEl=new Audio();vicEl.preload="none";if(SUNO_VICTORY.src)vicEl.src=SUNO_VICTORY.src;
   vicGain=ctx.createGain();vicGain.gain.value=0;vicGain.connect(sunoDuck);
   try{ctx.createMediaElementSource(vicEl).connect(vicGain);}catch(e){}
   vicEl.addEventListener("canplay",function(){vicReady=true;});
   vicEl.addEventListener("ended",function(){vicPlaying=false;sunoApplyState(2.2);syncPanel();});
 }
-function sunoLoad(){ /* 首次互動後：載當前曲＋勝利短曲，下一首稍後預載 */
+function sunoLoad(){ /* 首次互動後：只載當前曲分片，勝利短曲隨後背景預載 */
   if(!sunoEls.length||sunoFailed)return;
   var el=sunoEls[sunoActive];
-  if(el.preload!=="auto"){el.preload="auto";el.load();}
-  if(vicEl&&vicEl.preload!=="auto"){vicEl.preload="auto";vicEl.load();}
-  setTimeout(sunoPreloadNext,6000);
+  sunoEnsureSrc(el,SUNO_TRACKS[sunoCur]).then(function(ok){
+    if(!ok){sunoFailed=true;syncPanel();return;}
+    if(sunoWanted&&el.paused){var p=el.play();if(p&&p.catch)p.catch(function(){});}
+    if(vicEl)sunoEnsureSrc(vicEl,SUNO_VICTORY);
+  });
 }
 function sunoPreloadNext(){
   var nx=sunoEls[1-sunoActive];if(!nx)return;
-  var want=SUNO_TRACKS[(sunoCur+1)%SUNO_TRACKS.length].src;
-  if(nx.getAttribute("src")!==want){nx.src=want;}
-  if(nx.preload!=="auto"){nx.preload="auto";nx.load();}
+  sunoEnsureSrc(nx,SUNO_TRACKS[(sunoCur+1)%SUNO_TRACKS.length]);
 }
 function sunoRampGain(node,to,dur){
   if(!node||!ctx)return;var t=ctx.currentTime;
@@ -263,27 +304,40 @@ function sunoApplyState(fadeDur){ /* 依配樂狀態淡入/淡出/暫停輪播 *
 function sunoNext(manual){ /* 交叉淡入下一首（手動切歌淡入較短） */
   if(sunoFading||!sunoEls.length||sunoFailed)return;
   var from=sunoEls[sunoActive],to=sunoEls[1-sunoActive];
-  sunoCur=(sunoCur+1)%SUNO_TRACKS.length;
-  var want=SUNO_TRACKS[sunoCur].src;
-  if(to.getAttribute("src")!==want){to.src=want;to.preload="auto";to.load();}
-  try{to.currentTime=0;}catch(e){}
-  var dur=manual?2.2:SUNO_TRACKS[(sunoCur+SUNO_TRACKS.length-1)%SUNO_TRACKS.length].xfade;
-  sunoFading=true;
-  var p=to.play();if(p&&p.catch)p.catch(function(){});
-  sunoRampGain(to._gain,1,dur);sunoRampGain(from._gain,0,dur);
-  sunoActive=1-sunoActive;sunoReady=true;
-  setTimeout(function(){from.pause();try{from.currentTime=0;}catch(e){}
-    sunoFading=false;sunoPreloadNext();},dur*1000+150);
-  syncPanel();
+  var nextCur=(sunoCur+1)%SUNO_TRACKS.length;
+  sunoFading=true; /* 等分片期間防重入，當前曲續播不中斷 */
+  sunoEnsureSrc(to,SUNO_TRACKS[nextCur]).then(function(ok){
+    if(!ok){sunoFading=false;sunoFailed=true;syncPanel();return;}
+    sunoCur=nextCur;
+    try{to.currentTime=0;}catch(e){}
+    var dur=manual?2.2:SUNO_TRACKS[(sunoCur+SUNO_TRACKS.length-1)%SUNO_TRACKS.length].xfade;
+    var p=to.play();if(p&&p.catch)p.catch(function(){});
+    sunoRampGain(to._gain,1,dur);sunoRampGain(from._gain,0,dur);
+    sunoActive=1-sunoActive;sunoReady=true;
+    setTimeout(function(){from.pause();try{from.currentTime=0;}catch(e){}
+      sunoFading=false;},dur*1000+150);
+    syncPanel();
+  });
 }
 function sunoTick(){ /* poll 呼叫：近尾自動輪播；意外停播時自救 */
   if(!sunoWanted||sunoFading||!sunoEls.length)return;
   var el=sunoEls[sunoActive],tr=SUNO_TRACKS[sunoCur];
+  if(!tr.src)return; /* 分片載入中，程序化配樂先頂 */
   if(el.paused&&!el.ended){var p=el.play();if(p&&p.catch)p.catch(function(){});return;}
+  if(el.currentTime>=tr.end-45)sunoPreloadNext();
   if(el.currentTime>=tr.end-tr.xfade)sunoNext(false);
 }
 function vicPlay(){
   if(!vicEl||sunoFailed)return false;
+  if(!SUNO_VICTORY.src){ /* 分片未到：先佔位防重複 sting，到齊再播 */
+    vicPlaying=true;sunoRampGain(vicGain,.62,.5);
+    sunoEnsureSrc(vicEl,SUNO_VICTORY).then(function(ok){
+      if(ok&&vicPlaying){try{vicEl.currentTime=0;}catch(e){}
+        var p=vicEl.play();if(p&&p.catch)p.catch(function(){});}
+      else if(!ok){vicPlaying=false;sunoApplyState(1.2);syncPanel();}
+    });
+    sunoApplyState(1.2);syncPanel();return true;
+  }
   try{vicEl.currentTime=0;}catch(e){}
   var p=vicEl.play();if(p&&p.catch)p.catch(function(){});
   vicPlaying=true;sunoRampGain(vicGain,.62,.5);
