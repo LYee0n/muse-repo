@@ -96,7 +96,7 @@ function maLight(art){
   }
   if(final&&typeof resonanceLv==="function"&&resonanceLv("kuang")>0)
     launch=Math.max(launch,470);
-  const hits=maSwing({angle:aimAngle(),range,arc,dmgMult,knock,launch,
+  const hits=maSwing({angle:aimAngle(),range,arc,depth:move.depth,dmgMult,knock,launch,
     postureMult:art.id==="quyeQiang"||art.id==="fengleiQiang"?1.5:1.1,flow:4,
     tags:air?["近戰","浮空"]:(move.tags||["近戰"]),
     fxKind:air?"air":(final&&launch>=400?"launch":"light"),
@@ -258,6 +258,7 @@ function maMartial(art){
   const bd=effBaseDmg();
   if(art.id==="wumingJian"){
     const n=nearestEnemy(340);
+    buff._feijianMark={x:p.x,y:p.y,until:G.time+4.5}; /* 留位：特殊鍵換回劍痕 */
     spawnProj({x:p.x+sg*24,y:p.y,vx:sg*860,vy:0,r:12,life:.42,z:52,
       dmg:skillDmg(1.2),kind:"swordqi",pierce:true,posture:26,
       maCtx:{artId:art.id}});
@@ -269,7 +270,7 @@ function maMartial(art){
       maSwing({angle:aimAngle(),range:118,arc:96,dmgMult:1.45,knock:180,postureMult:1.6,
         flow:7,weaponDef:def,baseDmg:bd,tags:["近戰","位移"],fxKind:"martial",fxPower:.6},
         {martial:true});
-      floater(p.x,p.y-58,"飛劍式！再按 E 連環斬","#bfe3d8",16);}});
+      floater(p.x,p.y-58,"飛劍式！再按 E 連環斬 · ←+K 換回劍痕","#bfe3d8",16);}});
     maOpenDerive("lianhuan",art.id,1.7);
   }else if(art.id==="jiuhengJian"){
     dashBelt(sg*190,0,.2);speedFx(p.x,p.y,sg,14,"#e0654a");
@@ -413,7 +414,14 @@ function maSpecial(art){
   const p=G.player,def=curWeapon().def,buff=maEnsure(),sg=aimSign(),bd=effBaseDmg();
   calliFx(art.moves.special.name,PATHS[art.path].color,32);
   if(art.id==="wumingJian"){
-    if(buff.returnT>0){
+    if(buff._feijianMark&&G.time<buff._feijianMark.until&&buff.returnT<=0){
+      /* 飛劍留位換位：換回劍痕並回斬（不耗耐力） */
+      const m=buff._feijianMark;buff._feijianMark=null;
+      ghostAt(p.x,p.y,p.z,sg,def.id);
+      p.x=clampStageX(m.x);p.y=beltY(m.y);p.invuln=Math.max(p.invuln,.3);
+      maSwordQi(1,2,{slow:3,mult:1.1});
+      floater(p.x,p.y-58,"換回劍痕！回斬減速","#bfe3d8",16);
+    }else if(buff.returnT>0){
       buff.returnT=0;dashBelt(sg*215,0,.22);speedFx(p.x,p.y,sg,13,"#bfe3d8");
       maSwing({angle:aimAngle(),range:120,arc:96,dmgMult:1.5,knock:200,postureMult:1.6,
         flow:7,tags:["近戰","位移"],fxKind:"derive",fxPower:.6},{special:true});
@@ -471,6 +479,18 @@ function maSpecial(art){
     floater(p.x,p.y-58,"迴旋踢（騰空）","#e8cf96",15);
   }else if(art.id==="xuanfengQiang"){
     const n=nearestEnemy(380);
+    buff._qiangMark={x:p.x,y:p.y,until:G.time+4.5}; /* 留位：再按特殊鍵換回槍痕 */
+    if(buff._qiangBack&&G.time<buff._qiangBack.until){
+      const m=buff._qiangBack;buff._qiangBack=null;
+      ghostAt(p.x,p.y,p.z,sg,def.id);
+      p.x=clampStageX(m.x);p.y=beltY(m.y);p.invuln=Math.max(p.invuln,.3);
+      maSwing({angle:aimAngle(),range:166,arc:120,dmgMult:1.5,knock:300,
+        postureMult:1.7,flow:8,weaponDef:def,baseDmg:bd,
+        tags:["近戰","位移"],fxKind:"spin",fxPower:.65},
+        {special:true,qiangshiGain:6});
+      floater(p.x,p.y-58,"換回槍痕！回身橫掃","#bfe3d8",16);
+      updateHud();return true;
+    }
     spawnProj({x:p.x+sg*24,y:p.y,vx:sg*880,vy:0,r:11,life:.45,z:50,
       dmg:skillDmg(1.1),kind:"needle",pierce:false,posture:28,maCtx:{artId:art.id}});
     G.pending.push({t:.15,fn:()=>{if(G.dead)return;
@@ -481,7 +501,8 @@ function maSpecial(art){
       maSwing({angle:aimAngle(),range:166,arc:54,dmgMult:1.6,knock:200,postureMult:1.7,
         flow:8,weaponDef:def,baseDmg:bd,tags:["近戰","位移"],fxKind:"martial",fxPower:.65},
         {special:true,qiangshiGain:6});
-      floater(p.x,p.y-58,"擲槍閃身！再按同鍵三連刺","#bfe3d8",16);}});
+      buff._qiangBack=buff._qiangMark;
+      floater(p.x,p.y-58,"擲槍閃身！再按同鍵三連刺 · 再按 ←+K 換回槍痕","#bfe3d8",16);}});
     maOpenDerive("sanlian",art.id,1.8);
   }else if(art.id==="quyeQiang"){
     const bd2=bd;

@@ -258,6 +258,23 @@ var LIGHT_FINAL={
  zhanxueDao:{ops:{mark:3,slow:1},feed:6},
  taijiQuan:{ops:{slow:1.6,pull:140},feed:5}
 };
+/* 輕擊逐段功能軸：同武器三套輕鏈不再同名同形——每段命中附本武學
+   狀態（繩鏢/傘/拳優先，其餘武學以末段功能軸＋派生形態分化） */
+var LIGHT_SEG={
+ youchenBiao:[{ops:{pull:160}},{ops:{slow:1}},{ops:{chousha:1}}],
+ xingyunBiao:[{ops:{shihun:1}},{ops:{shihun:1,pull:140}},{ops:{shihun:1}}],
+ suotianBiao:[{ops:{slow:1.2}},{ops:{pull:180}},{ops:{root:.7}}],
+ sanJichu:[{ops:{}},{ops:{slow:.8}},{ops:{root:.6}}],
+ chunseSan:[{ops:{root:.4}},{ops:{slow:1}},{ops:{root:.7}}],
+ youchunSan:[{ops:{pull:120}},{ops:{slow:1}},{ops:{pull:200}}],
+ yinhunSan:[{ops:{slow:.8}},{ops:{slow:1}},{ops:{slow:1.2}}],
+ chuixiangQuan:[{ops:{}},{ops:{}},{ops:{mark:2}},{ops:{}},{ops:{mark:2}},{ops:{mark:3}}],
+ xuanshenQuan:[{ops:{slow:.7}},{ops:{slow:.8}},{ops:{slow:.9}},
+  {ops:{push:140}},{ops:{slow:1.1}},{ops:{slow:1.3}}],
+ sangouDao:[{ops:{burn:1.2}},{ops:{burn:1.2}},{ops:{burn:1.6}},
+  {ops:{burn:1.8}},{ops:{burn:2.2}}],
+ duanshuiDao:[{ops:{slow:.8}},{ops:{slow:.9}},{ops:{slow:1}},{ops:{slow:1.1}}]
+};
 /* ---------- 派生鏈條件閘門（燕雲感知/狀態條件不再被通用窗侵蝕） ---------- */
 function gateTest(id,slot){
   var s=ST(),b=B2(),mb=MB(),a=art();
@@ -353,7 +370,7 @@ var FORM={
  jiehuDao:{light:"sweep",martial:"quake"},
  pozhenDao:{light:"dash",heavy:"quake",special:"dash"},
  zhanxueDao:{light:"pierce",heavy:"pierce",martial:"pierce",special:"teleport"},
- taijiQuan:{heavy:"sweep"}
+ taijiQuan:{light:"sweep",heavy:"sweep",martial:"pull",special:"sweep"}
 };
 var FORM_TAGS={proj:["投射","派生"],backproj:["投射","位移","派生"],
  heal:["治療","派生"],pull:["控制","派生"],rootwave:["控制","範圍","派生"],
@@ -390,7 +407,9 @@ function echoHit(e,dealt){
 /* ---------- 延續招形態執行（取代通用 chainStrike 五模板） ---------- */
 function execForm(c,weak){
   var a=art(),p=P(),def=curWeapon().def,sg=aimSign();
-  var form=(FORM[a.id]&&FORM[a.id][c.slot])||
+  /* c.form 是搓招逐武學算出的專屬形態，必須優先於武學技形態表，
+     否則 CMD_FORM 分化算了也白算 */
+  var form=c.form||(FORM[a.id]&&FORM[a.id][c.slot])||
     ({dash:"dash",sweep:"sweep",quake:"quake",crit:"pierce",bleed:"pierce"}[c.fx]||"dash");
   var dy=heldDy()*58;
   var name=(weak?"弱化·":"")+c.name;
@@ -487,18 +506,32 @@ function execForm(c,weak){
   updateHud();
   return true;
 }
-function maybeLianhuan(c){
-  /* 連環訣相容：自攔截執行後仍開一層三段鏈 */
+function maybeLianhuan(c,hitsBefore){
+  /* 連環訣相容：延續招命中才開一層三段鏈（揮空不開） */
   try{
     var v=window.WUXIA_AFFIXES&&WUXIA_AFFIXES.stats().v;
     if(!v||!v.lianhuan||c.nxLayer||G.time<lianhuanCdUntil)return;
-    lianhuanCdUntil=G.time+4;
-    G._chain={slot:c.slot,key:c.key,artId:c.artId,
-      name:"連環·"+c.name,fx:"custom",via:"custom",
-      until:G.time+v.lianhuan,armedAt:G.time,nxLayer:2};
-    G.deriveWindow=Math.max(G.deriveWindow,v.lianhuan);
-    floater(P().x,P().y-92,"連環訣·三段鏈：再按 "+c.key,"#ffd76a",15);
+    var open=function(){
+      if(!G||G.dead||G._chain||G.time<lianhuanCdUntil)return;
+      var hc=window.WUXIA_AFFIXES&&WUXIA_AFFIXES.hitCount?
+        WUXIA_AFFIXES.hitCount():0;
+      if(hitsBefore!=null&&hc<=hitsBefore)return;
+      lianhuanCdUntil=G.time+4;
+      G._chain={slot:c.slot,key:c.key,artId:c.artId,
+        name:"連環·"+c.name,fx:"custom",via:"custom",
+        until:G.time+v.lianhuan,armedAt:G.time,nxLayer:2};
+      G.deriveWindow=Math.max(G.deriveWindow,v.lianhuan);
+      floater(P().x,P().y-92,"連環訣·三段鏈：再按 "+c.key,"#ffd76a",15);
+    };
+    var hc0=window.WUXIA_AFFIXES&&WUXIA_AFFIXES.hitCount?
+      WUXIA_AFFIXES.hitCount():0;
+    if(hitsBefore==null||hc0>hitsBefore)open();
+    else G.pending.push({t:.38,fn:open});
   }catch(_){}
+}
+function nxHitCount(){
+  return window.WUXIA_AFFIXES&&WUXIA_AFFIXES.hitCount?
+    WUXIA_AFFIXES.hitCount():0;
 }
 /* ---------- 共用池對帳（花費不退費、收益同步） ---------- */
 function poolSnap(){
@@ -510,18 +543,7 @@ function poolSnap(){
 }
 function reconcile(before){
   if(!G||!before)return;
-  if(window.KG){
-    var dz=KG.res.zhanxueDao-before.daoZ,dp=KG.res.pozhenDao-before.daoP;
-    if(dz!==0&&dp===0)KG.res.pozhenDao=KG.res.zhanxueDao;
-    else if(dp!==0&&dz===0)KG.res.zhanxueDao=KG.res.pozhenDao;
-    else if(dz!==0&&dp!==0&&KG.res.zhanxueDao!==KG.res.pozhenDao)
-      setDao(Math.min(KG.res.zhanxueDao,KG.res.pozhenDao));
-    var wj=KG.res.jiehuDao-before.warJ,wf=(G.maRes?G.maRes.fenglei:0)-before.warF;
-    if(wj!==0&&wf===0&&G.maRes)G.maRes.fenglei=KG.res.jiehuDao;
-    else if(wf!==0&&wj===0)KG.res.jiehuDao=G.maRes.fenglei;
-    else if(wj!==0&&wf!==0&&G.maRes&&KG.res.jiehuDao!==G.maRes.fenglei)
-      setWar(Math.min(KG.res.jiehuDao,G.maRes.fenglei));
-  }
+  syncPools(); /* 刀勢/戰意 delta 對帳：扣費不退、收益同步 */
   /* 脫手傘分槽：春色/引魂並存，舊傘轉第二槽維持 */
   var b=B2();
   if(before.umbKind&&before.umbT>0&&b.umbrellaKind&&
@@ -532,6 +554,86 @@ function reconcile(before){
       (before.umbKind==="chunse"?"春色射擊傘":"引魂治療傘")+"維持）","#e8b8c4",13);
   }
 }
+/* ---------- 共用池：指定配對＋單一真相（取代同勁路全同步） ----------
+   舊 hbSyncPool 把同勁路所有資源欄位同步成同一值（耐力=槍勢=刀勢、
+   業火=狂飲=殘紅…），扣費可被其他資源收益補回、換配裝取 max
+   免費灌滿。現只認指定配對：刀勢（斬雪⇄破陣）、戰意（風雷⇄嗟夫）
+   兩欄位 delta 對帳；槍勢/狂飲/露水/繁花本就是單一欄位。
+   對帳規則：兩欄同額變化＝一次 setBoth（只算一次）；單欄變化＝
+   收益/扣費全額進池；兩欄異額＝各自收益/扣費相加。扣費不會被補回。 */
+var POOL_PAIRS=[
+ {arts:["zhanxueDao","pozhenDao"],name:"刀勢",kind:"dao"},
+ {arts:["fengleiQiang","jiehuDao"],name:"戰意",kind:"war"},
+ {arts:["xuanfengQiang","quyeQiang"],name:"槍勢",kind:"qiangshi"},
+ {arts:["duanshuiDao","xuanshenQuan"],name:"狂飲",kind:"kuangyin"},
+ {arts:["yaodianShan","yinhunSan"],name:"露水",kind:"dew"},
+ {arts:["chunseSan","sanJichu"],name:"繁花",kind:"fanhua"}
+];
+function poolPairOf(a,b){
+  if(!a||!b)return null;
+  for(var i=0;i<POOL_PAIRS.length;i++){
+    var pr=POOL_PAIRS[i];
+    if((pr.arts[0]===a.id&&pr.arts[1]===b.id)||
+       (pr.arts[0]===b.id&&pr.arts[1]===a.id))return pr;
+  }
+  return null;
+}
+function reconcilePair(key,getA,getB,setBoth,curVal){
+  if(!G._poolBase)G._poolBase={};
+  var a=getA(),b=getB(),base=G._poolBase[key],pool;
+  /* 初次對帳取高：保留既有存量（如截胡戰意初始 50），
+     取低/取當前欄會在首幀把另一欄存量清零 */
+  if(base==null)pool=Math.max(a,b);
+  else{
+    var dz=a-base,dp=b-base;
+    pool=base+(dz===dp?dz:dz+dp);
+  }
+  pool=clamp(pool,0,100);
+  setBoth(pool);
+  G._poolBase[key]=pool;
+  return pool;
+}
+function syncPools(){
+  if(!G)return null;
+  var a=art(),dao=null,war=null;
+  if(window.KG&&KG.res)
+    dao=reconcilePair("dao",
+      function(){return KG.res.zhanxueDao||0;},
+      function(){return KG.res.pozhenDao||0;},
+      setDao,
+      a&&a.id==="zhanxueDao"?(KG.res.zhanxueDao||0):
+      a&&a.id==="pozhenDao"?(KG.res.pozhenDao||0):null);
+  if(window.KG&&KG.res&&G.maRes)
+    war=reconcilePair("war",
+      function(){return G.maRes.fenglei||0;},
+      function(){return KG.res.jiehuDao||0;},
+      setWar,
+      a&&a.id==="fengleiQiang"?(G.maRes.fenglei||0):
+      a&&a.id==="jiehuDao"?(KG.res.jiehuDao||0):null);
+  var s=ST();
+  var vals={dao:dao,war:war,
+    qiangshi:G.maRes?G.maRes.qiangshi:null,
+    kuangyin:s?s.res.kuangyin:null,
+    dew:s?s.res.dew:null,fanhua:s?s.res.fanhua:null};
+  var a0=(typeof maArtForSlot==="function")?maArtForSlot(0):null;
+  var a1=(typeof maArtForSlot==="function")?maArtForSlot(1):null;
+  var pair=poolPairOf(a0,a1);
+  if(pair&&vals[pair.kind]!=null)
+    G.hbPool={key:pair.kind+":"+pair.arts.join("+"),
+      value:clamp(vals[pair.kind],0,100),name:pair.name};
+  else G.hbPool=null;
+  return vals;
+}
+if(typeof hbSyncPool==="function")hbSyncPool=function(){syncPools();};
+if(typeof hbSharedInfo==="function")hbSharedInfo=function(){
+  if(!G)return null;
+  var a=(typeof maArtForSlot==="function")?maArtForSlot(0):null;
+  var b=(typeof maArtForSlot==="function")?maArtForSlot(1):null;
+  var pair=poolPairOf(a,b);
+  if(!pair)return null;
+  return{path:a.path,arts:[a,b],refs:[],name:pair.name,kind:pair.kind,
+    value:G.hbPool?G.hbPool.value:null};
+};
 /* ---------- 入口攔截：閘門弱化 / 形態分化 / 呼應注入 ---------- */
 function chainFor(slot){
   if(!G||G.dead||G.paused||modalOpen)return null;
@@ -578,16 +680,16 @@ function wrapEntry(fn,slot){
         /* 條件未滿：弱化版延續招，不侵蝕狀態閘門 */
         G._chain=null;G.deriveWindow=0;
         if(typeof comboRegisterAct==="function")comboRegisterAct("derive",0,null);
-        var r=execForm(c,true);
-        reconcile(before);maybeLianhuan(c);
+        var hb1=nxHitCount(),r=execForm(c,true);
+        reconcile(before);maybeLianhuan(c,hb1);
         return r;
       }
       if(c.via==="custom"||c.nxLayer){
         G._chain=null;G.deriveWindow=0;
         if(typeof comboRegisterAct==="function")comboRegisterAct("derive",0,null);
         preChainExec(c,true);
-        var r2=execForm(c,false);
-        reconcile(before);maybeLianhuan(c);
+        var hb2=nxHitCount(),r2=execForm(c,false);
+        reconcile(before);maybeLianhuan(c,hb2);
         return r2;
       }
       preChainExec(c); /* derive/native：原內容＋呼應注入 */
@@ -608,14 +710,16 @@ if(typeof startHeavy==="function"){
         if(gsS.gated&&!gsS.ok){
           G._chain=null;G.deriveWindow=0;
           if(typeof comboRegisterAct==="function")comboRegisterAct("derive",0,null);
-          var rw=execForm(cs,true);reconcile(beforeS);maybeLianhuan(cs);
+          var hbS1=nxHitCount(),rw=execForm(cs,true);
+          reconcile(beforeS);maybeLianhuan(cs,hbS1);
           return rw;
         }
         if(cs.via==="custom"||cs.nxLayer){
           G._chain=null;G.deriveWindow=0;
           if(typeof comboRegisterAct==="function")comboRegisterAct("derive",0,null);
           preChainExec(cs,true);
-          var rc=execForm(cs,false);reconcile(beforeS);maybeLianhuan(cs);
+          var hbS2=nxHitCount(),rc=execForm(cs,false);
+          reconcile(beforeS);maybeLianhuan(cs,hbS2);
           return rc;
         }
         preChainExec(cs,false);
@@ -637,15 +741,43 @@ document.addEventListener("pointerdown",function(e){
     e.preventDefault();e.stopPropagation();
     G._chain=null;G.deriveWindow=0;
     if(typeof comboRegisterAct==="function")comboRegisterAct("derive",0,null);
-    execForm(c,true);maybeLianhuan(c);
+    var hbP1=nxHitCount();execForm(c,true);maybeLianhuan(c,hbP1);
   }else if(c.via==="custom"||c.nxLayer){
     e.preventDefault();e.stopPropagation();
     G._chain=null;G.deriveWindow=0;
     if(typeof comboRegisterAct==="function")comboRegisterAct("derive",0,null);
-    preChainExec(c,true);execForm(c,false);maybeLianhuan(c);
+    var hbP2=nxHitCount();
+    preChainExec(c,true);execForm(c,false);maybeLianhuan(c,hbP2);
   }
 },true);
 if(typeof lightAttack==="function")lightAttack=wrapEntry(lightAttack,"light");
+/* 輕擊鍵 J（點按/觸控）與按住輪詢 lightAttack 是兩條入口：
+   J 原本直達派生鏈層 execChain，繞過閘門/形態/呼應（25 套輕鏈
+   實際走舊五模板）。兩條入口都必須經 wrapEntry。 */
+if(typeof comboPressLight==="function")
+  comboPressLight=wrapEntry(comboPressLight,"light");
+/* G 雙派生（副武學派生鏈）同樣經閘門/儲存引爆/呼應注入/對帳，
+   不得繞過派生閘門直接施展副武學延續招 */
+if(typeof maDualDeriveExec==="function"){
+  var prevDualEcho=maDualDeriveExec;
+  maDualDeriveExec=function(){
+    if(!G||G.dead||G.paused||modalOpen)return prevDualEcho();
+    var other=otherArt();
+    if(!other||typeof maDualPair!=="function"||!maDualPair()||!G.maDerive)
+      return prevDualEcho();
+    var before=poolSnap();
+    var gs=gateState(other,"martial");
+    if(gs.gated&&!gs.ok){
+      floater(P().x,P().y-92,"雙派生條件未滿："+gs.label,"#e8cf96",13);
+      return false;
+    }
+    activateFengrui(other); /* 槍勢滿格儲存：G 亦是主動引爆入口 */
+    openEcho(other,"martial",false);
+    var out=prevDualEcho();
+    reconcile(before);
+    return out;
+  };
+}
 if(typeof castSkill==="function"){
   var prevCastSkillEcho=castSkill;
   castSkill=function(i){
@@ -675,8 +807,11 @@ if(typeof hitEnemy==="function"){
     /* 驚神江流雙軌：單 Boss 每段額外計數，六段可達門檻 */
     if(a&&a.id==="jingshenQiang"&&ctx&&ctx.tierCount&&e.boss&&
        MB().tierWindow>0)MB().tierCount=(MB().tierCount||0)+1;
+    G._echoHitAt=G.time;
     echoHit(e,dealt);
     if(a&&ctx&&ctx.light&&typeof ctx.step==="number"){
+      var segFx=LIGHT_SEG[a.id]&&LIGHT_SEG[a.id][ctx.step];
+      if(segFx&&segFx.ops)opsApply(e,segFx.ops,1);
       var len=a.moves.light.length;
       if(ctx.step===len-1){
         var lf=LIGHT_FINAL[a.id];
@@ -693,8 +828,8 @@ if(typeof hitEnemy==="function"){
         if(actStart!==lastRatAct){lastRatAct=actStart;ma2RatBite(a);}
       }
       if((e.choushaT||0)>0&&ST())ma2Gain("enzipai",.17);
-      /* 鐵衣跨易武：斬雪輕擊幻影追擊 */
-      if(a.id==="zhanxueDao"&&window.KG&&KG.ironOn&&
+      /* 鐵衣跨易武：任何武學輕擊末段幻影追擊（不限破陣⇄斬雪） */
+      if(ctx.step===len-1&&window.KG&&KG.ironOn&&
          G.time-lastPhantomAt>.5){
         lastPhantomAt=G.time;
         var p=P(),def=curWeapon().def;
@@ -739,7 +874,10 @@ var CMD_FORM={
  youchenBiao:{low:"pull",dash:"pull"}, xingyunBiao:{low:"pull",dash:"pierce"},
  suotianBiao:{low:"rootwave",groundSlam:"pull"},
  chuixiangQuan:{low:"sweep"}, xuanshenQuan:{low:"quake",dash:"dash"},
- jiehuDao:{low:"pull"}, pozhenDao:{dash:"pierce"}, zhanxueDao:{dash:"pierce"}
+ jiehuDao:{low:"pull"}, pozhenDao:{dash:"pierce"}, zhanxueDao:{dash:"pierce"},
+ /* 太極搓招走原生 tjCommand（摟膝/雲手姿勢分化），但仍進呼應層
+    注入與對帳，不再是表外武學 */
+ taijiQuan:{low:"native",dash:"native",groundSlam:"native",launch:"native"}
 };
 if(typeof comboExecCommand==="function"){
   var prevCmdEcho=comboExecCommand;
@@ -752,7 +890,13 @@ if(typeof comboExecCommand==="function"){
     var cmdDef=a.moves.commands&&a.moves.commands.find(function(x){
       return x.id===cmd;});
     var c={slot:"martial",key:"搓",artId:a.id,fx:"custom",via:"custom",
-      name:cmdDef?cmdDef.name:a.moves.martial.name};
+      form:form,name:cmdDef?cmdDef.name:a.moves.martial.name};
+    if(form==="native"){ /* 太極原生搓招＋呼應注入 */
+      openEcho(a,"martial",false);
+      var outN=prevCmdEcho(cmd);
+      reconcile(before);
+      return outN;
+    }
     /* 搓招專屬功能：形態依武學，命中走呼應注入 */
     var dy=heldDy()*40;
     if(a.id==="yaodianShan"&&cmd==="dash"&&B2().waterManT>0){
@@ -796,8 +940,11 @@ if(typeof comboCanExecute==="function"){
     var cs=(typeof comboEnsure==="function")?comboEnsure():null;
     var act=cs&&cs.act;
     if(!act||act.charging||!act.hit)return r;
-    if(["light","command","derive"].indexOf(entry.kind)<0)return r;
-    if(G.time<act.start+act.dur*.38)return r;
+    var frac={"light":.38,"command":.38,"derive":.38,"gem":.5,
+      "martial":.55,"heavy":.55,"skill":.55}[entry.kind];
+    if(frac==null)return r;
+    if(entry.kind==="skill"&&entry.arg===4)return r; /* 輕功走閃避取消 */
+    if(G.time<act.start+act.dur*frac)return r;
     var pre=(typeof comboPrecheck==="function")?comboPrecheck(entry):{ok:true};
     if(!pre.ok)return r;
     return{ok:true,cancel:true,echoHitCancel:true};
@@ -811,17 +958,42 @@ if(typeof swapWeapon==="function"){
     var chainBefore=G?G._chain:null;
     var slotBefore=G?G.activeSlot:0;
     var out=prevSwapEcho.apply(null,arguments);
-    if(G&&chainBefore&&G.activeSlot!==slotBefore&&
-       G.time<chainBefore.until){
-      var a=art();
-      if(a&&a.id!==chainBefore.artId){
-        G._chain={slot:"martial",key:"E",artId:a.id,
+    if(G&&G.activeSlot!==slotBefore){
+      var a=art(),b=B2(),s2=ST();
+      /* 入場召回變體：場上有維持物時易武入場改召回一擊
+         （第二脫手傘優先召回回斬，不再不可收） */
+      var recall=null;
+      if(G._echoUmb2)recall={x:G._echoUmb2.X,y:G._echoUmb2.Y,
+        name:"第二傘召回回斬"};
+      else if(b.umbrellaT>0)recall={x:b.umbrellaX,y:b.umbrellaY,
+        name:"脫手傘召回回斬"};
+      else if(s2&&s2.phantom)recall={x:s2.phantom.x,y:s2.phantom.y,
+        name:"幻影召回旋掃"};
+      else if(b.waterManT>0)recall={x:b.waterManX,y:b.waterManY,
+        name:"水人召回水箭"};
+      else if(b.ratT>0&&G._ratPos)recall={x:G._ratPos.x,y:G._ratPos.y,
+        name:"鼠鼠召回撲擊"};
+      if(recall&&a){
+        if(G._echoUmb2&&recall.name.indexOf("第二傘")===0)G._echoUmb2=null;
+        spawnProj({x:recall.x,y:beltY(recall.y),
+          vx:signOf(P().x-recall.x||1)*760,
+          vy:clamp((P().y-recall.y)*2,-80,80),r:12,life:.65,z:56,
+          dmg:skillDmg(1.15),kind:"swordqi",pierce:true,posture:30,
+          maCtx:{artId:a.id,derive:true,echo:true}});
+        floater(P().x,P().y-96,"易武入場·"+recall.name,"#e8b8c4",14);
+      }
+      if(chainBefore&&G.time<chainBefore.until&&a&&
+         a.id!==chainBefore.artId){
+        /* 保留原 slot 與同鍵，不再一律改掛 E */
+        var slotNames={light:"輕鏈",heavy:"重鏈",martial:"武鏈",
+          special:"特鏈"};
+        G._chain={slot:chainBefore.slot,key:chainBefore.key,artId:a.id,
           name:(a.moves.derivative[0]||{}).name||"易武延續",
-          fx:"derive",via:"derive",until:G.time+1.4,armedAt:G.time,
+          fx:"custom",via:"custom",until:G.time+1.4,armedAt:G.time,
           crossSwap:true};
         G.deriveWindow=Math.max(G.deriveWindow,1.4);
-        floater(P().x,P().y-92,"派生跨易武：再按 E · "+G._chain.name,
-          "#ffd76a",14);
+        floater(P().x,P().y-92,"派生跨易武（"+slotNames[chainBefore.slot]+
+          "）：再按 "+chainBefore.key+" · "+G._chain.name,"#ffd76a",14);
       }
     }
     reconcile(before);
@@ -992,14 +1164,54 @@ function perceptExec(a,ps){
   updateHud();
   return true;
 }
+if(typeof hbPerceptState==="function"){
+  var prevPerceptStateEcho=hbPerceptState;
+  hbPerceptState=function(a){
+    /* prev 是 hb IIFE 內部版，其入口會委派回 window 覆寫版；
+       呼叫 prev 時設旗標防委派遞迴 */
+    window._hbDelegating=true;
+    var ps;try{ps=prevPerceptStateEcho(a);}
+    finally{window._hbDelegating=false;}
+    if(!G||!a||!ps||!ps.ready)return ps;
+    if(ps.kind==="deflect"||ps.kind==="art"||ps.kind==="resource")return ps;
+    /* air/mark/cross 通用觸發：需本武學鋪墊成立（敵人帶本武學狀態
+       或本武學維持物在場），否則感知不亮 */
+    var ec=ECHO[a.id]||{ops:{}};
+    var setup=anyEnemy(function(e){
+      if(ec.ops.bleed&&(e.bleedStacks||0)>=3)return true;
+      if(ec.ops.shihun&&((e.shihun||0)>=3||(e.luopoT||0)>0))return true;
+      if(ec.ops.root&&e.root>0)return true;
+      if(ec.ops.taunt&&e.tauntT>0)return true;
+      if(ec.ops.zhigu&&(e.zhiguT||0)>0)return true;
+      if(ec.ops.chousha&&(e.choushaT||0)>0)return true;
+      if(ec.ops.burn&&e.burn>0)return true;
+      if(ec.ops.slow&&(e.slow||0)>0&&resVal(a)>=40)return true;
+      if(ec.ops.mark&&((e.mark||0)>0||(e.maMark||0)>0))return true;
+      return false;});
+    var b=B2(),s=ST();
+    var maintain=(a.id==="chunseSan"&&b.umbrellaKind==="chunse")||
+      (a.id==="yinhunSan"&&b.umbrellaKind==="yinhun")||
+      (a.id==="youchunSan"&&s&&s.phantom)||
+      (a.id==="youchenBiao"&&b.ratT>0)||
+      (a.id==="yaodianShan"&&b.waterManT>0)||
+      (a.id==="zhibiShan"&&b.windwallT>0)||
+      (a.id==="caoyeShan"&&b.windfieldT>0);
+    if(setup||maintain)return ps;
+    return{ready:false,kind:null,label:"",cond:ps.cond};
+  };
+}
 if(typeof hbCastPercept==="function"){
   var prevPerceptEcho=hbCastPercept;
+  var prevCast=function(){ /* 同上：防 hb 內部版委派遞迴 */
+    window._hbDelegating=true;
+    try{return prevPerceptEcho();}
+    finally{window._hbDelegating=false;}};
   hbCastPercept=function(){
     if(!G||G.dead||G.paused)return false;
-    var a=art();if(!a)return prevPerceptEcho();
-    if(G.perceptWindow>0)return prevPerceptEcho();
+    var a=art();if(!a)return prevCast();
+    if(G.perceptWindow>0)return prevCast();
     var ps=(typeof hbPerceptState==="function")?hbPerceptState(a):null;
-    if(!ps||!ps.ready)return prevPerceptEcho();
+    if(!ps||!ps.ready)return prevCast();
     if(G.time<(G.hbPerceptCdUntil||0)){
       floater(P().x,P().y-70,"感知變形冷卻中","#e8c8f7",14);
       return false;
@@ -1017,7 +1229,8 @@ if(typeof doDerive==="function"){
     if(exhausted||G.perceptWindow>0||G._chain)return prevDeriveEcho();
     var a=art();
     var ps=a&&typeof hbPerceptState==="function"?hbPerceptState(a):null;
-    if(ps&&ps.ready&&ps.kind==="art"&&typeof hbCastPercept==="function")
+    /* F 與感知格同一入口：感知就緒（專屬或鋪墊成立）都施展專屬變形 */
+    if(ps&&ps.ready&&typeof hbCastPercept==="function")
       return hbCastPercept();
     return prevDeriveEcho();
   };
@@ -1030,6 +1243,7 @@ if(typeof update==="function"){
   update=function(dt){
     prevUpdateEcho(dt);
     if(!G||G.dead||G.paused)return;
+    syncPools(); /* 每幀對帳指定配對池，任何入口的扣費/收益都進單一真相 */
     var a=art(),p=P(),b=B2(),s=ST();
     if(!echoToastShown&&G.time>1.2){echoToastShown=true;
       toast("<b>武學呼應</b>：派生鏈有條件閘門（未滿弱化並明示），"+
@@ -1097,6 +1311,75 @@ if(typeof update==="function"){
           "#e8cf96",12);
       else if(gs.gated)
         floater(p.x,p.y-104,"派生條件成立："+gs.label,"#7fd8b8",12);
+    }
+    /* 閘門開窗名實：條件未滿時派生窗縮短為弱化窗（0.85 秒）並明示，
+       條件在窗內成立則恢復全窗——不再無條件開滿窗侵蝕閘門 */
+    if(c&&G.time<c.until){
+      var ca2=(typeof MA_BY_ID!=="undefined")?MA_BY_ID[c.artId]:a;
+      var gs2=ca2?gateState(ca2,c.slot):{gated:false};
+      if(gs2.gated&&!gs2.ok){
+        if(c.untilFull==null)c.untilFull=c.until;
+        c.until=Math.min(c.until,c.armedAt+.85);
+        c.weakArmed=true;
+      }else if(gs2.gated&&gs2.ok&&c.weakArmed&&c.untilFull){
+        c.until=Math.max(c.until,Math.min(c.untilFull,G.time+.9));
+        c.weakArmed=false;
+        floater(p.x,p.y-104,"派生條件成立，恢復全窗："+gs2.label,
+          "#7fd8b8",12);
+      }
+    }
+    /* 通用滯空窗：空中招式命中/施展後短暫滯空銜接（傘系緩墜更強，
+       斷水/垂象/索天不再只能定時下砸） */
+    if(p.z>56&&p.vz<0&&!p.fallAtk){
+      var csH=(typeof comboEnsure==="function")?comboEnsure():null;
+      var actH=csH&&csH.act;
+      if(actH&&G.time-actH.start<.55&&
+         ["light","martial","command","derive"].indexOf(actH.kind)>=0)
+        p.vz=Math.max(p.vz,-150);
+    }
+    /* 鼠鼠實體座標：跟隨玩家側後，協攻/御器/器靈以此為原點 */
+    if(b.ratT>0){
+      if(!G._ratPos)G._ratPos={x:p.x-aimSign()*54,y:p.y+18};
+      var rp=G._ratPos;
+      rp.x+=(p.x-aimSign()*54-rp.x)*Math.min(1,dt*3.2);
+      rp.y=beltY(rp.y+(p.y+18-rp.y)*Math.min(1,dt*3.2));
+      if(G.time%0.3<dt&&typeof spawnMat==="function")
+        spawnMat(rp.x,rp.y,"dust",1,aimSign(),.5,"#c9b18c");
+    }else if(G._ratPos)G._ratPos=null;
+    /* 索天讀招窗：Boss 前搖時感知亮起，武學技可斷招 */
+    if(a&&a.id==="suotianBiao"){
+      var bossWind=G.enemies.some(function(e){
+        return e.hp>0&&e.boss&&e.windup>0&&dist(p,e)<480;});
+      if(bossWind){
+        G.perceptWindow=Math.max(G.perceptWindow,.7);
+        storedPrompt("suotianRead","讀招！Boss 前搖——E 滑鏟斷招/F 感知",
+          "#ffd76a");
+      }
+    }
+    /* 三垢維持：業火形態命中續燃（上限 +4 秒），熄滅留餘燼下次點燃半價 */
+    if(a&&a.id==="sangouDao"&&s){
+      if(b.yehuoFormT>0){
+        s._yehuoWasOn=true;
+        if(G._echoHitAt&&G.time-G._echoHitAt<dt*1.5&&
+           (s._yehuoExtend||0)<4){
+          b.yehuoFormT+=.25;s._yehuoExtend=(s._yehuoExtend||0)+.25;
+        }
+      }else if(s._yehuoWasOn){
+        s._yehuoWasOn=false;s._yehuoExtend=0;
+        s._emberUntil=G.time+5;
+        floater(p.x,p.y-84,"業火餘燼：5 秒內嗔焰點燃半價","#ff8a70",13);
+      }
+    }
+    /* 斬雪滑鏟雪徑：武學技滑鏟路徑留雪痕緩速 */
+    if(a&&a.id==="zhanxueDao"&&p.z<=12){
+      var csZ=(typeof comboEnsure==="function")?comboEnsure():null;
+      if(csZ&&csZ.act&&csZ.act.kind==="martial"&&
+         G.time-csZ.act.start<.4&&G.time%0.12<dt){
+        G.zones.push({x:p.x,y:p.y,r:74,t:2.2,kind:"luohan",
+          tick:0,mult:.25});
+        if(typeof spawnMat==="function")
+          spawnMat(p.x,p.y,"frost",2,aimSign(),.6,"#dfe9ec");
+      }
     }
     /* 儲存資源提示（節流） */
     if(a&&s){

@@ -7,7 +7,7 @@
       鏈結改共鳴計數，輔助作用於該武學全部符合標籤/功能招式；舊寶石遷移（溢出回寶石袋）。
    2) 寶石功能層：輔助依招式 functionType 轉譯（持續/範圍/冷卻/連環/回復/霸體 ×
       攻擊/狀態/架勢/召喚維持/引爆），提示逐招顯示、鑲嵌預覽功能標籤與資源循環、全無效警告。
-   3) 流派資源共用（同勁路雙武學共用池，一套累積另一套花費）＋感知同鍵條件變形
+   3) 流派資源共用（指定配對共用池，一套累積另一套花費）＋感知同鍵條件變形
       （資源滿/敵人浮空標記/完美卸勢/跨武器狀態，招式列顯示變形狀態）。
    套裝門檻/文法寶石/連段實驗室不在本批。 */
 (function(){
@@ -536,6 +536,15 @@ function hbPoolSet(ref,v){
   else if(o==="kg"&&window.KG)KG.res[k]=v;
 }
 function hbSharedInfo(){
+  /* 呼應層覆寫版（指定配對單一真相）優先：本層在 IIFE 內，
+     後層只能覆寫 window 屬性，內部呼叫須委派過去，否則舊
+     同勁路全同步仍在跑、扣費被 max 同步補回 */
+  if(!window._hbDelegating&&window.hbSharedInfo&&
+     window.hbSharedInfo!==hbSharedInfo){
+    window._hbDelegating=true;
+    try{return window.hbSharedInfo();}
+    finally{window._hbDelegating=false;}
+  }
   if(!G)return null;
   const st=styleInfo();
   if(!st.active)return null;
@@ -545,6 +554,8 @@ function hbSharedInfo(){
     value:G.hbPool?G.hbPool.value:null};
 }
 function hbSyncPool(){
+  if(window.hbSyncPool&&window.hbSyncPool!==hbSyncPool)
+    return window.hbSyncPool();
   if(!G)return;
   const info=hbSharedInfo();
   if(!info||!info.refs.length){G.hbPool=null;return;}
@@ -571,6 +582,12 @@ maResInfo=function(art){
 };
 /* ---------- 感知同鍵條件變形 ---------- */
 function hbPerceptState(art){
+  if(!window._hbDelegating&&window.hbPerceptState&&
+     window.hbPerceptState!==hbPerceptState){
+    window._hbDelegating=true;
+    try{return window.hbPerceptState(art);}
+    finally{window._hbDelegating=false;}
+  }
   art=art||(G?maCurArt():null);
   const out={ready:false,kind:null,label:"",
     cond:art?art.moves.perception.condition:""};
@@ -635,6 +652,12 @@ function hbPerceptState(art){
   return out;
 }
 function hbCastPercept(){
+  if(!window._hbDelegating&&window.hbCastPercept&&
+     window.hbCastPercept!==hbCastPercept){
+    window._hbDelegating=true;
+    try{return window.hbCastPercept();}
+    finally{window._hbDelegating=false;}
+  }
   if(!G||G.dead||G.paused)return false;
   const art=maCurArt(),ps=hbPerceptState(art);
   if(G.perceptWindow>0){doDerive();return true;}
@@ -1021,8 +1044,8 @@ openGems=function(){
     "<b>寶石功能層</b>：同一顆輔助依招式功能轉譯（狀態延長/架勢反擊段/召喚頻率/引爆波次…），"+
     "卡片預覽逐招顯示。"+
     (shared?"<b>流派共用池</b>：「"+shared.arts.map(a=>a.name).join("⇄")+
-      "」同勁路共用資源池 "+Math.floor(G.hbPool?G.hbPool.value:0)+
-      "/100，一套累積另一套花費。":"同勁路雙武學成流派後共用資源池。")+
+      "」指定配對共用資源池 "+Math.floor(G.hbPool?G.hbPool.value:0)+
+      "/100，一套累積另一套花費。":"裝備指定配對（斬雪⇄破陣/風雷⇄嗟夫/懸鋒⇄取月/斷水⇄懸身/藥典⇄引魂/春色⇄傘基礎）後共用資源池。")+
     "</p>"+
   "<div class=\"build-sec\"><h4>共鳴（輔助類別計數，含核心＋擴充＋免費支援）</h4>"+
     "<div class=\"chip-row\">"+resHtml+"</div></div>"+
@@ -1151,7 +1174,7 @@ function hbSectionHtml(){
   "<b>寶石功能層</b>：同一顆輔助依招式功能轉譯——持續延長在狀態招延長狀態、"+
   "在召喚招延長存活；連環在架勢招加反擊段、在引爆招加波次；回復在卸勢成功時回氣；"+
   "霸體在狀態/架勢施展時護體。鑲嵌卡片逐招預覽，對全招無效會警告。<br>"+
-  "<b>流派資源共用</b>：同勁路雙武學共用資源池，一套累積、另一套花費，"+
+  "<b>流派資源共用</b>：指定配對雙武學共用資源池（斬雪⇄破陣、風雷⇄嗟夫、懸鋒⇄取月、斷水⇄懸身、藥典⇄引魂、春色⇄傘基礎），一套累積、另一套花費，"+
   "易武連段有經濟學（恩字牌/天志本就共用）。<br>"+
   "<b>感知同鍵變形</b>：資源滿、敵人浮空/標記、完美卸勢、跨武器狀態時，"+
   "感知格變形亮起，點按施展變形招（冷卻 4 秒），招式列顯示變形狀態。</p></div>";
@@ -1262,4 +1285,8 @@ window.WUXIA_HYBRID={
       pool:window.WUXIA_HYBRID.sharedPool()}:null;
   }
 };
+/* 本層在 IIFE 內：匯出供呼應層覆寫（指定配對池/感知專屬變形），
+   內部呼叫點已委派 window 覆寫版，否則覆寫永遠裝不上 */
+window.hbSyncPool=hbSyncPool;window.hbSharedInfo=hbSharedInfo;
+window.hbPerceptState=hbPerceptState;window.hbCastPercept=hbCastPercept;
 })();

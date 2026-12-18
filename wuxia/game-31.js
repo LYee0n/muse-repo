@@ -224,10 +224,8 @@ update=function(dt){
   prevUpdate(dt);
   if(!G||G.dead||G.paused)return;
   const au=A();
-  if(window.KG&&KG.res){
-    const v=Math.max(KG.res.zhanxueDao||0,KG.res.pozhenDao||0);
-    KG.res.zhanxueDao=v;KG.res.pozhenDao=v;
-  }
+  /* 刀勢共用池由呼應層 delta 對帳（單一真相）：舊碼每幀 max 同步
+     會把斬雪瞬身/破陣躍砸的扣費從另一欄位補回，不得在此同步 */
   if(au.duanStore<2){au.duanRegen+=dt;
     if(au.duanRegen>=10){au.duanRegen=0;au.duanStore++;}}
 };

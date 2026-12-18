@@ -5,34 +5,34 @@
    生成於稀有以上裝備／武器，兵器庫可定向購）。
    仿生複製家族：複製動物能力（虎撲／鶴翔／蛇行／熊抱／鷹眼／龜息／
    猿躍／狼群）＋影獸複製招式（動物影延遲重演你的揮擊形態）；
-   湊滿 3 種不同仿生詞條觸發五禽共鳴（仿生效果 +20%、影獸每 2 揮複製）。
+   湊滿 3 種仿生小共鳴 +10%，5 種五禽共鳴 +20% 且影獸每 2 揮複製。
    防無限連：連環訣只開一層三段鏈（冷卻 4 秒）、變招冷卻 3 秒、
    影獸不複製自身、借力／破架追加傷害不遞迴觸發。 */
 (function(){
 "use strict";
 /* [key, 名, 分組, lo, hi, 單位, 說明, min稀有, 權重, inv(越小越好)] */
 var DEFS=[
-["taxue","踏雪無痕","位移",.45,.85,"%","位移招穿敵，落點殘影延遲一擊（殘影傷害比例）",1,1],
+["taxue","踏雪無痕","位移",.45,.85,"%","位移/瞬移穿敵，原地殘影延遲一擊（殘影傷害比例）",1,1],
 ["lingkong","凌空借力","浮空",2.4,1.2,"s","空中命中重置二段跳（重置冷卻）",1,1,1],
-["zhuixing","墜星","浮空",.6,1.2,"x","空中重擊墜砸，落地範圍／傷害隨墜落高度成長（倍率）",1,1],
-["xushi","蓄勢分段","蓄力",.35,.65,"%","蓄力鬆開只耗一檔，餘檔保留下次蓄力（保留比例）",1,1],
+["zhuixing","墜星","浮空",.6,1.2,"x","空中墜砸/高速落地，落地範圍／傷害隨墜落高度成長（倍率）",1,1],
+["xushi","蓄勢分段","蓄力",.35,.65,"%","重擊/武器蓄力鬆開只耗一檔，餘檔保留下次蓄力（保留比例）",1,1],
 ["lianhuan","連環訣·派生三段","派生鏈",.9,1.5,"s","派生延續招命中再開一層派生窗（三段鏈，窗口長度；冷卻 4 秒防無限連）",2,.8],
-["bianzhao","變招","派生鏈",.15,.40,"%","派生窗內按重擊／武學鍵改延續招形態（震地／突進，變招增傷；冷卻 3 秒）",2,.8],
+["bianzhao","變招","派生鏈",.15,.40,"%","派生窗內按重擊／武學／特殊鍵改延續招形態（震地／突進／落背，變招增傷；冷卻 3 秒）",2,.8],
 ["jieli","借力打力","卸勢",.5,1.0,"%","卸勢成功把敵招傷害存為下一擊加成（儲存比例）",1,1],
-["kongmen","空門","卸勢",.25,.45,"s","衝刺／位移中可卸勢（滑步卸勢窗）",1,1],
+["kongmen","空門","卸勢",.25,.45,"s","衝刺／位移／高速移動中可卸勢（滑步卸勢窗）",1,1],
 ["cangfeng","藏鋒","易武",.3,.8,"%","易武入場首招必暴並附流血（暴傷／流血量成長）",1,1],
 ["shuangchi","雙持架勢","易武",3,5.5,"s","易武後副武器自動補刀（持續時間）",2,.7],
 ["xianji","先機","感知",30,16,"","感知窗可主動開啟：無窗時按 F 耗內力開感知（消耗內力）",1,1,1],
-["yuqi","御器","召喚脫手",90,170,"","脫手武器可用方向鍵微調位置（微調速度）",1,.8],
-["qiling","器靈","召喚脫手",.8,1.5,"x","脫手結束時自爆並回斬一擊（結束一擊倍率）",1,.8],
+["yuqi","御器","召喚脫手",90,170,"","脫手傘/水人/幻影/鼠鼠可用方向鍵微調位置（微調速度）",1,.8],
+["qiling","器靈","召喚脫手",.8,1.5,"x","脫手物（傘/水人/幻影/鼠鼠）結束時自爆並回斬一擊（結束一擊倍率）",1,.8],
 ["yichuan","疫傳","異常",.5,.9,"%","異常敵死亡傳染同異常給鄰近敵（層數保留比例）",1,1],
 ["shiyi","噬異常","異常",2,5,"","命中異常敵回內力，異常種類越多回越多（每種回復）",1,1],
 ["saotang","掃堂擴散","範圍",24,52,"","範圍招 dy 掃掠加寬並自動朝敵群深度選向（加寬量）",1,1],
 ["yubo","餘波","範圍",2.5,4.5,"s","範圍招命中後地面留持續傷害區（持續時間）",1,.9],
-["pozhan","破綻","式部位",.04,.09,"%","連續命中同部位（輕擊段位）疊破綻增傷，換段清層（每層增傷，上限 5 層）",1,1],
-["bianshi","變式","式部位",.12,.30,"%","輕擊中按住 W 跳段選式（跳段增傷）",1,.9],
+["pozhan","破綻","式部位",.04,.09,"%","連續命中同高度部位（上/中/下/浮空）疊破綻增傷，換部位清層（每層增傷，上限 5 層）",1,1],
+["bianshi","變式","式部位",.12,.30,"%","輕擊中按住 W 跳下一段、S 跳回上一段選式（跳段增傷）",1,.9],
 ["juexue","絕學餘韻","絕學",4,7,"s","絕學後招式附絕學屬性（燃燒＋增傷，持續時間）",2,.8],
-["niliu","逆流","資源",.5,1.0,"%","內力溢出轉護盾而非浪費（轉換率）",1,.9],
+["niliu","逆流","資源",.5,1.0,"%","戰鬥中內力溢出轉護盾而非浪費（轉換率；脫戰不生盾）",1,.9],
 ["jifengCancel","疾風取消","取消窗",.18,.38,"%","命中取消窗提前，連段節奏加快（後搖縮短比例，上限 45%）",1,1],
 ["jianhua","簡化搓招","搓招",.55,.80,"%","搓招簡化為方向＋單鍵（W/S+J、後+K），獎勵保留比例",1,.8],
 ["jifengbu","疾風步","衝刺",380,560,"","衝刺穿敵且衝刺攻擊附浮空（浮空力）",1,1],
@@ -127,11 +127,11 @@ function stats(){
  if(!G)return{v:{},src:{},animals:0,resonance:false};
  if(cache.st&&G.time-cache.t<.25)return cache.st;
  scan();
- var v={},src={};
+ var v={},src={},bag={};
  function add(k,val,source){
   var def=BYK[k];if(!def||!val)return;
-  if(def.inv)v[k]=(v[k]==null)?val:Math.min(v[k],val);
-  else v[k]=(v[k]||0)+val;
+  if(!bag[k])bag[k]=[];
+  bag[k].push(val);
   if(!src[k])src[k]=[];
   if(src[k].indexOf(source)<0)src[k].push(source);
  }
@@ -145,16 +145,42 @@ function stats(){
   Object.keys(m).forEach(function(mk){
    if(mk.indexOf("nx_")===0)add(mk.slice(3),m[mk]*e.scale,"寶石「"+e.def.name+"」");});
  });
- /* 上限防疊爆 */
- if(v.jifengCancel)v.jifengCancel=Math.min(.45,v.jifengCancel);
- if(v.huixuan)v.huixuan=Math.min(.9,v.huixuan);
- if(v.he)v.he=Math.min(.8,v.he);
- if(v.yingshou)v.yingshou=Math.min(.85,v.yingshou);
+ /* 聚合護欄：同名取高＋其餘溢出 25%（不再直接相加疊爆）；
+    越小越好者取低＋其餘改善量 25% */
+ Object.keys(bag).forEach(function(k){
+  var def=BYK[k],list=bag[k].slice();
+  if(def.inv){
+   list.sort(function(a,b){return a-b;});
+   var best=list[0],extra=0;
+   for(var i=1;i<list.length;i++)extra+=Math.max(0,list[i]-best);
+   v[k]=Math.max(def.hi*.65,best-extra*.25);
+  }else{
+   list.sort(function(a,b){return b-a;});
+   var sum=0;
+   for(var j=1;j<list.length;j++)sum+=list[j];
+   v[k]=list[0]+sum*.25;
+  }
+ });
  var animals=DEFS.filter(function(d){return d[2]==="仿生複製"&&v[d[0]]>0;}).length;
- var resonance=animals>=3;
- if(resonance)DEFS.forEach(function(d){
-  if(d[2]==="仿生複製"&&v[d[0]]&&!BYK[d[0]].inv)v[d[0]]*=1.2;});
- var st={v:v,src:src,animals:animals,resonance:resonance};
+ /* 五禽名實：3 種小共鳴 +10%，5 種才是五禽共鳴 +20%＋影獸每 2 揮；
+    共鳴乘算在上限之前，最終值不破上限 */
+ var resonance=animals>=5,miniResonance=animals>=3;
+ if(miniResonance)DEFS.forEach(function(d){
+  if(d[2]==="仿生複製"&&v[d[0]]&&!BYK[d[0]].inv)
+   v[d[0]]*=resonance?1.2:1.1;});
+ /* 全詞條上限防疊爆（傳奇滿值 hi 的 1.3 倍為天花板，百分比另封頂） */
+ var CAPS={jifengCancel:.45,huixuan:.9,he:.8,yingshou:.85,hu:.8,
+  taxue:.95,yichuan:.95,niliu:.95,jieli:1.2,yiliao:1.2,pojia:.9,
+  xushi:.8,bianzhao:.55,cangfeng:1.0,bianshi:.4,yuan:.5,ying:.2,
+  pozhan:.12,gui:5,shiyi:7,saotang:70,dingshen:280,yuqi:230,
+  jifengbu:720,lianhuan:2.0,bian2:0};
+ DEFS.forEach(function(d){
+  var k=d[0];if(!v[k]||BYK[k].inv)return;
+  var cap=CAPS[k]!=null?CAPS[k]:
+   (BYK[k].unit==="%"?Math.min(.95,BYK[k].hi*1.3):BYK[k].hi*1.3);
+  if(cap>0)v[k]=Math.min(v[k],cap);
+ });
+ var st={v:v,src:src,animals:animals,resonance:resonance,miniResonance:miniResonance};
  cache={t:G.time,st:st};
  return st;
 }
@@ -183,7 +209,8 @@ hitEnemy=function(e,dmg,opts){
  if(!s.internal&&!opts.nxExtra){
   /* 破綻：同段位連續命中疊層 */
   if(v.pozhan&&s.inMelee>0){
-   var zone=p.comboStep||0;
+   /* 部位＝命中高度帶：浮空/上段（空中招）/下段（挑飛掃堂）/中段 */
+   var zone=(e.z||0)>60?"air":p.z>40?"high":(opts.launch||0)>0?"low":"mid";
    if(zone===s.pozhanZone)s.pozhanStack=Math.min(5,s.pozhanStack+1);
    else{s.pozhanZone=zone;s.pozhanStack=0;}
    if(s.pozhanStack>0)dmg*=1+s.pozhanStack*v.pozhan;
@@ -196,6 +223,7 @@ hitEnemy=function(e,dmg,opts){
   if(v.ying&&Math.random()<v.ying)opts=Object.assign({},opts,{critForce:true});
   if(v.hu&&G.time<s.dashAtkUntil){
    dmg*=1+v.hu;e.bleed=Math.max(e.bleed||0,3);
+   opts=Object.assign({},opts,{knock:(opts.knock||160)+280});
    note("hu",e.x,e.y-64,"虎撲！","#ffb59a");
   }
   if(v.jifengbu&&G.time<s.dashAtkUntil&&!e.boss){
@@ -205,7 +233,10 @@ hitEnemy=function(e,dmg,opts){
    note("yuan",p.x,p.y-70,"猿躍首擊！","#a8d8c8");}
   if(v.bianshi&&s.bianshiFlag){dmg*=1+v.bianshi;s.bianshiFlag=false;}
   if(v.juexue&&G.time<s.juexueUntil){dmg*=1.15;e.burn=Math.max(e.burn||0,2.5);}
-  if(G.time<s.jianhuaUntil&&v.jianhua)dmg*=v.jianhua;
+  if(G.time<s.jianhuaUntil&&v.jianhua){
+   var csJ=(typeof comboEnsure==="function")?comboEnsure():null;
+   if(csJ&&csJ.act&&csJ.act.kind==="command")dmg*=v.jianhua;
+  }
   if(s.jieli>0){dmg+=s.jieli;
    note("jieli",e.x,e.y-70,"借力打力 +"+Math.round(s.jieli),"#7fd8b8");s.jieli=0;}
   if(s.yiliaoBonus>0){dmg+=s.yiliaoBonus;
@@ -213,6 +244,7 @@ hitEnemy=function(e,dmg,opts){
    s.yiliaoBonus=0;}
  }
  var dealt=prevHit(e,dmg,opts);
+ if(dealt>0){s.hitCount=(s.hitCount||0)+1;s.lastHitAt=G.time;}
  if(dealt>0&&!s.internal){
   /* 凌空借力 */
   if(v.lingkong&&p.z>12&&ready("lingkong",v.lingkong)){
@@ -221,7 +253,12 @@ hitEnemy=function(e,dmg,opts){
   }
   /* 噬異常 */
   if(v.shiyi){
-   var kinds=(e.bleed>0?1:0)+(e.poison>0?1:0)+(e.burn>0?1:0)+(e.freeze>0?1:0);
+   var kinds=(e.bleed>0||(e.bleedStacks||0)>0?1:0)+(e.poison>0?1:0)+
+    (e.burn>0?1:0)+(e.freeze>0?1:0)+((e.shihun||0)>0||(e.luopoT||0)>0?1:0)+
+    (e.root>0?1:0)+((e.slow||0)>0?1:0)+((e.vuln||0)>0?1:0)+
+    ((e.armorBreak||0)>0?1:0)+((e.tauntT||0)>0?1:0)+((e.zhiguT||0)>0?1:0)+
+    ((e.choushaT||0)>0?1:0)+((e.mark||0)>0||(e.maMark||0)>0?1:0)+
+    (e.exhausted>0?1:0)+((e.stun||0)>0?1:0);
    if(kinds>0){p.inner=Math.min(maxInner(),p.inner+v.shiyi*kinds);
     G.jingqi=clamp(G.jingqi+v.shiyi*.6*kinds,0,100);}
   }
@@ -233,7 +270,9 @@ hitEnemy=function(e,dmg,opts){
      note("dingshen",o.x,o.y-56,"定身連鎖","#c8bcf2");}});
   }
   /* 疾風取消 */
-  if(v.jifengCancel&&s.inMelee>0&&p.atkCd>0)p.atkCd*=1-v.jifengCancel;
+  if(v.jifengCancel&&s.inMelee>0&&p.atkCd>0&&
+     s.jifengSwing!==s.swingSeq){
+   s.jifengSwing=s.swingSeq;p.atkCd*=1-v.jifengCancel;}
   /* 熊抱 */
   if(v.xiong&&s.inMelee>0&&e.hp>0){
    s.xiongCount++;
@@ -262,7 +301,7 @@ meleeSwing=function(o){
    var cy=near.reduce(function(a,e){return a+e.y;},0)/near.length;
    p.y=beltY(p.y+clamp(cy-p.y,-v.saotang*.7,v.saotang*.7));}
  }
- s.inMelee++;
+ s.inMelee++;s.swingSeq=(s.swingSeq||0)+1;
  var hits=prevSwing(o);
  s.inMelee--;
  if(hits>0&&v.yubo&&isRange&&!o.nxCopy&&ready("yubo",1.6)){
@@ -386,7 +425,22 @@ swapWeapon=function(){
  }
  return r;
 };
-/* ---------- 蓄勢分段 ---------- */
+/* ---------- 蓄勢分段（重擊＋武器蓄力技） ---------- */
+if(typeof releaseWeaponCharge==="function"){
+ var prevReleaseWeaponNx=releaseWeaponCharge;
+ releaseWeaponCharge=function(){
+  if(!G||!G.charge)return prevReleaseWeaponNx();
+  var v=stats().v,s=state(),t=G.charge.t;
+  var r=prevReleaseWeaponNx();
+  if(v.xushi&&t>=.5){
+   s.stored=Math.min(.6,(t-.45)*v.xushi+.18);
+   s.storedUntil=G.time+6;
+   note("xushi",G.player.x,G.player.y-80,
+    "蓄勢分段·保留 "+Math.round(s.stored*100)+"%","#ecd28a");
+  }
+  return r;
+ };
+}
 var prevReleaseHeavy=releaseHeavy;
 releaseHeavy=function(){
  if(!G||!G.heavyCharge)return prevReleaseHeavy();
@@ -410,6 +464,18 @@ function morphStrike(key){
   aoeHit(p.x,p.y,165,1.7*(1+v.bianzhao),{posture:64,knock:380,stun:.55});
   if(typeof groundRing==="function")groundRing(p.x,p.y,178,"#e0654a",.6,4.6);
   floater(p.x,p.y-72,"變招·震地形態！","#ffb59a",17);
+ }else if(key==="special"){
+  var tgt=(typeof nearestEnemy==="function")?nearestEnemy(460):null;
+  if(typeof ghostAt==="function")ghostAt(p.x,p.y,p.z,sg);
+  if(tgt){p.x=clampStageX(tgt.x+signOf(tgt.x-p.x||sg)*58);
+   p.y=beltY(tgt.y);p.faceSign=signOf(tgt.x-p.x)||sg;
+   p.face=p.faceSign>0?0:Math.PI;}
+  else dashBelt(sg*190,0,.2);
+  p.invuln=Math.max(p.invuln,.24);
+  meleeSwing({angle:p.face,range:curWeapon().def.range+52,arc:96,
+   dmgMult:1.9*(1+v.bianzhao),postureMult:1.8,flow:7,critForce:true,
+   tags:["近戰","位移","派生"],fxKind:"derive",fxPower:.7,fxEmpowered:true});
+  floater(p.x,p.y-72,"變招·落背形態！","#ffb59a",17);
  }else{
   dashBelt(sg*170,0,.2);
   meleeSwing({angle:sg>0?0:Math.PI,range:curWeapon().def.range+60,
@@ -425,21 +491,31 @@ function chainWrap(key,fn){
   if(!G||G.dead||G.paused)return fn.apply(null,arguments);
   var v=stats().v,s=state();
   var before=G._chain||null;
-  /* 變招：派生窗內按其他鍵（重擊／武學）改形態，輕擊不劫持連段 */
-  if(before&&v.bianzhao&&(key==="heavy"||key==="martial")&&
-     before.slot!==key&&G.time<before.until&&!before.nxLayer){
-   if(morphStrike(key))return true;
+  var morphKey=key==="special"&&arguments[0]===1?"special":key;
+  /* 變招：派生窗內按其他鍵（重擊／武學／特殊）改形態，輕擊不劫持連段 */
+  if(before&&v.bianzhao&&
+     (morphKey==="heavy"||morphKey==="martial"||morphKey==="special")&&
+     before.slot!==morphKey&&G.time<before.until&&!before.nxLayer){
+   if(morphStrike(morphKey))return true;
   }
+  var hitsBefore=s.hitCount||0;
   var r=fn.apply(null,arguments);
-  /* 連環訣：延續招執行後再開一層（只一層，冷卻防無限連） */
+  /* 連環訣：延續招「命中」才再開一層（揮空不開；延遲判定等彈道命中） */
   if(before&&!G._chain&&v.lianhuan&&!before.nxLayer&&
-     G.time<before.until+.05&&ready("lianhuan",4)){
-   G._chain={slot:before.slot,key:before.key,artId:before.artId,
-    name:"連環·"+before.name,fx:"custom",via:"custom",
-    until:G.time+v.lianhuan,armedAt:G.time,nxLayer:2};
-   G.deriveWindow=Math.max(G.deriveWindow,v.lianhuan);
-   floater(G.player.x,G.player.y-92,
-    "連環訣·三段鏈：再按 "+before.key,"#ffd76a",15);
+     G.time<before.until+.05){
+   var openLayer=function(){
+    if(!G||G.dead||G._chain)return;
+    if((state().hitCount||0)<=hitsBefore)return;
+    if(!ready("lianhuan",4))return;
+    G._chain={slot:before.slot,key:before.key,artId:before.artId,
+     name:"連環·"+before.name,fx:"custom",via:"custom",
+     until:G.time+v.lianhuan,armedAt:G.time,nxLayer:2};
+    G.deriveWindow=Math.max(G.deriveWindow,v.lianhuan);
+    floater(G.player.x,G.player.y-92,
+     "連環訣·三段鏈：再按 "+before.key,"#ffd76a",15);
+   };
+   if((s.hitCount||0)>hitsBefore)openLayer();
+   else G.pending.push({t:.38,fn:openLayer});
   }
   return r;
  };
@@ -477,10 +553,12 @@ lightAttack=chainWrap("light",function(){
  if(G.dashWindow>0)s.dashAtkUntil=G.time+.7; /* 疾風步／虎撲衝刺攻擊窗 */
  var up=input.keys["KeyW"]||input.keys["ArrowUp"];
  var down=input.keys["KeyS"]||input.keys["ArrowDown"];
- /* 變式：連段中按住 W 跳段選式 */
- if(v.bianshi&&up&&p.comboT>0&&p.atkCd<=0&&p.z<=12){
-  p.comboStep=(p.comboStep+1)%3;s.bianshiFlag=true;
-  floater(p.x,p.y-72,"變式·跳段選式！","#e8cf96",14);
+ /* 變式：連段中按住 W 跳下一段、S 跳回上一段選式 */
+ if(v.bianshi&&(up||down)&&p.comboT>0&&p.atkCd<=0&&p.z<=12){
+  var artL=(typeof maCurArt==="function")?maCurArt():null;
+  var lenL=artL&&artL.moves.light?artL.moves.light.length:3;
+  p.comboStep=(p.comboStep+(up?1:lenL-1))%lenL;s.bianshiFlag=true;
+  floater(p.x,p.y-72,"變式·"+(up?"跳下一段":"跳回上一段")+"選式！","#e8cf96",14);
  }
  /* 簡化搓招：方向＋J 直接出搓招（非連段中） */
  else if(v.jianhua&&(up||down)&&p.comboT<=0&&p.atkCd<=0&&
@@ -515,8 +593,12 @@ doDerive=function(){
   toast("先機：內力不足（需 "+Math.round(v.xianji)+"）主動開感知窗。");
   return false;
  }
+ var exBefore=G.enemies.filter(function(e){return e.hp>0&&e.exhausted>0;})
+  .map(function(e){return{e:e,hp:e.hp};});
  var r=prevDoDeriveNx();
- if(exhausted&&v.chujue){
+ var exSuccess=exBefore.some(function(x){
+  return x.e.hp<=0||x.hp-x.e.hp>maxHp()*.25;});
+ if(exhausted&&exSuccess&&v.chujue){
   G.perceptWindow=Math.max(G.perceptWindow,v.chujue);
   G.deriveWindow=Math.max(G.deriveWindow,1.2);
   floater(p.x,p.y-88,"處決連環·感知窗開啟！","#ff7a5c",16);
@@ -524,11 +606,23 @@ doDerive=function(){
  return r;
 };
 /* ---------- 絕學餘韻／溢療轉攻／猿躍 ---------- */
+/* castUlt 原在絕學 IIFE 內，靠 window.castUlt 匯出才引用得到
+   （舊碼無匯出，typeof 永遠落空、餘韻從未觸發）；覆寫 window
+   屬性，絕學層內部呼叫點委派到此包裹版。呼叫原版時設
+   _castUltDelegating 防原版入口委派回來遞迴。 */
 if(typeof castUlt==="function"){
  var prevUltNx=castUlt;
  castUlt=function(){
-  var r=prevUltNx.apply(null,arguments);
-  if(r&&G&&val("juexue")){
+  var ultSt0=window.WUXIA_ULT?WUXIA_ULT.state():null;
+  var casts0=ultSt0?ultSt0.casts:0;
+  window._castUltDelegating=true;
+  var r;try{r=prevUltNx.apply(null,arguments);}
+  finally{window._castUltDelegating=false;}
+  var ultSt1=window.WUXIA_ULT?WUXIA_ULT.state():null;
+  /* 只認真施放（casts 增加）：演出中再按是跳過演出（同回 true），
+     不得重複觸發／刷新餘韻窗 */
+  var realCast=ultSt1?ultSt1.casts>casts0:!!r;
+  if(r&&realCast&&G&&val("juexue")){
    state().juexueUntil=G.time+val("juexue");
    floater(G.player.x,G.player.y-104,"絕學餘韻·招式附絕學屬性","#ffd76a",15);
   }
@@ -539,11 +633,19 @@ var prevPotionNx=usePotion;
 usePotion=function(){
  if(!G)return prevPotionNx();
  var v=val("yiliao"),p=G.player;
- var overflow=0;
- if(v&&G.potions>0)overflow=Math.max(0,maxHp()*.42-(maxHp()-p.hp));
+ var potionsBefore=G.potions,hpBefore=p.hp;
  var r=prevPotionNx();
- if(overflow>0){state().yiliaoBonus+=overflow*v;
-  floater(p.x,p.y-80,"溢療轉攻·下一擊 +"+Math.round(overflow*v),"#9fd8ae",15);}
+ /* 只有真的耗掉一瓶藥才轉溢療：滿血按藥不耗藥，不得累加增傷；
+    累計上限＝一瓶全溢出量，連喝多瓶也不能無限疊下一擊 */
+ if(v&&G.potions<potionsBefore){
+  var overflow=Math.max(0,maxHp()*.42-(maxHp()-hpBefore));
+  if(overflow>0){
+   var cap=maxHp()*.42*v,s=state();
+   s.yiliaoBonus=Math.min(cap,s.yiliaoBonus+overflow*v);
+   floater(p.x,p.y-80,"溢療轉攻·下一擊 +"+Math.round(s.yiliaoBonus),
+    "#9fd8ae",15);
+  }
+ }
  return r;
 };
 var prevJumpNx=doJump;
@@ -570,10 +672,29 @@ update=function(dt){
  var s=G?state():null;
  var fallBefore=G?!!G.player.fallAtk:false;
  var zBefore=G?G.player.z:0;
+ /* 回旋：先記下更新前的投射物——非穿透投射命中即被移除，
+    更新後再掃 G.projs 永遠看不到它 */
+ var projsBefore=(G&&G.projs)?G.projs.slice():[];
+ var posBefore=G?{x:G.player.x,y:G.player.y,area:G.areaIdx}:null;
  prevUpdateNx(dt);
  if(!G||G.dead||G.paused)return;
  var p=G.player,v=stats().v;
  if(G.comboTimer<=0){s.pozhanStack=0;s.pozhanZone=-1;}
+ /* 踏雪：瞬移/換位（直接改座標、不經 dashBelt）也留殘影一擊 */
+ if(v.taxue&&posBefore&&posBefore.area===G.areaIdx&&
+    Math.hypot(p.x-posBefore.x,(p.y-posBefore.y)*2)>170&&
+    ready("taxue",1.4)){
+  var tx0=posBefore.x,ty0=posBefore.y;
+  if(typeof ghostAt==="function")ghostAt(tx0,ty0,p.z,p.faceSign);
+  G.pending.push({t:.35,fn:function(){
+   if(!G||G.dead)return;
+   aoeHit(tx0,ty0,110,v.taxue,{posture:30,knock:220});
+   floater(tx0,ty0-60,"踏雪無痕·殘影一擊","#cfe3d8",14);}});
+ }
+ /* 空門：衝刺窗/高速移動全程可卸勢，不只 dash 落點後一瞬 */
+ if(v.kongmen&&(G.dashWindow>0||Math.abs(p.vx||0)>260||
+    G.time<s.dashAtkUntil))
+  p.deflectT=Math.max(p.deflectT,v.kongmen*.6);
  /* 雙持架勢：副武器自動補刀 */
  if(v.shuangchi&&G.time<s.shuangchiUntil){
   s.shuangchiT-=dt;
@@ -589,34 +710,57 @@ update=function(dt){
    }
   }
  }
- /* 御器／器靈：脫手傘 */
+ /* 御器／器靈：全部維持物（脫手傘/水人/幻影傘/鼠鼠），不只傘 */
  var buff=G.ma2&&G.ma2.buff;
- var umbT=buff?(buff.umbrellaT||0):0;
- if(buff&&umbT>0){
-  if(v.yuqi){
-   var mx=(input.keys["KeyD"]||input.keys["ArrowRight"]?1:0)-
-          (input.keys["KeyA"]||input.keys["ArrowLeft"]?1:0);
-   var my=(input.keys["KeyS"]||input.keys["ArrowDown"]?1:0)-
-          (input.keys["KeyW"]||input.keys["ArrowUp"]?1:0);
-   if(mx||my){
-    buff.umbrellaX=clampStageX(buff.umbrellaX+mx*v.yuqi*dt);
-    buff.umbrellaY=beltY(buff.umbrellaY+my*v.yuqi*.55*dt);
-    note("yuqi",buff.umbrellaX,buff.umbrellaY-84,"御器微調","#c8bcf2");
+ var maintains=[];
+ if(buff){
+  if(buff.umbrellaT>0)maintains.push({kind:"umbrella",t:buff.umbrellaT,
+   get x(){return buff.umbrellaX;},set x(vv){buff.umbrellaX=vv;},
+   get y(){return buff.umbrellaY;},set y(vv){buff.umbrellaY=vv;}});
+  if(buff.waterManT>0)maintains.push({kind:"waterMan",t:buff.waterManT,
+   get x(){return buff.waterManX;},set x(vv){buff.waterManX=vv;},
+   get y(){return buff.waterManY;},set y(vv){buff.waterManY=vv;}});
+  if(G.ma2.phantom)maintains.push({kind:"phantom",t:G.ma2.phantom.t||1,
+   get x(){return G.ma2.phantom.x;},set x(vv){G.ma2.phantom.x=vv;},
+   get y(){return G.ma2.phantom.y;},set y(vv){G.ma2.phantom.y=vv;}});
+  if(buff.ratT>0&&G._ratPos)maintains.push({kind:"rat",t:buff.ratT,
+   get x(){return G._ratPos.x;},set x(vv){G._ratPos.x=vv;},
+   get y(){return G._ratPos.y;},set y(vv){G._ratPos.y=vv;}});
+ }
+ if(v.yuqi&&maintains.length){
+  var mx=(input.keys["KeyD"]||input.keys["ArrowRight"]?1:0)-
+         (input.keys["KeyA"]||input.keys["ArrowLeft"]?1:0);
+  var my=(input.keys["KeyS"]||input.keys["ArrowDown"]?1:0)-
+         (input.keys["KeyW"]||input.keys["ArrowUp"]?1:0);
+  if(mx||my)maintains.forEach(function(m){
+   m.x=clampStageX(m.x+mx*v.yuqi*dt);
+   m.y=beltY(m.y+my*v.yuqi*.55*dt);
+   note("yuqi",m.x,m.y-84,"御器微調","#c8bcf2");
+  });
+ }
+ if(!s.maintainPrev)s.maintainPrev={};
+ maintains.forEach(function(m){
+  s.maintainPrev[m.kind]={x:m.x,y:m.y,t:m.t};});
+ Object.keys(s.maintainPrev).forEach(function(kind){
+  var prev=s.maintainPrev[kind];
+  var alive=maintains.some(function(m){return m.kind===kind;});
+  if(!alive&&prev.t>0){
+   if(v.qiling){
+    aoeHit(prev.x,prev.y,140,v.qiling,{posture:50,knock:320});
+    if(typeof groundRing==="function")
+     groundRing(prev.x,prev.y,150,"#c8bcf2",.6,4.4);
+    spawnProj({x:prev.x,y:prev.y,vx:signOf(p.x-prev.x||1)*720,vy:0,r:12,
+     life:.7,z:52,dmg:skillDmg(v.qiling*.7),kind:"swordqi",pierce:true,
+     posture:30,nxReturned:true});
+    floater(prev.x,prev.y-76,"器靈·自爆回斬！","#c8bcf2",16);
    }
+   delete s.maintainPrev[kind];
   }
-  s.umbX=buff.umbrellaX;s.umbY=buff.umbrellaY;
- }
- if(v.qiling&&s.umbT>0&&umbT<=0){
-  aoeHit(s.umbX,s.umbY,140,v.qiling,{posture:50,knock:320});
-  if(typeof groundRing==="function")groundRing(s.umbX,s.umbY,150,"#c8bcf2",.6,4.4);
-  spawnProj({x:s.umbX,y:s.umbY,vx:signOf(p.x-s.umbX||1)*720,vy:0,r:12,
-   life:.7,z:52,dmg:skillDmg(v.qiling*.7),kind:"swordqi",pierce:true,
-   posture:30,nxReturned:true});
-  floater(s.umbX,s.umbY-76,"器靈·自爆回斬！","#c8bcf2",16);
- }
- s.umbT=umbT;
+ });
  /* 逆流：內力溢出轉護盾 */
- if(v.niliu&&p.inner>=maxInner()-.5){
+ if(v.niliu&&p.inner>=maxInner()-.5&&
+    G.time-(s.lastHitAt||-9)<4&&
+    G.enemies.some(function(e){return e.hp>0&&dist(p,e)<460;})){
   if(!G.maBuff)G.maBuff={shieldT:0,shieldAmt:0};
   var cap=40+40*v.niliu;
   if((G.maBuff.shieldAmt||0)<cap){
@@ -633,9 +777,10 @@ update=function(dt){
  /* 鶴翔滑翔（落下攻擊除外） */
  if(v.he&&p.z>20&&p.vz<0&&!p.fallAtk)
   p.vz=Math.max(p.vz,-620*(1-v.he));
- /* 墜星：墜落高度結算 */
- if(p.fallAtk)s.peakZ=Math.max(s.peakZ||0,p.z,zBefore);
- if(fallBefore&&!p.fallAtk&&p.z<=0&&v.zhuixing&&(s.peakZ||0)>60){
+ /* 墜星：墜砸/空中重擊/高速落地皆結算墜高 */
+ if(p.z>0)s.peakZ=Math.max(s.peakZ||0,p.z,zBefore);
+ if(zBefore>0&&p.z<=0&&v.zhuixing&&(s.peakZ||0)>90&&
+    (fallBefore||p.fallAtk||(s.peakZ||0)>170)){
   var h=s.peakZ;
   aoeHit(p.x,p.y,90+h*v.zhuixing*.35,.8+(h/300)*v.zhuixing,
    {posture:56,knock:380,stun:.5,groundOnly:true});
@@ -645,20 +790,38 @@ update=function(dt){
   s.peakZ=0;
  }
  if(p.z<=0&&!p.fallAtk)s.peakZ=0;
- /* 回旋：投射回返 */
+ /* 回旋：投射命中或自然結束後回返再打一次。
+    pr.life 是總時長、pr.t 是已飛時間，剩餘＝life-t（舊碼誤用 life
+    當剩餘，未命中永不回返）；命中判定含本幀已被移除的投射物。
+    節流 .45 秒，擋下的回返排隊補發，不直接吞掉。 */
  if(v.huixuan&&G.projs){
-  G.projs.slice().forEach(function(pr){
+  if(!s.huixuanQueue)s.huixuanQueue=[];
+  var seen=new Set(),cands=[];
+  projsBefore.concat(G.projs).forEach(function(pr){
+   if(!seen.has(pr)){seen.add(pr);cands.push(pr);}});
+  cands.forEach(function(pr){
    if(!pr.nxReturn||pr.nxDone)return;
    var hit=pr.hitSet&&pr.hitSet.size>0;
-   if(!hit&&pr.life>.06)return;
-   if(!ready("huixuan",.45)&&pr.life>.06)return;
+   var ended=(pr.t||0)>=(pr.life||0)-.06;
+   if(!hit&&!ended)return;
    pr.nxDone=true;
-   spawnProj({x:pr.x,y:pr.y,vx:signOf(p.x-pr.x||1)*740,
-    vy:clamp((p.y-pr.y)*2,-80,80),r:pr.r,life:.65,z:pr.z||52,
+   /* 命中回返從命中敵中心出發：從命中點邊緣朝玩家飛會直接
+      離開判定圈、打不到原目標（回返再打一次落空） */
+   var hitE=hit?pr.hitSet.values().next().value:null;
+   s.huixuanQueue.push({x:hitE?hitE.x:pr.x,y:hitE?hitE.y:pr.y,
+    r:pr.r,z:pr.z||52,
     dmg:(pr.dmg||skillDmg(1))*pr.nxReturn,kind:pr.kind||"swordqi",
-    pierce:true,posture:24,nxReturned:true});
-   note("huixuan",pr.x,pr.y-56,"回旋回返！","#a8d8c8");
+    expire:G.time+.7});
   });
+  s.huixuanQueue=s.huixuanQueue.filter(function(q){
+   return G.time<=q.expire;});
+  while(s.huixuanQueue.length&&ready("huixuan",.45)){
+   var q=s.huixuanQueue.shift();
+   spawnProj({x:q.x,y:q.y,vx:signOf(p.x-q.x||1)*740,
+    vy:clamp((p.y-q.y)*2,-80,80),r:q.r,life:.65,z:q.z,
+    dmg:q.dmg,kind:q.kind,pierce:true,posture:24,nxReturned:true});
+   note("huixuan",q.x,q.y-56,"回旋回返！","#a8d8c8");
+  }
  }
 };
 /* ---------- HUD 行 ---------- */
@@ -675,10 +838,16 @@ updateHud=function(){
   anchor.parentNode.insertBefore(line,anchor.nextSibling);
  }
  var st=stats(),s=state();
+ var cf=(window.WUXIA_CHARGE_FLOAT&&WUXIA_CHARGE_FLOAT.stats())||{};
  var active=DEFS.filter(function(d){return st.v[d[0]]>0;});
- var parts=["新詞條 <b>"+active.length+"</b>/38 生效"];
+ var names=active.map(function(d){return BYK[d[0]].name;});
+ if(cf.atkMove>0)names.unshift("行雲步");
+ /* 分母與面板一致：行雲步＋38 條＝39；直接列生效詞條名 */
+ var parts=["詞條 <b>"+names.length+"</b>/39 生效"+
+  (names.length?"："+names.join("、"):"")];
  if(st.animals)parts.push("仿生 "+st.animals+" 種"+
-  (st.resonance?"·<b>五禽共鳴</b>（+20%）":"（3 種觸發五禽共鳴）"));
+  (st.resonance?"·<b>五禽共鳴</b>（+20%）":
+   st.miniResonance?"·小共鳴（+10%，5 種五禽）":"（3 種小共鳴/5 種五禽）"));
  if(s.jieli>0)parts.push("借力儲存 "+Math.round(s.jieli));
  if(s.stored>0)parts.push("蓄勢保留 "+Math.round(s.stored*100)+"%");
  if(G._chain&&G._chain.nxLayer)parts.push("連環三段鏈待觸發");
@@ -706,13 +875,16 @@ function sectionHtml(){
  return "<div class=\"build-sec nx-sec\"><h4>新詞條擴充 × 仿生複製"+
   "<small> 30 條全實作＋動物複製家族 9 條，質變＋量成長</small></h4>"+
   "<p style=\"font-size:13.5px;line-height:1.85;color:var(--ink2);margin:0\">"+
-  "取得：稀有以上裝備／武器生成新詞條（傳奇 2 條），兵器庫可定向購詞條裝備與仿生寶石；"+
+  "取得：稀有度 1 以上裝備／武器生成 1 條新詞條、稀有度 3 以上 2 條，"+
+  "數值依稀有度在區間內成長；兵器庫可<b>定向購</b>（自選詞條/仿生寶石，見商店選單）。"+
+  "同名聚合取高＋溢出 25%，全詞條有上限。"+
   "仿生寶石（虎撲訣／影獸訣等）鑲嵌即質變、等級量成長。"+
   "動物複製兩路：複製動物能力（虎撲衝刺、鶴翔滑翔、蛇行毒痕、熊抱擒拿、鷹眼暴擊感知、"+
   "龜息格擋回復、猿躍跳擊、狼群斬敵撲擊）與影獸複製招式（動物影延遲重演你的揮擊形態，"+
-  "虎／鶴／蛇／熊／狼影輪替）。湊滿 3 種仿生觸發<b>五禽共鳴</b>：仿生效果 +20%、影獸每 2 揮複製。"+
-  "防無限連：連環訣只開一層三段鏈（冷卻 4 秒）、變招冷卻 3 秒、影獸不複製自身。"+
-  "當前仿生 "+st.animals+" 種"+(st.resonance?"，五禽共鳴生效中":"")+"。</p>"+
+  "虎／鶴／蛇／熊／狼影輪替）。湊滿 3 種仿生小共鳴 +10%，5 種<b>五禽共鳴</b> +20%、影獸每 2 揮複製。"+
+  "防無限連：連環訣命中才開一層三段鏈（冷卻 4 秒）、變招冷卻 3 秒、影獸不複製自身。"+
+  "當前仿生 "+st.animals+" 種"+(st.resonance?"，五禽共鳴生效中":
+   st.miniResonance?"，小共鳴生效中":"")+"。</p>"+
   "<div class=\"nx-grid\">"+rows.join("")+"</div></div>";
 }
 function appendSection(){
@@ -739,39 +911,57 @@ openWeapons=function(){
  if(!box)return;
  var row=box.querySelector(".shop-row");
  if(row&&!box.querySelector("#buyNxGear")){
+  /* 真定向購：先選詞條/寶石再買，不再隨機冒充定向 */
+  var sel1=document.createElement("select");
+  sel1.id="nxTargetAffix";sel1.className="small-btn";
+  sel1.setAttribute("aria-label","定向詞條選擇");
+  DEFS.forEach(function(d){
+   var op=document.createElement("option");
+   op.value=d[0];op.textContent="詞條·"+d[1]+"（"+d[2]+"）";
+   sel1.appendChild(op);});
+  row.appendChild(sel1);
   var b1=document.createElement("button");
   b1.className="small-btn";b1.id="buyNxGear";
-  b1.textContent="購新詞條裝備（"+NX_GEAR_PRICE+" 兩，隨機質變詞條）";
+  b1.textContent="定向購詞條裝備（"+NX_GEAR_PRICE+" 兩，自選詞條）";
   b1.disabled=G.gold<NX_GEAR_PRICE;
   b1.onclick=function(){
    if(G.gold<NX_GEAR_PRICE)return;
+   var target=sel1.value;
+   if(!BYK[target])return;
    G.gold-=NX_GEAR_PRICE;
    var sets=window.WUXIA_SETS?WUXIA_SETS.sets:[];
    var granted=window.WUXIA_SETS?
     WUXIA_SETS.grant(choice(sets).id,null,2):null;
    var item=granted?G.gearBag.find(function(i){return i.uid===granted.uid;}):null;
    if(item){
-    var pool=DEFS.filter(function(d){return d[7]<=2;});
-    var d=choice(pool);
-    item.nxAffixes=[{k:d[0],v:genVal(BYK[d[0]],2)}];
+    item.nxAffixes=[{k:target,v:genVal(BYK[target],2)}];
     cache.t=-9;
-    toast("購得 <b>"+item.name+"</b>，"+affixText(item.nxAffixes[0])+
+    toast("定向購得 <b>"+item.name+"</b>，"+affixText(item.nxAffixes[0])+
      "——裝備後生效，構築面板看全清單。");
    }
    updateHud();openWeapons();
   };
   row.appendChild(b1);
+  var sel2=document.createElement("select");
+  sel2.id="nxTargetGem";sel2.className="small-btn";
+  sel2.setAttribute("aria-label","定向仿生寶石選擇");
+  ANIMAL_GEMS.forEach(function(g){
+   var op=document.createElement("option");
+   op.value=g[0];op.textContent="寶石·"+g[1];
+   sel2.appendChild(op);});
+  row.appendChild(sel2);
   var b2=document.createElement("button");
   b2.className="small-btn";b2.id="buyNxGem";
-  b2.textContent="購仿生寶石（"+NX_GEM_PRICE+" 兩，動物複製）";
+  b2.textContent="定向購仿生寶石（"+NX_GEM_PRICE+" 兩，自選動物）";
   b2.disabled=G.gold<NX_GEM_PRICE;
   b2.onclick=function(){
    if(G.gold<NX_GEM_PRICE)return;
+   var g=ANIMAL_GEMS.find(function(x){return x[0]===sel2.value;})||
+    ANIMAL_GEMS[0];
    G.gold-=NX_GEM_PRICE;
-   var g=choice(ANIMAL_GEMS);
    G.gemBag.push(makeGem("support",g[0]));
-   toast("購得仿生寶石 <b>"+g[1]+"</b>——鑲嵌後複製動物能力，"+
-    "湊 3 種觸發五禽共鳴。");
+   toast("定向購得仿生寶石 <b>"+g[1]+"</b>——鑲嵌後複製動物能力，"+
+    "3 種小共鳴、5 種五禽共鳴。");
    updateHud();openWeapons();
   };
   row.appendChild(b2);
@@ -856,6 +1046,7 @@ window.WUXIA_AFFIXES={
  grantGem:function(id){
   var g=makeGem("support",id);G.gemBag.push(g);
   return{id:id,name:gemDef(g).name,uid:g.uid};},
+ hitCount:function(){return G?state().hitCount||0:0;},
  state:function(){var s=G?state():null;
   return s?{jieli:s.jieli,stored:s.stored,swingCount:s.swingCount,
    pozhanStack:s.pozhanStack,chain:G._chain?{slot:G._chain.slot,

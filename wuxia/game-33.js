@@ -173,6 +173,14 @@ function tjHeavy(){
 /* ---------- 武學技：攬雀尾四勁 ---------- */
 function tjMartial(){
   const p=G.player,art=maCurArt(),sg=aimSign();
+  const st0=tjEnsure();
+  if(st0._lanque&&st0._lanque.idx>=1&&st0._lanque.idx<4){
+    const L=st0._lanque;
+    L.seg[L.idx]();L.idx++;L.until=G.time+1.1;
+    if(L.idx>=4)st0._lanque=null;
+    else floater(p.x,p.y-92,"再按 E "+["","捋","擠","按"][L.idx],"#bfe3d8",13);
+    updateHud();return true;
+  }
   if(G.martialCd>0||p.stagger>0)return false;
   G.martialCd=art.moves.martial.cd*skillCdMult();
   G.deriveWindow=Math.max(G.deriveWindow,1.35);flowGain(8);
@@ -219,11 +227,22 @@ function tjMartial(){
       floater(p.x,p.y-66,"按！同鍵再按，派生單鞭","#7fd8b8",20);
       maOpenDerive(TJ_ID,TJ_ID,1.9);}
   ];
-  /* 四勁命中時點對齊定勢：掤.26/捋.42/擠.68/按.92（1.5 秒相位縮放） */
-  [0.32,0.6,0.98,1.34].forEach(function(t,i){
-    if(i===0)G.pending.push({t:t,fn:function(){if(!G.dead)seg[0]();}});
-    else G.pending.push({t:t,fn:function(){if(!G.dead)seg[i]();}});
-  });
+  /* 逐段輸入：掤自動起手，之後每再按 E 推進一勁（捋/擠/按）；
+     1.1 秒未按自動推進保底，不卡招 */
+  const st=tjEnsure();
+  st._lanque={seg:seg,idx:0,until:G.time+1.6};
+  G.pending.push({t:.32,fn:function(){if(!G.dead&&st._lanque){
+    st._lanque.seg[0]();st._lanque.idx=1;st._lanque.until=G.time+1.1;
+    floater(p.x,p.y-92,"再按 E 捋","#bfe3d8",13);}}});
+  const autoStep=function(){
+    if(G.dead||!st._lanque)return;
+    if(G.time<st._lanque.until){G.pending.push({t:.25,fn:autoStep});return;}
+    const L=st._lanque;
+    if(L.idx<4){L.seg[L.idx]();L.idx++;L.until=G.time+1.1;
+      if(L.idx<4)G.pending.push({t:.25,fn:autoStep});
+      else st._lanque=null;}
+    else st._lanque=null;};
+  G.pending.push({t:.6,fn:autoStep});
   tjCast("攬雀尾");updateHud();
   return true;
 }
@@ -256,18 +275,21 @@ function tjStanceExpire(){
 }
 /* ---------- 派生：單鞭（感知窗＝借力強化） ---------- */
 function tjDerive(percept){
-  const p=G.player,sg=aimSign();
+  const p=G.player,sg=aimSign(),st=tjEnsure();
+  const borrow=st.borrowPow||0;st.borrowPow=0; /* 釋放存勁 */
   tjPose("tj_danbian",.7);
   calliFx("單鞭","#7fd8b8",34);
   dashBelt(sg*52,0,.16);
-  const hits=tjSwing({range:130,arc:98,dmgMult:percept?2.65:1.9,knock:490,
+  const hits=tjSwing({range:130,arc:98,
+    dmgMult:(percept?2.65:1.9)+borrow,knock:490+borrow*160,
     postureMult:2.6,flow:8,critForce:!!percept,
     tags:percept?["近戰","卸勢"]:["近戰","控制"],
     fxKind:"derive",fxPower:.75,fxEmpowered:!!percept},
     {derive:true,perception:!!percept,knockdown:true});
   if(hits>0)tjGain(8*hits);
   tjRing(p.x+sg*70,p.y,80,.7);
-  floater(p.x,p.y-60,(percept?"感知·借力單鞭！":"單鞭！")+"勾手推掌",
+  floater(p.x,p.y-60,(percept?"感知·借力單鞭！":"單鞭！")+
+    (borrow>0?"釋放存勁":"勾手推掌"),
     percept?"#ffd76a":"#7fd8b8",17);
   G.deriveWindow=Math.max(G.deriveWindow,.9);
   tjCast("單鞭");updateHud();
@@ -370,9 +392,10 @@ damagePlayer=function(amount,opts){
           knockAngle:Math.atan2(atk.y-p.y,atk.x-p.x)});
         postureHit(atk,60);
       }
+      st.borrowPow=Math.min(1.2,amount*.03); /* 存勁：單鞭消耗增傷 */
       G.perceptWindow=Math.max(G.perceptWindow,1.6);
       maOpenDerive(TJ_ID,TJ_ID,1.9);
-      floater(p.x,p.y-74,"借力打力！柔勁 +18 · 同鍵單鞭","#ffd76a",18);
+      floater(p.x,p.y-74,"借力打力！存勁 · 同鍵單鞭釋放","#ffd76a",18);
       tjCast("借力打力");updateHud();
     }else if(r==="hit"){st.stanceT=0;st.stanceHit=true;}
   }

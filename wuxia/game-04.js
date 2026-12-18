@@ -711,7 +711,9 @@ function meleeSwing(o){
   const sg=o.angle!=null?signOf(Math.cos(o.angle)):p.faceSign;
   const both=arcDeg>=300;
   const dySweep=dySweepOf(def,arcDeg,o);
-  const depthHalf=(both?130:clamp(20+arcDeg*.30,26,118))+dySweep;
+  /* 招式 depth 欄位進判定：輕擊段位深度寬窄有別（槍扎窄、掃槍寬） */
+  const depthHalf=(both?130:o.depth!=null?o.depth:
+    clamp(20+arcDeg*.30,26,118))+dySweep;
   p._lastDySweep=dySweep; /* 扇形轉深度寬度＋dy 掃掠擴展 */
   p.swingT=.22;p.swingDir=sg>0?0:Math.PI;p.swingSign=sg;p.swingWeapon=def;
   p.face=sg>0?0:Math.PI;p.faceSign=sg;p.swingStep=o.fxStep||0;
@@ -1045,6 +1047,12 @@ function clampStageX(x){
 }
 function dashBelt(dx,dyDepth,invuln){
   const p=G.player,ox=p.x,oy=p.y;
+  /* dy 選道：位移招未指定深度時，出招瞬間按住 W/S 換道
+     （位移仍只來自招式本身，方向鍵只選落點深度帶） */
+  if(!dyDepth&&Math.abs(dx)>70&&typeof input!=="undefined"&&input.keys){
+    if(input.keys["KeyW"]||input.keys["ArrowUp"])dyDepth=-42;
+    else if(input.keys["KeyS"]||input.keys["ArrowDown"])dyDepth=42;
+  }
   p.x=clampStageX(p.x+dx);p.y=beltY(p.y+(dyDepth||0));
   if(dx)p.faceSign=signOf(dx),p.face=p.faceSign>0?0:Math.PI;
   p.invuln=Math.max(p.invuln,invuln||.18);

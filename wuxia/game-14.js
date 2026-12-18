@@ -241,8 +241,15 @@ hitEnemy=function(e,dmg,opts){
       if(ctx.slow)e.slow=Math.max(e.slow,ctx.slow*controlMult());
       if(ctx.rootDur){
         if(e.boss||e.elite)postureHit(e,55);
-        else{e.root=Math.max(e.root,ctx.rootDur*controlMult());
-          e.stun=Math.max(e.stun,ctx.rootDur*.7*controlMult());}
+        else{
+          if(ctx.rootDecay!=null&&ctx.rootDecay<1){
+            if(G.time-(e._rootAt||-9)>7)e._rootChain=0;
+            e._rootChain=(e._rootChain||0)+1;e._rootAt=G.time;
+          }
+          const rd=ctx.rootDur*(ctx.rootDecay!=null?
+            Math.pow(ctx.rootDecay,Math.max(0,(e._rootChain||1)-1)):1);
+          e.root=Math.max(e.root,rd*controlMult());
+          e.stun=Math.max(e.stun,rd*.7*controlMult());}
       }
       if(ctx.taunt)e.tauntT=Math.max(e.tauntT||0,ctx.taunt);
       if(ctx.vulnDur)e.vuln=Math.max(e.vuln,ctx.vulnDur);
@@ -295,8 +302,19 @@ damagePlayer=function(amount,opts){
       spawnMat(p.x+p.faceSign*34,p.y,"spark",20,p.faceSign,1.5);
       airRing(p.x,p.y,p.z+60,70,"#7fd8b8",.5);domeFx("#7fd8b8");
       if(opts.attacker&&opts.attacker.hp>0){
-        postureHit(opts.attacker,color==="red"?150:90);
-        opts.attacker.stun=Math.max(opts.attacker.stun,.55);}
+        const atk=opts.attacker,sg2=aimSign();
+        const fwd=sg2>0?(input.keys["KeyD"]||input.keys["ArrowRight"]):
+          (input.keys["KeyA"]||input.keys["ArrowLeft"]);
+        const back=sg2>0?(input.keys["KeyA"]||input.keys["ArrowLeft"]):
+          (input.keys["KeyD"]||input.keys["ArrowRight"]);
+        if(fwd){buff.stanceCrit=true;
+          floater(p.x,p.y-84,"立架·前迎（反擊必暴）","#ffd76a",15);}
+        else if(back){atk.vx+=signOf(p.x-atk.x)*720;
+          atk.vy+=(p.y-atk.y)*4.2;atk.root=Math.max(atk.root,1.1*controlMult());
+          floater(p.x,p.y-84,"立架·後引（拉扯定身）","#bfe3d8",15);}
+        else floater(p.x,p.y-84,"立架·中定（削架勢）","#bfe3d8",15);
+        postureHit(atk,(color==="red"?150:90)*(back?.6:1.3));
+        atk.stun=Math.max(atk.stun,.55);}
       maOpenDerive("counter",art.id,1.8);
       updateHud();return "deflect";
     }

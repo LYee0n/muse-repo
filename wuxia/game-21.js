@@ -292,6 +292,19 @@ function kgDaoHeavy(art){
   const bd=effBaseDmg();
   const swing=(o,ctx)=>maSwing(Object.assign({angle:aimAngle(),weaponDef:def,baseDmg:bd},o),ctx||{heavy:true});
   if(!charged){
+    if(art.id==="jiehuDao"&&t>=.12){
+      /* 輕蓄一檔：短蓄震劈，護盾期間回護盾量 */
+      const shielded=buff.shieldT>0&&buff.shieldAmt>0;
+      calliFx("輕蓄震劈",PATHS[art.path].color,32);
+      swing({range:def.range+44,arc:140,dmgMult:1.95,
+        knock:420,postureMult:2.3,flow:9,tags:["近戰","範圍","蓄力"],
+        fxKind:"heavy",fxPower:.7},{heavy:true,knockdown:true});
+      if(shielded){buff.shieldAmt=Math.min(maxHp()*.25,buff.shieldAmt+30);
+        floater(p.x,p.y-64,"輕蓄震劈！護盾 +30","#ffd76a",16);}
+      else floater(p.x,p.y-64,"輕蓄震劈！","#ecd28a",16);
+      groundRing(p.x+sg*76,p.y,140,weaponVfx(def).c2,.55,4.6);
+      updateHud();return;
+    }
     calliFx(art.moves.heavy.name,PATHS[art.path].color,30);
     if(art.id==="zhanxueDao")
       swing({range:118,arc:104,dmgMult:1.5,knock:240,postureMult:1.6,flow:8,tags:["近戰"],fxKind:"heavy",fxPower:.45});
@@ -320,11 +333,16 @@ function kgDaoHeavy(art){
     floater(p.x,p.y-60,"蓄力衝鋒斬！"+(KG.ironOn?"鐵衣霸體":""),"#d9a441",17);
   }else{
     dashBelt(sg*170,0,.2);speedFx(p.x,p.y,sg,16,"#dfe9ec");
-    const crit=charge>=.8;
-    swing({range:146,arc:96,dmgMult:2.3+charge*1.0,knock:380,postureMult:2.2,flow:10,
+    const perfect=t>=.68&&t<=.88; /* 居合完美窗：必暴+刀勢退費 */
+    const crit=charge>=.8||perfect;
+    swing({range:146,arc:96,dmgMult:(2.3+charge*1.0)*(perfect?1.25:1),
+      knock:380,postureMult:2.2,flow:10,
       tags:["近戰","蓄力"],fxKind:"heavy",fxPower:.85,critForce:crit},{charged:true});
+    if(perfect){KG.res.zhanxueDao=clamp(KG.res.zhanxueDao+25,0,100);
+      G.slowmo=Math.max(G.slowmo,.4);}
     if(crit&&maXinfaLv(art)>=15)KG.res.zhanxueDao=clamp(KG.res.zhanxueDao+20,0,100);
-    floater(p.x,p.y-60,"居合拔刀斬！"+(crit?"蓄滿必暴":""),"#dfe9ec",17);
+    floater(p.x,p.y-60,"居合拔刀斬！"+(perfect?"完美窗·刀勢 +25":crit?"蓄滿必暴":""),
+      perfect?"#ffd76a":"#dfe9ec",17);
   }
   updateHud();
 }
@@ -545,13 +563,17 @@ function kgIgnite(art){
     floater(p.x,p.y-66,"嗔焰冷卻中 "+cdLeft.toFixed(1)+"s","#e8cf96",15);
     updateHud();return;
   }
-  if(st.res.yehuo<30){
-    floater(p.x,p.y-66,"業火不足（需 30，目前 "+Math.floor(st.res.yehuo)+"）——輕擊命中累積後再點燃","#e8cf96",15);
-    toast("嗔焰是<b>狀態鍵</b>（無攻擊）：耗業火 30 點燃業火形態。先以輕擊累積業火。");
+  const ember=st._emberUntil&&G.time<st._emberUntil;
+  const igniteCost=ember?15:30; /* 熄滅餘燼 5 秒內半價續燃 */
+  if(st.res.yehuo<igniteCost){
+    floater(p.x,p.y-66,"業火不足（需 "+igniteCost+"，目前 "+Math.floor(st.res.yehuo)+"）——輕擊命中累積後再點燃","#e8cf96",15);
+    toast("嗔焰是<b>狀態鍵</b>（無攻擊）：耗業火 "+igniteCost+" 點燃業火形態。先以輕擊累積業火。");
     updateHud();return;
   }
   const before=st.res.yehuo;
-  st.res.yehuo-=30;
+  st.res.yehuo-=igniteCost;
+  if(ember){st._emberUntil=0;
+    floater(p.x,p.y-86,"餘燼續燃·半價","#ff8a70",15);}
   const dur=before>=70?8:before>=50?7:6;
   buff.yehuoFormT=dur;
   KG.cd.igniteUntil=G.time+5;

@@ -134,17 +134,17 @@ function grResRef(art){
       set:function(v){if(G.ma2)G.ma2.res[ma2Key]=clamp(v,0,max);},
       gain:function(n){
         if(!G.ma2||n===0)return;
+        /* 資源主動管理：業火/狂飲只累積儲存，不在此自動開形態/酩酊
+           （業火點按 K 嗔焰、狂飲派生鏈再按飲酒），與 ma2Gain 一致 */
         G.ma2.res[ma2Key]=clamp((G.ma2.res[ma2Key]||0)+n,0,max);
-        if(ma2Key==="yehuo"&&G.ma2.res.yehuo>=100&&G.ma2.buff.yehuoFormT<=0){
-          G.ma2.res.yehuo=0;G.ma2.buff.yehuoFormT=8;
-          banner("業火形態","三垢刀式強化：增傷加速");
-          calliFx("業火","#c94a38",40);flashFx("#c94a38");
-          airRing(G.player.x,G.player.y,G.player.z+60,92,"#c94a38",.65);
-        }
-        if(ma2Key==="kuangyin"&&G.ma2.res.kuangyin>=60&&G.ma2.buff.mingdingT<=0){
-          G.ma2.buff.mingdingT=8;
-          banner("酩酊","派生鏈開啟：輕擊末段再按 J 抽刀斷水 / 醉臥後再按 ←+K 地趟掃腿");
-          calliFx("酩酊","#e8cf96",38);
+        var stored=(ma2Key==="yehuo"&&G.ma2.res.yehuo>=100&&
+            G.ma2.buff.yehuoFormT<=0)?"業火滿格儲存——點按 K 嗔焰點燃":
+          (ma2Key==="kuangyin"&&G.ma2.res.kuangyin>=60&&
+            G.ma2.buff.mingdingT<=0)?"狂飲已足——派生鏈再按飲酒進酩酊（可延遲）":null;
+        if(stored&&(!G._grStoredAt||G.time-G._grStoredAt>6)){
+          G._grStoredAt=G.time;
+          floater(G.player.x,G.player.y-92,stored,
+            ma2Key==="yehuo"?"#ff8a70":"#e8cf96",15);
         }
       }};
   }
@@ -174,16 +174,13 @@ function grResRef(art){
       gain:function(n){if(!G.maBuff)return;
         if(n>=8)G.maBuff.tier=Math.min(3,(G.maBuff.tier||0)+1);
         if(G.maBuff.tier>0)G.maBuff.tierT=Math.max(G.maBuff.tierT||0,6);}};
-  if(art.id==="jiehuDao"||art.id==="zhanxueDao")
+  if(art.id==="jiehuDao"||art.id==="zhanxueDao"||art.id==="pozhenDao")
+    /* 破陣資源是刀勢（與斬雪共用池），不是內力——文法寶石的
+       資源收益/花費必須進同一個池，否則名實不符且扣費可被繞過 */
     return {name:name,max:100,key:"kg:"+art.id,
       get:function(){return window.KG?KG.res[art.id]||0:0;},
       set:function(v){if(window.KG)KG.res[art.id]=clamp(v,0,100);},
       gain:function(n){if(window.KG)KG.res[art.id]=clamp((KG.res[art.id]||0)+n,0,100);}};
-  if(art.id==="pozhenDao")
-    return {name:name,max:100,key:"inner",
-      get:function(){return G.player.inner;},
-      set:function(v){G.player.inner=clamp(v,0,maxInner());},
-      gain:function(n){G.player.inner=clamp(G.player.inner+n,0,maxInner());}};
   const path=art.path;
   return {name:name,max:100,key:"flow:"+path,
     get:function(){return G.flow?G.flow[path]||0:0;},

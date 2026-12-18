@@ -152,10 +152,10 @@ const MA2_ARTS=[
  unlock:{type:"start",hint:"基礎武學",price:0},
  gemTags:["近戰","範圍"],xinfa:null},
 {id:"chunseSan",name:"春色傘式",weaponType:"san",path:"rou",role:"遠程核心 · 定身控場",
- desc:"遠程核心式：輕重擊是近身傘擊（與基礎傘共用文法，前後搖大），遠程輸出靠輕擊蓄力升空持續射擊、飛花彈道定身、脫手傘自動射擊與蓄力飛天下落；繁花循環維持脫手傘。",
+ desc:"遠程核心式：輕重擊是近身花傘擊（前後搖大，命中附短定身餵飛花），遠程輸出靠輕擊蓄力升空持續射擊、飛花彈道定身、脫手傘自動射擊與蓄力飛天下落；繁花循環維持脫手傘。",
  resource:{name:"繁花",max:100,gain:"輕重傘擊命中 +6、升空射擊命中 +3、飛花定身命中 +15",spend:"脫手傘啟動需繁花≥50，維持每秒耗 10（再按收傘）",cycle:"近身傘擊/升空射擊累積繁花 → 飛花定身 → 脫手傘維持射擊 → 易武切扇浮空強化彈道"},
  moves:{
-  light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("傘旋掃",118,120,["近戰","範圍"])],
+  light:[L2("花傘點刺",108,72),L2("袖劍穿花",116,58),L2("傘面旋花",122,132,["近戰","範圍","控制"])],
   heavy:{name:"傘擊四段",desc:"點按 K：近身傘擊四段（前後搖大）；輕擊後搖點按改交叉派生旋傘回風（迴旋傘來回彈道）",tags:["近戰"]},
   charged:{name:"花天傘舞",desc:"按住 K 蓄力：撐傘飛起周身範圍傷並散射花瓣彈道，空中蓄力依時長分普通/強化下落；蓄力可被受擊中斷",tags:["投射","範圍","蓄力"]},
   martial:{name:"飛花勁",cd:12,cost:0,desc:"飛花彈道定身非精英 3 秒（連續定身衰減），Boss/精英削架勢；命中回繁花，再按 E 袖劍連刺",tags:["投射","控制"]},
@@ -197,7 +197,7 @@ const MA2_ARTS=[
  desc:"幻影換位式：迴旋傘來回兩段傷並留幻影傘，撐傘旋轉聚怪，與幻影交換位置與深度帶。",
  resource:{name:"殘紅",max:100,gain:"傘擊/迴旋傘命中 +8",spend:"葬花狀態每把迴旋傘耗 15",cycle:"蓄力迴旋傘留幻影 → 旋轉聚怪 → 換位脫身/追擊 → 葬花連擲"},
  moves:{
-  light:[L2("傘擊",104,96),L2("袖劍刺",112,64),L2("傘旋掃",118,120,["近戰","範圍"])],
+  light:[L2("殘紅傘擊",110,88),L2("袖劍迴旋",114,76),L2("迴旋傘掃",126,140,["近戰","範圍"])],
   heavy:{name:"旋傘重掃",desc:"點按 K：旋傘重掃擊退",tags:["近戰","範圍"]},
   charged:{name:"擲迴旋傘",desc:"按住 K 蓄力：迴旋傘來回兩段傷，最遠處生成幻影傘 5 秒",tags:["投射","蓄力"]},
   martial:{name:"葬花狀態",cd:16,cost:0,desc:"葬花 12 秒：霸體，輕擊自動丟迴旋傘來回傷（每把耗殘紅 15）",tags:["投射","持續"]},
@@ -260,7 +260,7 @@ const MA2_ARTS=[
  desc:"鼠鼠協攻式：召喚鼠鼠依輕擊鑽出攻擊，甩鏢拉拽踢倒施加仇殺令，切武器仍生效。",
  resource:{name:"恩字牌",max:3,gain:"命中回復（每 4 次命中 +1）、仇殺令目標鼠鼠命中回復",spend:"召喚鼠鼠 1 牌",cycle:"召喚鼠鼠 → 輕擊同步協攻 → 拉拽踢倒仇殺令 → 易武連打鼠鼠續攻"},
  moves:{
-  light:[L2("甩鏢一式",146,52),L2("甩鏢二式",150,56),L2("甩鏢三式",154,64)],
+  light:[L2("遊塵甩鏢",148,50),L2("回繩勾鏢",152,62),L2("鼠痕追鏢",156,70)],
   heavy:{name:"重甩擊倒",desc:"點按 K：重甩擊倒",tags:["近戰","範圍"]},
   charged:{name:"站樁蓄力",desc:"按住 K 蓄力分檔：強化召喚/回血/回真氣；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體），釋放瞬間短暫無敵",tags:["蓄力","持續"]},
   martial:{name:"甩鏢拉拽",cd:8,cost:0,desc:"精英拉自身至敵前、非精英拉敵至身前，再按連續踢倒，施加仇殺令，再按 E 踢倒派生",tags:["近戰","控制","位移"]},
@@ -281,7 +281,7 @@ const MA2_ARTS=[
  desc:"失魂引爆式：輕擊疊失魂，攝魂橫掃施加失魂落魄，響指引爆進屏息慢動作。",
  resource:{name:"恩字牌",max:3,gain:"引爆命中回復、命中累積",spend:"蓄力姿態派生段數依恩字牌",cycle:"輕擊疊失魂 → 橫掃失魂落魄 → 響指引爆屏息 → 蓄力派生收尾"},
  moves:{
-  light:[L2("甩鏢一式",146,52,["近戰","持續"]),L2("甩鏢二式",150,56,["近戰","持續"]),L2("甩鏢三式",154,64,["近戰","持續"])],
+  light:[L2("失魂甩鏢",150,48,["近戰","持續"]),L2("攝魂回甩",154,60,["近戰","持續"]),L2("響指前甩",158,66,["近戰","持續"])],
   heavy:{name:"重甩失魂",desc:"點按 K：重甩施加失魂落魄",tags:["近戰","持續"]},
   charged:{name:"蓄力姿態",desc:"按住 K 蓄力分檔，依恩字牌決定派生連段段數；蓄力可被受擊中斷（不中斷需詞條/護盾/霸體），釋放瞬間短暫無敵",tags:["蓄力","近戰"]},
   martial:{name:"攝魂橫掃",cd:10,cost:0,desc:"攝魂附魔三段橫掃施加失魂落魄，結束自動進蓄力姿態獲回魂，同鍵再按，派生連段",tags:["近戰","範圍","持續"]},
@@ -302,7 +302,7 @@ const MA2_ARTS=[
  desc:"聚怪斷招式：繩圈聚怪縛足獲天人合一，滑鏟下踢，Boss 低真氣時感知斷招。",
  resource:{name:"天志",max:5,gain:"命中累積、聚怪縛足 +1（與垂象拳式共用）",spend:"快速甩繩耗 1 天志穩定銜接",cycle:"聚怪縛足 → 滑鏟下踢 → 易武切垂象拳砸地鷹隼追擊"},
  moves:{
-  light:[L2("甩鏢一式",146,52),L2("甩鏢二式",150,56),L2("甩鏢三式",154,64)],
+  light:[L2("索天甩鏢",152,54),L2("繩圈回甩",156,72),L2("縛足收鏢",150,80,["近戰","控制"])],
   heavy:{name:"重甩擊退",desc:"點按 K：重甩擊退",tags:["近戰"]},
   charged:{name:"快速甩繩",desc:"按住 K 蓄力：快速甩繩多段末段橫掃，耗天志 1",tags:["近戰","範圍","蓄力"]},
   martial:{name:"滑鏟下踢",cd:9,cost:0,desc:"甩鏢命中滑鏟借力躍起下踢擊倒；Boss 真氣低於半且非霸體時感知斷招（氣竭前一次）",tags:["近戰","位移"]},
@@ -344,7 +344,7 @@ const MA2_ARTS=[
  desc:"醉臥地趟式：六段拳擊累積狂飲，酩酊醉臥帶閃避判定，地趟掃腿與點將派生。",
  resource:{name:"狂飲",max:100,gain:"每段輕擊 +4、飲酒回復（與斷水刀式共用）",spend:"滿 60 進酩酊 8 秒，醉臥限定",cycle:"六段累積狂飲 → 酩酊醉臥閃避 → 地趟派生掃倒 → 易武切斷水刀"},
  moves:{
-  light:[L2("直拳",78,72),L2("擺拳",80,84),L2("勾拳",80,72),L2("肘擊",82,84),L2("衝拳",88,64),L2("鷹隼收拳",84,84)],
+  light:[L2("醉步直拳",80,70),L2("醉擺晃拳",82,88),L2("醉勾撩拳",80,74),L2("醉肘靠擊",84,86),L2("醉衝貫拳",90,62),L2("醉墜收拳",86,96,["近戰","範圍"])],
   heavy:{name:"重拳四段",desc:"點按 K：重拳連打，前段後可接輕擊",tags:["近戰"]},
   charged:{name:"蓄力鐵山靠",desc:"按住 K 蓄力：鐵山靠衝撞擊退",tags:["近戰","位移","蓄力"]},
   martial:{name:"鐵山靠",cd:10,cost:0,desc:"鐵山靠撞擊，再按連環腿兩踢，酩酊時強化版，再按 E 連環腿派生",tags:["近戰","位移"]},
@@ -399,21 +399,25 @@ function ma2Gain(key,n){
   if(!G||!key)return;const st=ma2Ensure();
   const max=(key==="enzipai")?3:(key==="tianzhi")?5:100;
   st.res[key]=clamp((st.res[key]||0)+n,0,max);
-  if(key==="yehuo"&&st.res.yehuo>=100&&st.buff.yehuoFormT<=0){
-    st.res.yehuo=0;st.buff.yehuoFormT=8;
-    banner("業火形態","三垢刀式強化：增傷加速"+(maXinfaLv(MA_BY_ID.sangouDao)>=10?" · 吸血":""));
-    calliFx("業火","#c94a38",40);flashFx("#c94a38");
-    airRing(G.player.x,G.player.y,G.player.z+60,92,"#c94a38",.65);
-  }
-  if(key==="kuangyin"&&st.res.kuangyin>=60&&st.buff.mingdingT<=0){
-    const art=maCurArt();
-    const lv=art?maXinfaLv(art):0;
-    st.buff.mingdingT=8+((art&&art.id==="duanshuiDao"&&lv>=10)?4:0);
-    banner("酩酊","派生鏈開啟：輕擊末段再按 J 抽刀斷水 / 醉臥後再按 ←+K 地趟掃腿");
-    calliFx("酩酊","#e8cf96",38);
-    floater(G.player.x,G.player.y-70,"酩酊！派生圖示亮起","#e8cf96",17);
+  /* 資源主動管理：業火/狂飲只累積儲存，不在此自動開形態/酩酊
+     （業火點按 K 嗔焰、狂飲派生鏈再按飲酒進酩酊，可延遲） */
+  const stored=(key==="yehuo"&&st.res.yehuo>=100&&st.buff.yehuoFormT<=0)?
+      "業火滿格儲存——點按 K 嗔焰點燃（不再自動開形態）":
+    (key==="kuangyin"&&st.res.kuangyin>=60&&st.buff.mingdingT<=0)?
+      "狂飲已足——派生鏈再按飲酒進酩酊（可延遲）":null;
+  if(stored&&(!st._storedPromptAt||G.time-st._storedPromptAt>6)){
+    st._storedPromptAt=G.time;
+    floater(G.player.x,G.player.y-92,stored,
+      key==="yehuo"?"#ff8a70":"#e8cf96",15);
   }
 }
+/* 本層在 IIFE 內，呼應層（後載 script）以全域名稱引用下列函式；
+   不匯出則 typeof 守衛全落空（ST() 恆 null、proj 形態無彈、
+   閘門/儲存引爆失效）。匯出到 window 供後層包裹/呼叫。 */
+window.ma2Ensure=ma2Ensure;window.ma2ResKey=ma2ResKey;
+window.ma2Gain=ma2Gain;window.ma2Proj=ma2Proj;window.ma2Shoot=ma2Shoot;
+window.ma2Heal=ma2Heal;window.ma2RatBite=ma2RatBite;
+window.ma2Falcon=ma2Falcon;
 function ma2Spend(key,n,label){
   const st=ma2Ensure();
   if((st.res[key]||0)<n){toast((label||"資源")+"不足——需 "+n+"，命中可累積。");return false;}
@@ -542,7 +546,10 @@ function ma2Light(art){
   if(buff.dmgBuffT>0)dmgMult*=1+buff.dmgBuffAmt;
   if(buff.yehuoFormT>0)dmgMult*=1.3;
   if(buff.mingdingT>0)dmgMult*=1.15;
-  if(buff.zanghuaT>0&&art.id==="youchunSan"&&st.res.canhong>=15){
+  if(buff.zanghuaT>0&&art.id==="youchunSan"&&st.res.canhong>=15&&
+     (aimSign()>0?(input.keys["KeyD"]||input.keys["ArrowRight"]):
+       (input.keys["KeyA"]||input.keys["ArrowLeft"]))){
+    /* 葬花手動扣：按住前方向輕擊才擲迴旋傘耗殘紅，不自動扣 */
     st.res.canhong-=15;
     ma2Proj({mult:.9,speed:720,life:.5,kind:"swordqi",ctx:{resGain:["canhong",4]}});
     G.pending.push({t:.32,fn:()=>{if(!G.dead)ma2Proj({mult:.9,speed:720,life:.5,sg:-aimSign(),ctx:{}});}});
@@ -570,7 +577,7 @@ function ma2Light(art){
   if(art.id==="zhibiShan"&&final)launch=460;
   if(def.id==="shoujia"&&final)launch=300;
   if(final&&typeof resonanceLv==="function"&&resonanceLv("kuang")>0)launch=Math.max(launch,470);
-  const hits=ma2Swing({angle:aimAngle(),range:move.range||def.range,arc:move.arc||def.arc,
+  const hits=ma2Swing({angle:aimAngle(),range:move.range||def.range,arc:move.arc||def.arc,depth:move.depth,
     dmgMult,knock:final?def.knock+90:def.knock,launch,postureMult:1.1,flow:4,
     tags:air?["近戰","浮空"]:(move.tags||["近戰"]),
     fxKind:air?"air":(final&&launch>=400?"launch":"light"),fxStep:step%3,fxPower:final?.5:0},ctx);
@@ -616,8 +623,11 @@ function ma2Heavy(art){
   if(!charged){
     calliFx(art.moves.heavy.name,PATHS[art.path].color,30);
     if(art.id==="yaodianShan"){
-      ma2Heal(26,0);ma2Gain("dew",12); /* 重擊＝治療鍵（非攻擊） */
-      floater(p.x,p.y-64,"水袖治療·露水 +12","#9fd8ae",15);
+      /* 重擊＝治療鍵：耗露水增療，不再治療還回露水自給自足 */
+      const spend=Math.min(20,st.res.dew||0);
+      st.res.dew-=spend;
+      ma2Heal(26+spend*1.2,spend);
+      floater(p.x,p.y-64,"水袖治療·耗露水 "+Math.round(spend),"#9fd8ae",15);
     }else if(art.id==="zhibiShan"){
       ma2Multi(3,.15,i=>swing({range:152,arc:i===2?140:96,dmgMult:i===2?1.35:.85,
         knock:i===2?320:140,postureMult:1.5,flow:6,tags:["近戰"],fxKind:"heavy",
@@ -658,7 +668,8 @@ function ma2Heavy(art){
         {heavy:true,resGain:["yehuo",8]});
     }else if(art.id==="youchenBiao"||art.id==="xingyunBiao"||art.id==="suotianBiao"){
       swing({range:168,arc:76,dmgMult:1.7,knock:340,postureMult:1.9,flow:8,tags:["近戰"],fxKind:"heavy",fxPower:.55},
-        {heavy:true,knockdown:true,luopo:art.id==="xingyunBiao"});
+        {heavy:true,knockdown:true,
+         shihun:art.id==="xingyunBiao"?2:0}); /* 重甩疊失魂，不直接跳落魄 */
     }else if(art.id==="chuixiangQuan"){
       const full=st.res.tianzhi>=5;
       swing({range:104,arc:96,dmgMult:full?2.2:1.7,knock:400,postureMult:2.2,flow:8,tags:["近戰"],fxKind:"heavy",fxPower:.6});
@@ -710,7 +721,10 @@ function ma2Heavy(art){
     const ox=p.x,oy=p.y;
     ma2Proj({mult:1.4,speed:760,life:.55,ctx:{resGain:["canhong",6]}});
     G.pending.push({t:.4,fn:()=>{if(G.dead)return;
-      st.phantom={x:clampStageX(ox+sg*(260+charge*120)),y:oy,t:5+(maXinfaLv(art)>=5?3:0)};
+      st.phantom={x:clampStageX(ox+sg*(260+charge*120)),
+      y:beltY(oy+((input.keys["KeyW"]||input.keys["ArrowUp"])?-52:
+        (input.keys["KeyS"]||input.keys["ArrowDown"])?52:0)),
+      t:5+(maXinfaLv(art)>=5?3:0)}; /* 幻影落點深度帶可選 W/S */
       ma2Proj({mult:1.4,speed:760,life:.55,sg:-sg,y:oy,ctx:{}});
       floater(st.phantom.x,oy-70,"幻影傘！←+K 換位","#e8b8c4",15);
       airRing(st.phantom.x,oy,60,52,"#e8b8c4",.55);}});
@@ -809,10 +823,10 @@ function ma2Martial(art){
     floater(p.x,p.y-66,liufeng?"二段風場！移速攻速提升":"周身風場！移速攻速提升","#a8d8a8",16);
     if(liufeng)ma2OpenDerive(art,2);
   }else if(art.id==="chunseSan"){
-    const decay=maXinfaLv(art)>=10?1:Math.pow(.6,buff.rootLockT>0?1:0);
+    /* 定身衰減逐目標計（命中時依該敵連續定身次數），非全域鎖 */
     ma2Shoot({mult:1.0,speed:790,range:470,knock:30,posture:56,
-      ctx:{martial:true,rootDur:3*decay,resGain:["fanhua",15]}});
-    buff.rootLockT=6;
+      ctx:{martial:true,rootDur:3,rootDecay:maXinfaLv(art)>=10?1:.6,
+        resGain:["fanhua",15]}});
     floater(p.x,p.y-66,"飛花彈道定身！再按 E 袖劍連刺","#e8b8c4",16);
     ma2OpenDerive(art,2.2);
   }else if(art.id==="sanJichu"){
@@ -866,9 +880,10 @@ function ma2Martial(art){
     ma2OpenDerive(art);
   }else if(art.id==="xingyunBiao"){
     ma2Multi(3,.17,i=>swing({range:166,arc:140,dmgMult:1.15,knock:240,postureMult:1.6,flow:7,
-      tags:["近戰","範圍","持續"],fxKind:"spin",fxStep:i,fxPower:.55},{martial:true,luopo:true}));
+      tags:["近戰","範圍","持續"],fxKind:"spin",fxStep:i,fxPower:.55},
+      {martial:true,shihun:2})); /* 每段疊失魂，滿 5 才落魄 */
     buff.huirenT=4;buff.stanceTier=Math.max(buff.stanceTier,2);
-    floater(p.x,p.y-66,"攝魂橫掃！失魂落魄 · 蓄力後再按 K 回魂連段","#b98ae0",16);
+    floater(p.x,p.y-66,"攝魂橫掃！疊失魂 · 蓄力後再按 K 回魂連段","#b98ae0",16);
     ma2OpenDerive(art,2.2);
   }else if(art.id==="suotianBiao"){
     const boss=G.enemies.find(e=>e.hp>0&&e.boss);
@@ -960,9 +975,18 @@ function ma2Special(art){
     const n=nearestEnemy(420);
     p.invuln=Math.max(p.invuln,.35);
     ghostAt(p.x,p.y,p.z,sg,def.id);
-    if(n){p.x=clampStageX(n.x-signOf(n.x-p.x||sg)*84);p.y=beltY(n.y);
+    /* 落點可選：W 後景道/S 前景道、按住前方向貼身/後方向拉開 */
+    const laneDy=(input.keys["KeyW"]||input.keys["ArrowUp"])?-52:
+      (input.keys["KeyS"]||input.keys["ArrowDown"])?52:0;
+    const fwdHeld=sg>0?(input.keys["KeyD"]||input.keys["ArrowRight"]):
+      (input.keys["KeyA"]||input.keys["ArrowLeft"]);
+    const backHeld=sg>0?(input.keys["KeyA"]||input.keys["ArrowLeft"]):
+      (input.keys["KeyD"]||input.keys["ArrowRight"]);
+    if(n){const gap=fwdHeld?52:backHeld?150:84;
+      p.x=clampStageX(n.x-signOf(n.x-p.x||sg)*gap);
+      p.y=beltY(n.y+laneDy);
       p.faceSign=signOf(n.x-p.x||sg);p.face=p.faceSign>0?0:Math.PI;}
-    else dashBelt(sg*230,0,.2);
+    else dashBelt(sg*(backHeld?150:230),laneDy,.2);
     ma2Multi(3,.14,i=>swing({range:190,arc:70,dmgMult:1.2,knock:190,postureMult:1.5,flow:7,
       tags:["投射","位移"],fxKind:"martial",fxStep:i,fxPower:.55},{special:true}));
     if(maXinfaLv(art)>=10)ma2Proj({mult:1.1,speed:760,life:.5,ctx:{}});
@@ -970,8 +994,13 @@ function ma2Special(art){
     floater(p.x,p.y-66,"瞬移揮扇！獲流風 E 二段風場","#a8d8a8",16);
   }else if(art.id==="chunseSan"){
     if(buff.umbrellaT>0&&buff.umbrellaKind==="chunse"){
+      const ux=buff.umbrellaX,uy=buff.umbrellaY;
       buff.umbrellaT=0;buff.umbrellaKind=null;
-      floater(p.x,p.y-66,"收傘","#e8b8c4",15);
+      spawnProj({x:ux,y:beltY(uy),vx:signOf(p.x-ux||1)*780,
+        vy:clamp((p.y-uy)*2,-80,80),r:12,life:.65,z:60,
+        dmg:skillDmg(1.25),kind:"swordqi",pierce:true,posture:36,
+        maCtx:{artId:art.id,derive:true}});
+      floater(p.x,p.y-66,"收傘回斬！","#e8b8c4",15);
       updateHud();return true;
     }
     const gate=maXinfaLv(art)>=5?25:50;
@@ -1488,7 +1517,7 @@ update=function(dt){
     floater(p.x,p.y-70,"乘風！追擊五連","#7fd8b8",15);}
   if(buff.projBuffT<=0)buff.projBuffStacks=0;
   if(buff.shieldT<=0)buff.shieldAmt=0;
-  if(buff.mingdingT<=0&&st.res.kuangyin>=60)st.res.kuangyin=30;
+  /* 狂飲≥60 是儲存狀態（派生鏈再按主動飲酒進酩酊），不得每幀重置回 30 */
   if(buff.chengfengT>90&&p.z<=0)buff.chengfengT=0;
   if(st.phantom){st.phantom.t-=dt;if(st.phantom.t<=0)st.phantom=null;}
   if(st.chargeStore<2){st.chargeStoreT+=dt;
@@ -1505,19 +1534,25 @@ update=function(dt){
       e.vx+=signOf(e.x-buff.windwallX||1)*620*dt*8;});
     if(Math.random()<dt*14)spawnMat(buff.windwallX,buff.windwallY,"leaf",3,1,.9,"#7fd8b8");
   }
-  /* 水人：治療+攻擊同帶 */
+  /* 水人三態：露水<40 治療態、40-99 攻擊態、滿 100 雙效態 */
   if(buff.waterManT>0){
+    const dew=st.res.dew||0;
+    const wmMode=dew>=100?"dual":dew>=40?"atk":"heal";
+    if(st._wmMode!==wmMode){st._wmMode=wmMode;
+      floater(buff.waterManX,buff.waterManY-110,
+        wmMode==="dual"?"水人·雙效態":wmMode==="atk"?"水人·攻擊態":"水人·治療態",
+        "#7fc7dd",14);}
     buff.waterManY+=(p.y-buff.waterManY)*dt*.8;
-    if(dist(p,{x:buff.waterManX,y:buff.waterManY})<240)
-      p.hp=Math.min(maxHp(),p.hp+11*dt);
-    ma2Gain("dew",dt*1.2);
+    if(wmMode!=="atk"&&dist(p,{x:buff.waterManX,y:buff.waterManY})<240)
+      p.hp=Math.min(maxHp(),p.hp+(wmMode==="dual"?14:17)*dt);
+    if(wmMode==="heal")ma2Gain("dew",dt*2);
     st._waterAtkT=(st._waterAtkT||0)-dt;
-    if(st._waterAtkT<=0){st._waterAtkT=1.1;
+    if(wmMode!=="heal"&&st._waterAtkT<=0){st._waterAtkT=wmMode==="dual"?.85:1.1;
       const n=G.enemies.filter(e=>e.hp>0&&Math.abs(e.y-buff.waterManY)<80&&
         Math.abs(e.x-buff.waterManX)<330).sort((x,y)=>Math.abs(x.x-buff.waterManX)-Math.abs(y.x-buff.waterManX))[0];
       if(n){spawnMat(n.x,n.y,"frost",8,1,.9,"#7fc7dd");
         const saved=G.maCtx;G.maCtx={summon:true,until:Infinity};
-        hitEnemy(n,skillDmg(.75),{knock:140,posture:26});
+        hitEnemy(n,skillDmg(wmMode==="dual"?1.0:.9),{knock:140,posture:26});
         G.maCtx=saved;
         floater(n.x,n.y-56,"水人攻擊","#7fc7dd",12);}}
   }

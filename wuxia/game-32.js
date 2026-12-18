@@ -472,6 +472,16 @@ function ultExecute(art,def,inter){
 }
 /* ---------- 施放 ---------- */
 function castUlt(){
+  /* 本層在 IIFE 內，詞條層（後載 script）只能覆寫 window.castUlt；
+     內部呼叫點（O 鍵／招式列與手機絕學鈕／WUXIA_ULT.cast）須委派
+     覆寫版，否則絕學餘韻包裹永遠裝不上。包裹層呼叫原版時設
+     _castUltDelegating 防委派遞迴（同 hb 呼應層模式）。 */
+  if(!window._castUltDelegating&&window.castUlt&&
+     window.castUlt!==castUlt){
+    window._castUltDelegating=true;
+    try{return window.castUlt.apply(null,arguments);}
+    finally{window._castUltDelegating=false;}
+  }
   if(!G||G.dead||G.paused||modalOpen)return false;
   const u=ultEnsure(),p=G.player,art=maCurArt(),def=ultDef(art);
   if(u.casting>0){ /* 演出中再按＝跳過演出 */
@@ -750,6 +760,8 @@ openCodex=function(h){
   }
 })();
 /* ---------- 驗證掛鉤 ---------- */
+/* 匯出供詞條層包裹（絕學餘韻）；內部呼叫點已委派 window 覆寫版 */
+window.castUlt=castUlt;
 window.WUXIA_ULT={
   defs:function(){return Object.keys(ULT_DEFS).map(function(id){
     return{id:id,name:ULT_DEFS[id].name,tags:ULT_DEFS[id].tags,
