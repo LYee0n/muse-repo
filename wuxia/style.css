@@ -1,3 +1,4 @@
+
 :root{
   --paper:#efe4cb; --paper2:#e6d7b8; --ink:#20241f; --ink2:#3a4038;
   --red:#b3392b; --red-d:#8c2a20; --jade:#2e5e52; --gold:#a87c2f;
@@ -538,3 +539,7 @@ img.inline-ic.weapon{width:30px;height:27px;object-fit:cover;border:1px solid rg
   .skill-btn.slot .slot-tag{font-size:8px;right:3px}
   #gemBar::before{writing-mode:horizontal-tb;padding:2px 6px}
 }
+
+.chain-table th,.chain-table td{border:1px solid rgba(140,120,80,.35);"+
+    "padding:5px 7px;text-align:left;vertical-align:top}.chain-table th{"+
+    "background:rgba(140,120,80,.14)}
