@@ -1,4 +1,3 @@
-
 /* ================= 文法寶石 × 資源層寶石 × 戰鬥 HUD 精簡 =================
    GEM_MARTIAL_INTERACTION §2.3 資源層 / §2.4 文法層（BUILD_SYSTEM_CORE 質變層）：
    1) 文法寶石（傳奇級，每武器限一顆，進傳奇文法槽綁武器保存）改變鍵位功能本身：
@@ -710,9 +709,9 @@ function grInCombat(){
 }
 function grHudSlim(){
   if(!G)return false;
-  if(G._grHudOverride==="expanded")return false;
-  if(G._grHudOverride==="slim")return true;
-  return grInCombat();
+  /* Less is more：HUD 預設精簡（血/內力/武學資源/招式冷卻為核心），
+     次要資訊懸停看板或點看板/按 H 展開，不再等進戰鬥才收合。 */
+  return G._grHudOverride!=="expanded";
 }
 function grSetMiniText(){
   const parts=[];
@@ -732,16 +731,15 @@ function grSetMiniText(){
 function grApplyHud(){
   if(!G)return;
   const combat=grInCombat();
-  if(G._grWasCombat&&!combat)G._grHudOverride=null; /* 戰鬥結束重置手動展開 */
-  G._grWasCombat=combat;
+  G._grWasCombat=combat; /* 手動展開/收合由玩家決定，不自動重置 */
   const slim=grHudSlim();
   const body=document.body;
   if(body.classList.contains("gr-slim")!==slim)
     body.classList.toggle("gr-slim",slim);
   const hud=document.querySelector("#playerHud");
   if(hud){
-    hud.title=slim?"戰鬥精簡 HUD（血/內力/武學資源/武學名/套裝件數）——點此或按 H 展開完整看板":
-      "完整角色看板——戰鬥中自動收合，點此或按 H 切換";
+    hud.title=slim?"精簡 HUD（血/內力/武學資源）——懸停看次要資訊，點此或按 H 展開完整看板":
+      "完整角色看板——點此或按 H 收合回精簡 HUD";
     let mini=document.querySelector("#grSetMini");
     if(!mini){
       mini=document.createElement("div");
@@ -769,8 +767,8 @@ function grToggleHud(){
   G._grHudOverride=grHudSlim()?"expanded":"slim";
   grApplyHud();
   toast(G._grHudOverride==="expanded"?
-    "<b>HUD 已展開</b>：門派/武器/流派/套裝/蓄力浮空來源完整顯示（戰鬥結束自動恢復精簡）。":
-    "<b>HUD 已收合</b>：戰鬥精簡看板（血/內力/武學資源/武學名/套裝件數）。");
+    "<b>HUD 已展開</b>：門派/武器/流派/套裝等次要資訊完整顯示。":
+    "<b>HUD 已收合</b>：只留血/內力/武學資源與招式冷卻。");
   return grHudSlim();
 }
 (function(){
@@ -1148,7 +1146,7 @@ startGame=function(sectIdx){
     if(G&&!G.dead)toast(
       "<b>文法寶石</b>：寶石袋有傳奇「蓄勢訣」（輕擊可蓄力）與資源層「源息訣」——"+
       "到「寶石」面板鑲入武器傳奇文法槽（每武器限一顆）與輔助槽，招式列標籤即時更新。"+
-      "戰鬥時左上看板自動精簡，點看板或按 H 展開。");
+      "HUD 預設精簡，懸停看板看次要資訊，點看板或按 H 展開；右側「選單」收合面板按鈕。");
   },18500);
 };
 /* 重綁側欄按鈕 */

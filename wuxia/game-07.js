@@ -1,4 +1,3 @@
-
 /* ================= 繪製 ================= */
 const cv=$("#cv");let ctx=cv.getContext("2d"); /* let：外觀預覽暫時切換至預覽 canvas */
 let DPR=1;

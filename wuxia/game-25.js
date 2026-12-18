@@ -1,4 +1,3 @@
-
 /* ================= 蓄力詞條化 × 浮空量變（BUILD_SYSTEM_CORE §8） =================
 蓄力是詞條不是招式自帶屬性：可蓄力招式（重擊蓄力/武器蓄力技/春色輕擊蓄力）
 預設受擊中斷；「蓄力不中斷」只能來自質變寶石/裝備詞條/護盾/霸體狀態/套裝門檻，
@@ -209,7 +208,8 @@ if(G.heavyCharge)return{kind:"heavy",t:G.heavyCharge.t,
 name:art?art.moves.charged.name:"重擊蓄力"};
 if(G.charge)return{kind:"weapon",t:G.charge.t,name:"武器蓄力技"};
 if(typeof KG!=="undefined"&&KG.lightCharge)
-return{kind:"light",t:G.time-KG.lightCharge.t0,name:"春飛燕輕擊蓄力"};
+return{kind:"light",t:G.time-KG.lightCharge.t0,
+name:art&&art.id==="zhibiShan"?"旋風輕擊蓄力":"春飛燕持續射擊"};
 return null;
 }
 function cfMoveStatusText(){
@@ -385,6 +385,10 @@ return cfPrevReleaseWeapon();
 if(typeof kgChunseRelease==="function"){
 const cfPrevChunse=kgChunseRelease;
 kgChunseRelease=function(held){
+/* 九重春色蓄力期間已持續射擊耗耐力：檔位詞條已在射擊中轉增傷/省耐力，
+   鬆開不做檔位 +1、不觸發滿蓄派生；執筆旋風維持蓄檔釋放。 */
+const art=typeof maCurArt==="function"?maCurArt():null;
+if(art&&art.id==="chunseSan")return cfPrevChunse(held);
 const st=cfStats();
 let h=held;
 if(st.chargeTier>0&&held>=.22&&held<.85){
@@ -392,7 +396,7 @@ h=held+.35;
 floater(G.player.x,G.player.y-82,"蓄力檔位 +1（詞條）","#ecd28a",14);
 }
 const r=cfPrevChunse(h);
-if(held>=.85)cfFullDerive("春飛燕");
+if(held>=.85)cfFullDerive("旋風浮空");
 return r;
 };
 }

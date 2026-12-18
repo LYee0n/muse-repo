@@ -1,4 +1,3 @@
-
 /* ================= 工具與狀態 ================= */
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

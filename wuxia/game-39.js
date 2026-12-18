@@ -1,4 +1,3 @@
-
 /* ================= 武學呼應層：燕雲對齊 × 差異化 × 同武學呼應（S→M→L） =================
    依 MARTIAL_FUNCTIONAL_OPPORTUNITIES.md 與 YANYUN_MARTIAL_ARCHIVE.md：
    S 名實修復：派生鏈條件閘門（未滿足開弱化版並明示條件）、死資源接通

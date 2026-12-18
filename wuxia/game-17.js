@@ -1,4 +1,3 @@
-
 /* ================= 二期：扇/傘/繩鏢/手甲/雙刀 + 招式列一致性 =================
    原則：門派不提供主動招式（只給被動/輕功/勁路傾向/偏好加成）；
    所有主動招式唯一來源＝當前武器綁定的武學（基礎招式，無寶石完整可玩）；
@@ -152,8 +151,8 @@ const MA2_ARTS=[
  unlock:{type:"start",hint:"基礎武學",price:0},
  gemTags:["近戰","範圍"],xinfa:null},
 {id:"chunseSan",name:"春色傘式",weaponType:"san",path:"rou",role:"遠程核心 · 定身控場",
- desc:"遠程核心式：輕重擊是近身花傘擊（前後搖大，命中附短定身餵飛花），遠程輸出靠輕擊蓄力升空持續射擊、飛花彈道定身、脫手傘自動射擊與蓄力飛天下落；繁花循環維持脫手傘。",
- resource:{name:"繁花",max:100,gain:"輕重傘擊命中 +6、升空射擊命中 +3、飛花定身命中 +15",spend:"脫手傘啟動需繁花≥50，維持每秒耗 10（再按收傘）",cycle:"近身傘擊/升空射擊累積繁花 → 飛花定身 → 脫手傘維持射擊 → 易武切扇浮空強化彈道"},
+ desc:"遠程核心式（九重春色）：輕重擊是近身花傘擊（前後搖大，命中附短定身餵飛花），遠程輸出靠輕擊蓄力春飛燕——按住 J 升空後在蓄力過程中持續射擊、持續耗耐力，鬆開或耐力耗光停射下落——加飛花彈道定身、脫手傘自動射擊與蓄力飛天下落；繁花循環維持脫手傘。",
+ resource:{name:"繁花",max:100,gain:"輕重傘擊命中 +6、春飛燕持續射擊命中 +3、飛花定身命中 +15",spend:"春飛燕持續射擊每秒耗耐力 26（耐力耗光停射）；脫手傘啟動需繁花≥50，維持每秒耗 10（再按收傘）",cycle:"按住 J 春飛燕持續射擊耗耐力、命中累積繁花 → 飛花定身 → 脫手傘維持射擊 → 易武切扇浮空強化彈道"},
  moves:{
   light:[L2("花傘點刺",108,72),L2("袖劍穿花",116,58),L2("傘面旋花",122,132,["近戰","範圍","控制"])],
   heavy:{name:"傘擊四段",desc:"點按 K：近身傘擊四段（前後搖大）；輕擊後搖點按改交叉派生旋傘回風（迴旋傘來回彈道）",tags:["近戰"]},
@@ -165,7 +164,7 @@ const MA2_ARTS=[
   swap:{name:"切入飛花",desc:"易武切入飛花彈道短暫定身"},
   airLight:{name:"空中傘旋"},airFall:{name:"撐傘墜擊"},
   commands:C2("袖劍追花","傘挑飛","對空傘","脫手傘","掃腿傘旋","傘面震地","撐傘墜擊","掠空傘旋","挑空傘")},
- routes:["按住 J 蓄力升空持續射擊回繁花 → E 飛花定身 → 再按 E 袖劍連刺 → ←+K 脫手傘維持射擊 → R 易武切扇浮空強化彈道",
+ routes:["按住 J 春飛燕蓄力中持續射擊（耗耐力至耗光）回繁花 → E 飛花定身 → 再按 E 袖劍連刺 → ←+K 脫手傘維持射擊 → R 易武切扇浮空強化彈道",
   "輕擊三段近身傘擊 → 後搖點按 K 旋傘回風；重擊四段 → 後搖點按 J 袖劍追花",
   "寶石插入：脫手傘維持期間插入寶石秘技，彈道同步"],
  synergy:{pairPath:"rou",effect:"與執筆扇式成牽絲·玉流派：飛花定身餵執筆感知追擊，執筆風牆彈道增傷餵春色射擊"},
@@ -1354,8 +1353,9 @@ function ma2ResInfo(art){
   if(art.id==="yaodianShan")extra=buff.waterManT>0?" · 水人 "+buff.waterManT.toFixed(1)+"s":"";
   if(art.id==="caoyeShan")extra=buff.liufengT>0?" · 流風 "+buff.liufengT.toFixed(1)+"s（E 二段風場）":
     buff.windfieldT>0?" · 風場 "+buff.windfieldT.toFixed(1)+"s":"（←+K 瞬移獲流風）";
-  if(art.id==="chunseSan")extra=buff.umbrellaT>0?" · 脫手傘維持 "+buff.umbrellaT.toFixed(1)+"s（←+K 收傘）":
-    "（繁花≥"+(maXinfaLv(art)>=5?25:50)+" ←+K 脫手傘）";
+  if(art.id==="chunseSan")extra=" · 耐力 "+Math.floor(G&&G.maRes?G.maRes.endurance:100)+
+    (buff.umbrellaT>0?" · 脫手傘維持 "+buff.umbrellaT.toFixed(1)+"s（←+K 收傘）":
+    "（按住 J 春飛燕持續射擊耗耐力；繁花≥"+(maXinfaLv(art)>=5?25:50)+" ←+K 脫手傘）");
   if(art.id==="sanJichu")extra="（基礎傘：近身招式組）";
   if(art.id==="yinhunSan")extra=(buff.dmgBuffT>0?" · 增傷 "+buff.dmgBuffT.toFixed(0)+"s":"")+
     (buff.umbrellaT>0?" · 脫手傘治療 "+buff.umbrellaT.toFixed(1)+"s":"");
