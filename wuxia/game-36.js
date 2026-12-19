@@ -87,16 +87,44 @@ function decodeEmbeddedSample(key){ /* base64 data URI → ArrayBuffer（失敗 
     }catch(e){reject(e);}
   });
 }
+var sampleScriptPromise=null,sampleRetryAt=0;
+function loadSampleScript(){ /* sample lazy v1：取樣檔首次互動才載，不擋啟動 */
+  if(window.SAMPLE_ASSETS)return Promise.resolve();
+  if(sampleScriptPromise)return sampleScriptPromise;
+  sampleScriptPromise=new Promise(function(resolve,reject){
+    var s=document.createElement("script"),done=false;
+    function fail(msg){if(done)return;done=true;clearTimeout(timer);
+      sampleScriptPromise=null;reject(new Error(msg));}
+    var timer=setTimeout(function(){fail("sample script timeout");},20000);
+    s.src="game-35.js";
+    s.onload=function(){
+      if(done)return; /* 逾時後才到：SAMPLE_ASSETS 已填，下次呼叫直接命中 */
+      if(window.SAMPLE_ASSETS){done=true;clearTimeout(timer);resolve();}
+      else fail("sample script empty");};
+    s.onerror=function(){fail("sample script load failed");};
+    document.head.appendChild(s);
+  });
+  return sampleScriptPromise;
+}
 function loadSamples(){
-  if(sampleState!=="idle"||!ctx)return;
+  if(!ctx)return;
+  if(sampleState==="failed"&&Date.now()>=sampleRetryAt)sampleState="idle";
+  if(sampleState!=="idle")return;
   sampleState="loading";syncPanel();
+  loadSampleScript().then(decodeSamples).catch(function(){
+    sampleState="failed";sampleRetryAt=Date.now()+30000;syncPanel();});
+}
+function decodeSamples(){
   var jobs=[];
   ["guzheng","flute","erhu","pipa","guqin"].forEach(function(inst){
     Object.keys(SAMPLE_MANIFEST[inst]).forEach(function(m){
       jobs.push([inst,+m]);});});
   var i=0;
   function next(){ /* 逐檔載入，避免與遊戲資源搶頻寬 */
-    if(i>=jobs.length){sampleState=sampleLoaded?"ready":"failed";syncPanel();return;}
+    if(i>=jobs.length){sampleState=sampleLoaded?"ready":"failed";
+      if(!sampleLoaded)sampleRetryAt=Date.now()+30000;
+      window.SAMPLE_ASSETS=null; /* 解碼完釋放 base64 字串 */
+      syncPanel();return;}
     var inst=jobs[i][0],m=jobs[i][1];i++;
     decodeEmbeddedSample(inst+"_"+m)
     .then(function(ab){return ctx.decodeAudioData(ab);})
