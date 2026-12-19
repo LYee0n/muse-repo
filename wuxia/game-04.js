@@ -1734,7 +1734,45 @@ function drawSpectacle(f,vw,vh,layer){
         const w=(sl.wMax*Math.pow(Math.sin(Math.PI*clamp(tt,0,1)),.65)+3)*S;
         ctx.lineTo(x-nx*w,y-ny*w);}
       ctx.closePath();ctx.fill();};
+    /* 一筆書：整套絕學是一筆字——墨滴起筆→飛劍行筆（飛白收鋒）→兩筆交叉落點留白→圓相護盾。
+       配色鎖墨/青白/玉青，不用紅金（紅金留給敵方前搖判讀）。歸檔：飛劍式→連環斬→3 秒真氣護盾 */
+    const INK="#20241f",JC="#a8e0d8",JW="#f2fff9",
+      hx=cx+sg*40*S,hy=gy-150*S,ex=cx+sg*304*S,ey=gy-24*S,iy=ey-70*S,
+      bq=clamp((u0-.16)/.34,0,1),bqe=1-Math.pow(1-bq,2);
+    const brush=s=>[hx+(ex-hx)*s,hy+(iy-hy)*s-Math.sin(Math.PI*s)*30*S];
     if(layer===0){
+      ctx.globalAlpha=.4*fade;ctx.fillStyle="#0a0e0d"; /* 暗底襯，讓光層更跳 */
+      ctx.beginPath();ctx.ellipse(cx+sg*150*S,gy-100*S,420*S,230*S,0,0,6.29);ctx.fill();
+      /* 凝氣：墨滴落地，同心墨漣漪 */
+      if(u0<.22){const p=u0/.22,fp=clamp(p*1.6,0,1),y0=hy-90*S,dy=y0+(gy+8-y0)*fp*fp;
+        if(p<.62){ctx.globalAlpha=.85*fade;ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(hx,dy,4.6*S,8*S,0,0,6.29);ctx.fill();}
+        else{const r=(p-.62)/.38;for(let k=0;k<3;k++){const rk=clamp(r-k*.18,0,1);if(rk<=0)continue;
+          ctx.globalAlpha=(1-rk)*.55*fade;ctx.strokeStyle=INK;ctx.lineWidth=(3-k*.6)*S;
+          ctx.beginPath();ctx.ellipse(hx,gy+8,(24+rk*90+k*20)*S,(6+rk*22+k*5)*S,0,0,6.29);ctx.stroke();}}}
+      /* 退身殘影：淡墨剪影，邊緣飛白虛線 */
+      if(u0>=.2&&u0<.7){const a0=clamp((u0-.2)/.12,0,1)*clamp((.7-u0)/.2,0,1);
+        for(let k=1;k<=2;k++){const gx=cx-sg*k*52*S;
+          const body=()=>{ctx.beginPath();ctx.arc(gx,gy-138*S,10*S,0,6.29);ctx.moveTo(gx-15*S,gy-124*S);
+            ctx.lineTo(gx+15*S,gy-124*S);ctx.lineTo(gx+11*S,gy-22*S);ctx.lineTo(gx-11*S,gy-22*S);ctx.closePath();};
+          ctx.globalAlpha=a0*.14/k*fade;ctx.fillStyle=INK;body();ctx.fill();
+          ctx.globalAlpha=a0*.28/k*fade;ctx.strokeStyle=JC;ctx.lineWidth=1.6*S;ctx.setLineDash([5*S,4*S]);body();ctx.stroke();ctx.setLineDash([]);}}
+      /* 飛劍行筆：起筆粗重→漸細→收鋒飛白，筆跡留場後暈散 */
+      if(u0>=.16){
+        const dis=1-clamp((u0-.62)/.3,0,1),N=34,pts=[];
+        for(let i=0;i<=N;i++){const s=i/N*bqe,p=brush(s);pts.push([p[0],p[1],s]);}
+        const wAt=s=>((s<.1?s/.1:1-(s-.1)/.9*.82)*11+1.4)*S;
+        const nrm=i=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(N,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[-dy/L,dx/L];};
+        const band2=(m,al)=>{ctx.globalAlpha=al*dis*fade;ctx.fillStyle=INK;ctx.beginPath();
+          pts.forEach((p,i)=>{const n=nrm(i),w=wAt(p[2])*m;i?ctx.lineTo(p[0]+n[0]*w,p[1]+n[1]*w):ctx.moveTo(p[0]+n[0]*w,p[1]+n[1]*w);});
+          for(let i=N;i>=0;i--){const p=pts[i],n=nrm(i),w=wAt(p[2])*m;ctx.lineTo(p[0]-n[0]*w,p[1]-n[1]*w);}
+          ctx.closePath();ctx.fill();};
+        band2(2.4,.13);band2(1,.74);
+        ctx.strokeStyle=INK;ctx.lineWidth=1.8*S;ctx.setLineDash([13*S,10*S]);
+        [-.55,.55].forEach(k=>{ctx.globalAlpha=.42*dis*fade;ctx.beginPath();let st=false;
+          pts.forEach((p,i)=>{if(p[2]<.3)return;const n=nrm(i),w=wAt(p[2])*k;
+            st?ctx.lineTo(p[0]+n[0]*w,p[1]+n[1]*w):(ctx.moveTo(p[0]+n[0]*w,p[1]+n[1]*w),st=true);});ctx.stroke();});
+        ctx.setLineDash([]);
+      }
       band(slash(0,0,40,.34,rev),"#20241f"); /* 外層淡墨暈 */
       band(slash(0,0,25,.62,rev),"#20241f"); /* 內層濃墨芯 */
       band(slash(52*S,-30*S,22,.34,clamp(u*1.7-.18,0,1)),"#2e4a4a");
@@ -1762,6 +1800,105 @@ function drawSpectacle(f,vw,vh,layer){
         ctx.beginPath();
         ctx.ellipse(base[0]+(rnd(i+50)-.3)*130*S,base[1]+(rnd(i+60)-.5)*90*S,
           (2+rnd(i+70)*4.5)*S,(3+rnd(i+70)*6)*S,rnd(i)*3,0,6.29);ctx.fill();}
+      /* 飛劍劍尖：青白亮邊，抵達後隱去 */
+      if(u0>=.16&&u0<.64){const out=1-clamp((u0-.5)/.14,0,1),t1=brush(bqe),t0p=brush(Math.max(0,bqe-.1));
+        ctx.globalAlpha=.4*out*fade;ctx.strokeStyle=JC;ctx.lineWidth=7*S;
+        ctx.beginPath();ctx.moveTo(t0p[0],t0p[1]);ctx.lineTo(t1[0],t1[1]);ctx.stroke();
+        ctx.globalAlpha=out*fade;ctx.strokeStyle=JW;ctx.lineWidth=2.2*S;
+        ctx.beginPath();ctx.moveTo(t0p[0],t0p[1]);ctx.lineTo(t1[0],t1[1]);ctx.stroke();}
+      const nb=[2,3,4][Q];
+      for(let i=0;i<nb;i++){ /* 細長劍氣＋飛白拖線 */
+        const st=.34+i*.05;if(u0<st||u0>.9)continue;
+        const q=clamp((u0-st)/.36,0,1),qe=1-Math.pow(1-q,2.2),
+          bx=cx+sg*(70+qe*500)*S,by=gy-(66+i*44)*S,L=(150+i*22)*S,th=(5.2-i*.6)*S;
+        const g=ctx.createLinearGradient(bx,0,bx-sg*L*1.5,0);
+        g.addColorStop(0,"rgba(242,255,249,.85)");g.addColorStop(1,"rgba(242,255,249,0)");
+        ctx.globalAlpha=(1-q*.55)*fade;ctx.strokeStyle=g;ctx.lineWidth=1.4*S;
+        for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(bx-sg*L*.3,by+k*th*1.4);
+          ctx.lineTo(bx-sg*L*(1.1+rnd(i*3+k+801)*.5),by+k*th*1.4);ctx.stroke();}
+        [[1,JC,.7],[.45,JW,1]].forEach(([m,col,al])=>{
+          ctx.globalAlpha=al*(1-q*.4)*fade;ctx.fillStyle=col;ctx.beginPath();
+          ctx.moveTo(bx,by);ctx.lineTo(bx-sg*L*.3,by-th*m);ctx.lineTo(bx-sg*L,by);
+          ctx.lineTo(bx-sg*L*.3,by+th*m);ctx.closePath();ctx.fill();});}
+      if(u0>=.5){ /* 落點：留白閃現＋直立氣浪＋濺墨 */
+        const p=clamp((u0-.5)/.3,0,1);
+        if(G&&u0<.54&&G.shakeOn!==false)G.shake=Math.max(G.shake,(f.tier||1)>=3?15:10);
+        ctx.globalAlpha=(1-p)*(1-p)*.6*fade;ctx.fillStyle="#f3eee0";
+        ctx.beginPath();ctx.ellipse(ex,iy,(30+p*120)*S,(40+p*150)*S,0,0,6.29);ctx.fill();
+        for(let k=0;k<3;k++){const qk=clamp((p-k*.14)/(1-k*.14),0,1);if(qk<=0)continue;
+          const r=(12+qk*118)*S;ctx.globalAlpha=(1-qk)*.85*fade;
+          ctx.strokeStyle=k?JC:JW;ctx.lineWidth=(1+(1-qk)*5)*S;
+          ctx.beginPath();ctx.ellipse(ex,iy,r*.55,r*1.5,0,0,6.29);ctx.stroke();}
+        const nn=[12,22,36][Q];
+        for(let i=0;i<nn;i++){const a=(rnd(i+731)-.5)*3.2,sp=(50+rnd(i+741)*190)*S,ink=rnd(i+751)>.25;
+          ctx.globalAlpha=(1-p*.5)*(ink?.9:.8)*fade;ctx.fillStyle=ink?INK:JC;
+          ctx.beginPath();ctx.ellipse(ex+sg*Math.cos(a)*sp*p,iy+Math.sin(a)*sp*p+150*S*p*p,
+            (1.5+rnd(i+761)*3.6)*S,(1.5+rnd(i+761)*3.6)*S*1.3,rnd(i)*3,0,6.29);ctx.fill();}
+      }
+      if(u0>=.58){ /* 圓相：一筆畫圓護盾，缺口隨護盾時間收合 */
+        const sp=clamp((u0-.58)/.1,0,1),gap=.2*(1-clamp((u0-.68)/.22,0,1)),
+          scx=cx,scy=gy-84*S,rx=62*S,ry=100*S,a0=-1.9,sweep=6.283*(1-gap)*sp,M=44;
+        ctx.globalAlpha=.1*sp*fade;ctx.fillStyle=JC;ctx.beginPath();ctx.ellipse(scx,scy,rx,ry,0,0,6.29);ctx.fill();
+        for(let i=0;i<M;i++){const s0=i/M,s1=(i+1)/M,w=(1-s0)*6.5+1.6;
+          const A=a0+sweep*s0,B=a0+sweep*s1;
+          ctx.lineCap="round";
+          ctx.globalAlpha=.88*sp*fade;ctx.strokeStyle=INK;ctx.lineWidth=w*S;
+          ctx.beginPath();ctx.ellipse(scx,scy,rx,ry,0,A,B+.02);ctx.stroke();
+          ctx.globalAlpha=.9*sp*fade;ctx.strokeStyle=JC;ctx.lineWidth=Math.max(1,w*.28)*S;
+          ctx.beginPath();ctx.ellipse(scx,scy,rx+w*.35*S,ry+w*.35*S,0,A,B+.02);ctx.stroke();}
+        ctx.globalAlpha=.85*sp*fade;ctx.fillStyle=INK; /* 起筆墨點 */
+        ctx.beginPath();ctx.arc(scx+Math.cos(a0)*rx,scy+Math.sin(a0)*ry,5*S,0,6.29);ctx.fill();
+      }
+      /* 光層（加色發光）：光化筆跡＋劍氣地湧＋放射光楔＋火花＋全屏閃光，墨筆當芯、青白成輝 */
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.lineCap="round";
+      const tm=G?G.time:0,fadeAll=fade,
+        dotG=(x,y,r,al)=>{ctx.globalAlpha=al*.22*fadeAll;ctx.fillStyle=JC;ctx.beginPath();ctx.arc(x,y,r*2.8,0,6.29);ctx.fill();
+          ctx.globalAlpha=al*.95*fadeAll;ctx.fillStyle=JW;ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.fill();};
+      if(u0>=.16&&u0<.8){ /* 筆跡光化＋沿筆飄升光點＋劍頭光暈 */
+        const d2=1-clamp((u0-.6)/.2,0,1),M2=30;
+        [[22,JC,.2],[9,JC,.5],[2.8,JW,.95]].forEach(([w,col,al])=>{
+          ctx.globalAlpha=al*d2*fade;ctx.strokeStyle=col;ctx.lineWidth=w*S;ctx.beginPath();
+          for(let i=0;i<=M2;i++){const p=brush(i/M2*bqe);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}ctx.stroke();});
+        const ns=[26,46,74][Q];
+        for(let i=0;i<ns;i++){const p=brush(rnd(i+901)*bqe),life=((tm*.9+rnd(i+911))%1);
+          dotG(p[0]+Math.sin(tm*5+i)*7*S,p[1]-life*(50+rnd(i+931)*70)*S,(1+rnd(i+921)*2.2)*S*(1-life*.6),(1-life)*d2);}
+        if(u0<.56){const h=brush(bqe);dotG(h[0],h[1],8*S,1);ctx.globalAlpha=.3*fade;ctx.fillStyle=JC;ctx.beginPath();ctx.arc(h[0],h[1],34*S,0,6.29);ctx.fill();}
+      }
+      if(u0>=.16&&u0<.24){ctx.globalAlpha=(1-(u0-.16)/.08)*.2*fade;ctx.fillStyle="#e9fff8";ctx.fillRect(-20,-20,vw+40,vh+40);}
+      if(u0>=.5){
+        const p=clamp((u0-.5)/.3,0,1);
+        if(u0<.58){ctx.globalAlpha=(1-(u0-.5)/.08)*.5*fade;ctx.fillStyle="#e9fff8";ctx.fillRect(-20,-20,vw+40,vh+40);}
+        for(let i=0;i<16;i++){ /* 放射光楔 */
+          const a=i*Math.PI/8+rnd(i+961)*.2,len=(70+p*(210+rnd(i+971)*160))*S,w=.018+rnd(i+981)*.022;
+          ctx.globalAlpha=(1-p)*.5*fade;ctx.fillStyle=i%3?JC:JW;ctx.beginPath();ctx.moveTo(ex,iy);
+          ctx.lineTo(ex+Math.cos(a-w)*len,iy+Math.sin(a-w)*len*.9);ctx.lineTo(ex+Math.cos(a+w)*len,iy+Math.sin(a+w)*len*.9);ctx.closePath();ctx.fill();}
+        for(let k=0;k<3;k++){const qk=clamp((p-k*.12)/(1-k*.12),0,1);if(qk<=0)continue; /* 地面光環 */
+          ctx.globalAlpha=(1-qk)*.8*fade;ctx.strokeStyle=k?JC:JW;ctx.lineWidth=(2+(1-qk)*7)*S;
+          ctx.beginPath();ctx.ellipse(ex,gy+6,(30+qk*380)*S,(8+qk*86)*S,0,0,6.29);ctx.stroke();}
+        const nbl=[10,16,24][Q];
+        for(let i=0;i<nbl;i++){ /* 劍氣地湧：青白劍刃自地面破土而出 */
+          const bx=ex+(rnd(i+931)-.5)*440*S,dl=rnd(i+941)*.14,q=clamp((u0-.5-dl)/.2,0,1);if(q<=0)continue;
+          const e=1-Math.pow(1-clamp(q*2.4),2),h=(140+rnd(i+951)*280)*S*e,w=(8+rnd(i+961)*9)*S,al=(1-clamp((q-.55)/.45));
+          [[1,JC,.7],[.42,JW,.95]].forEach(([m,col,aa])=>{ctx.globalAlpha=aa*al*fade;ctx.fillStyle=col;ctx.beginPath();
+            ctx.moveTo(bx,gy+4);ctx.lineTo(bx-w*m,gy-h*.35);ctx.lineTo(bx,gy-h);ctx.lineTo(bx+w*m,gy-h*.35);ctx.closePath();ctx.fill();});
+          dotG(bx,gy-h,3*S,al);}
+        const nsp=[28,54,88][Q];
+        for(let i=0;i<nsp;i++){ /* 迸射火花 streak */
+          const a=-Math.PI/2+(rnd(i+991)-.5)*2.9,sp=(70+rnd(i+1001)*260)*S,
+            px=ex+Math.cos(a)*sp*p*sg,py=iy+Math.sin(a)*sp*p+190*S*p*p,
+            vx=Math.cos(a)*sg,vy=Math.sin(a)+.8*p*2,ln=(8+rnd(i+1011)*16)*S*(1-p);
+          ctx.globalAlpha=(1-p)*.95*fade;ctx.strokeStyle=rnd(i+1021)<.3?JW:JC;ctx.lineWidth=(1+rnd(i+1031)*1.6)*S;
+          ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-vx*ln,py-vy*ln);ctx.stroke();}
+      }
+      if(u0>=.58){ /* 圓相光輝：光環＋環繞光點＋內升光點 */
+        const sp=clamp((u0-.58)/.1,0,1),scx=cx,scy=gy-84*S;
+        ctx.globalAlpha=.22*sp*fade;ctx.strokeStyle=JC;ctx.lineWidth=10*S;
+        ctx.beginPath();ctx.ellipse(scx,scy,62*S,100*S,0,0,6.29);ctx.stroke();
+        for(let i=0;i<12;i++){const a=tm*1.8+i*.5236;dotG(scx+Math.cos(a)*62*S,scy+Math.sin(a)*100*S,2.2*S,sp);}
+        for(let i=0;i<10;i++){const life=((tm*.7+rnd(i+1041))%1);
+          dotG(scx+(rnd(i+1051)-.5)*90*S,gy-8*S-life*170*S,1.8*S,(1-life)*sp);}
+      }
+      ctx.restore();
     }
   }else if(f.sig==="thunderdragon"){ /* 風雷槍：雷龍盤空撲擊＋落雷 */
     const rev=clamp(u*1.5,0,1);
