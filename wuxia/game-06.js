@@ -97,11 +97,11 @@ const fallSpeed=-p.vz;
 p.z+=p.vz*dt;p.vz-=1580*dt;
 if(p.z<=0){p.z=0;
   const hard=p.fallAtk||fallSpeed>760;
-  burst(p.x,p.y,hard?"#e6d7b8":"#c9b18c",hard?22:8,hard?280:140);
-  groundRing(p.x,p.y,hard?148:70,hard?"#ecd28a":"#c9b18c",hard?.65:.45,hard?5:2.6);
-  dustPuff(p.x,p.y,hard?18:7,p.faceSign);
-  if(hard){leafBlast(p.x,p.y,p.faceSign,11);
-    addFx({type:"cracks",x:p.x,y:p.y,r:104,color:"#2b2f2b",max:.8,seeds:Array.from({length:8},()=>rand(0,6.28))});
+  if(hard)fxStamp("heavy"); /* 落地衝擊是重擊小招：緞帶＋步法塵，不帶大場面 */
+  burst(p.x,p.y,hard?"#e6d7b8":"#c9b18c",hard?12:8,hard?220:140);
+  groundRing(p.x,p.y,hard?88:70,hard?"#ecd28a":"#c9b18c",hard?.5:.45,hard?3.4:2.6);
+  dustPuff(p.x,p.y,hard?14:7,p.faceSign);
+  if(hard){leafBlast(p.x,p.y,p.faceSign,6);
     spawnSwingFx(curWeapon().def,{kind:"heavy",power:.8,range:curWeapon().def.range+24});
     G.shake=Math.max(G.shake,7);G.hitstop=Math.max(G.hitstop,.05);
     aoeHit(p.x,p.y,132,1.05,{knock:340,posture:44,stun:.45,groundOnly:true});
@@ -369,10 +369,13 @@ dmg:e.dmg*.7,kind:"needle",friendly:false,color:"red",attacker:e});});
 function updateProjBase(pr,dt){
 pr.t+=dt;pr.x+=pr.vx*dt;pr.y=beltY(pr.y+(pr.vy||0)*dt);
 pr.trailT=(pr.trailT||0)-dt;
-if(pr.trailT<=0&&VFX_Q>=1){pr.trailT=.045; /* 投射拖尾（玩家青白/敵人鏽紅，色系區分） */
+if(pr.trailT<=0&&VFX_Q>=1&&!VFX_OFF){pr.trailT=(pr.fxTier||0)>=3?.03:.045; /* 投射拖尾：玩家武學色/材質，敵人鏽紅 */
   G.particles.push({x:pr.x,y:pr.y,z:pr.z||46,vx:-pr.vx*.14,vy:0,vz:rand(-16,16),
-    t:.3,max:.3,color:pr.kind==="swordqi"?"#7fd8c8":pr.kind==="poison"?"#6fae8e":
-      pr.friendly?"#e8cf96":"#e0654a",r:pr.kind==="swordqi"?3.4:2.2,kind:"spark"});}
+    t:.34,max:.34,color:pr.fxC||(pr.kind==="swordqi"?"#7fd8c8":pr.kind==="poison"?"#6fae8e":
+      pr.friendly?"#e8cf96":"#e0654a"),
+    r:(pr.kind==="swordqi"?3.4:2.2)+((pr.fxTier||0)>=3?1.2:0),
+    kind:pr.friendly&&pr.fxMat?pr.fxMat:"spark",
+    rot:rand(0,6.28),vr:rand(-9,9),seed:rand(0,6.28)});}
 if(pr.vz)pr.z+=pr.vz*dt;
 if(pr.t>pr.life||pr.x<G.segLeft-220||pr.x>G.segRight+320)return false;
 const p=G.player;

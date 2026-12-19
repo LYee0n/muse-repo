@@ -140,8 +140,11 @@ function ultFx(def){
   groundRing(p.x,p.y,120,"#f5ead0",.65,3);
   airRing(p.x,p.y,p.z+64,104,def.color,.7);               /* 2 空中環 */
   domeFx(def.color);
-  spawnSwingFx(wdef,{kind:"martial",power:1,range:190,sign:sg,
-    color:def.color});                                     /* 3 揮擊軌跡 */
+  spawnSwingFx(wdef,{kind:"martial",power:1,range:190,sign:sg,tier:4,
+    color:def.color});                                     /* 3 揮擊軌跡（絕學分級） */
+  const _uav=artVfxFor(wdef);
+  if(_uav){spawnMat(p.x+sg*70,p.y,_uav.mat,26,sg,1.7,_uav.c);
+    if(_uav.mat2)spawnMat(p.x,p.y,_uav.mat2,18,sg,1.3,_uav.c2);}
   speedFx(p.x,p.y,sg,14,def.color);
   burst(p.x,p.y,def.color,34,330);                         /* 4 材質粒子 */
   spawnMat(p.x+sg*70,p.y,"spark",22,sg,1.6,def.color);
@@ -508,6 +511,7 @@ function castUlt(){
   G.hitstop=Math.max(G.hitstop,.05);
   if(window.KG){KG.poseAnim=def.pose;KG.poseStart=G.time;
     KG.poseUntil=G.time+.85;KG.poseFrom=0;KG.poseTo=1;} /* 骨架關鍵姿勢 */
+  fxStamp("ult",1.4);
   ultFx(def);
   floater(p.x,p.y-92,"絕學·"+def.name,def.color,22);
   if(inter.notes.length)

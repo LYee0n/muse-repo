@@ -15,7 +15,7 @@ const LAB={
   uiT:0,lastPerceptAt:-9,applyOnReplay:true
 };
 const LAB_KIND_LABEL={light:"輕擊",heavy:"重擊",martial:"武學技",command:"搓招",
-  derive:"派生",swap:"易武",dodge:"閃避",jump:"跳躍",skill:"招式",gem:"秘技",
+  derive:"派生",swap:"易武",dodge:"閃躲",block:"卸勢",jump:"跳躍",skill:"招式",gem:"秘技",
   qishu:"奇術",block:"卸勢",percept:"感知變形"};
 const LAB_KIND_KEY={light:"J",heavy:"K",martial:"E",derive:"F",swap:"R",
   dodge:"⇧",jump:"␣",block:"L",percept:"感"};

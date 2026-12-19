@@ -555,6 +555,19 @@ const SKEL_ANIM={
   airFall:{dur:.44,keys:[[0,P({torso:-16,uaF:-112,faF:-72,uaB:40,thF:30,shF:-44,thB:-6,shB:-36})],
     [.55,P({torso:42,head:14,uaF:132,faF:108,uaB:-70,thF:52,shF:-52,thB:-34,rootY:8})],
     [1,P({torso:36,uaF:124,faF:102,uaB:-62,thF:48,shF:-58,thB:-40,rootY:14})]]},
+  /* 空中四鍵專屬剪影：重=高舉壓落收腿、武=旋身展臂、特=後翻收身（與地面同鍵區分） */
+  airHeavy:{dur:.5,keys:[[0,P({torso:-24,head:-10,uaF:-138,faF:-92,uaB:52,faB:30,thF:58,shF:-72,thB:6,shB:-64,rootY:-6})],
+    [.45,P({torso:30,head:10,uaF:126,faF:110,uaB:-72,thF:44,shF:-58,thB:-22,shB:-52,rootX:16})],
+    [.72,P({torso:38,head:14,uaF:142,faF:116,uaB:-80,thF:38,shF:-50,thB:-30,shB:-46,rootX:22})],
+    [1,P({torso:18,uaF:92,faF:88,uaB:-40,thF:42,shF:-56,thB:-12,shB:-54,rootX:14})]]},
+  airMartial:{dur:.56,keys:[[0,P({torso:-14,waist:-34,uaF:-88,faF:-40,uaB:64,faB:80,thF:52,shF:-66,thB:-4,shB:-60,rootY:-4})],
+    [.38,P({torso:16,waist:36,uaF:112,faF:96,uaB:-78,faB:10,thF:40,shF:-48,thB:-26,shB:-44,rootX:20})],
+    [.68,P({torso:22,waist:42,uaF:132,faF:104,uaB:-88,thF:34,shF:-42,thB:-34,shB:-40,rootX:28})],
+    [1,P({torso:6,waist:8,uaF:64,faF:70,uaB:-30,thF:44,shF:-58,thB:-8,shB:-56,rootX:16})]]},
+  airSpecial:{dur:.52,keys:[[0,P({torso:20,uaF:92,faF:76,uaB:-44,thF:48,shF:-60,thB:-2,shB:-58,rootX:6})],
+    [.4,P({torso:-34,head:-16,uaF:-96,faF:-64,uaB:72,faB:84,thF:-18,shF:30,thB:44,shB:-52,rootX:-26,rootY:-8})],
+    [.72,P({torso:-40,head:-18,uaF:-118,faF:-80,uaB:84,thF:-26,shF:36,thB:52,shB:-58,rootX:-34})],
+    [1,P({torso:-12,uaF:-40,faF:0,uaB:36,thF:20,shF:-44,thB:8,shB:-52,rootX:-22})]]},
   launcher:{dur:.5,keys:[[0,P({torso:24,uaF:96,faF:84,uaB:-40,thF:42,shF:-52,thB:-36,rootY:13})],
     [.4,P({torso:-18,head:-12,uaF:-128,faF:-84,uaB:56,faB:60,thF:30,shF:-36,thB:-18,rootY:-4,rootX:12})],
     [.7,P({torso:-24,uaF:-148,faF:-96,uaB:66,thF:24,thB:-12,rootX:18})],
@@ -1255,6 +1268,9 @@ function skelPickAnim(p){
   if(act&&G.time-act.start<act.dur+.12){
     const t=G.time-act.start;
     const artId=artNow?artNow.id:null;
+    if(act.airSlot&&p.z>8) /* 空中四招專屬動作，不重用地面同鍵動畫 */
+      return[{light:skelArtAnimId(artId,"air")||"airLight",
+        heavy:"airHeavy",martial:"airMartial",special:"airSpecial"}[act.airSlot],t];
     if(act.kind==="light"){
       if(p.z>12)return[skelArtAnimId(artId,"air")||"airLight",t];
       return[skelArtAnimId(artId,"light",act.step||0)||

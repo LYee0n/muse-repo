@@ -657,8 +657,8 @@ function openBuild(){
     const tg=$("#toGemsBtn");if(tg)tg.onclick=openGems;
   }
   const vt=$("#vfxToggle");
-  if(vt)vt.onclick=()=>{VFX_Q=(VFX_Q+1)%3;
-    toast("招式特效強度：<b>"+VFX_LABEL[VFX_Q]+"</b>（低=省電流暢、中=平衡、高=完整軌跡與粒子）");
+  if(vt)vt.onclick=()=>{cycleVfx();
+    toast("招式特效強度：<b>"+vfxLabel()+"</b>（低=省電流暢、中=平衡、高=完整軌跡與粒子、關=全關）");
     openBuild();};
 }
 $("#buildBtn").onclick=openBuild;

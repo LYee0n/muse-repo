@@ -576,13 +576,19 @@ function render(){
   G.projs.forEach(pr=>{
     const x=projX(pr.x,vw),y=projY(pr.y,vh)-(pr.z||46)*.92;
     ctx.save();ctx.translate(x,y);ctx.scale(pr.vx<0?-1:1,1);
-    if(pr.kind==="swordqi"){ /* 劍氣：月牙刃光+青白拖尾 */
-      ctx.strokeStyle="rgba(127,216,200,.34)";ctx.lineWidth=15;ctx.lineCap="round";
+    if(pr.kind==="swordqi"){ /* 劍氣/飛花/風刃：月牙刃光＋武學色拖尾 */
+      const pc=pr.fxC||"#7fd8c8",pc2=pr.fxC2||"#a8d8c8";
+      ctx.strokeStyle=hexA(pc,.34);ctx.lineWidth=15;ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(-52,0);ctx.lineTo(-8,0);ctx.stroke();
-      ctx.strokeStyle="rgba(168,216,200,.6)";ctx.lineWidth=10;
+      ctx.strokeStyle=hexA(pc2,.6);ctx.lineWidth=10;
       ctx.beginPath();ctx.arc(-4,0,19,-1.05,1.05);ctx.stroke();
       ctx.strokeStyle="#f2fbf8";ctx.lineWidth=4;
       ctx.beginPath();ctx.arc(0,0,19,-1.15,1.15);ctx.stroke();
+      if(pr.fxMotif==="petal"||pr.fxMotif==="umbrella"){ /* 飛花彈道：瓣形 */
+        ctx.fillStyle=hexA(pc,.9);ctx.beginPath();ctx.ellipse(2,0,11,5.5,0,0,6.29);ctx.fill();}
+      if(pr.fxMotif==="bolt"){ /* 雷槍彈道：電弧尾 */
+        ctx.strokeStyle=hexA(pc,.9);ctx.lineWidth=2;ctx.beginPath();
+        ctx.moveTo(-46,0);ctx.lineTo(-34,-6);ctx.lineTo(-24,5);ctx.lineTo(-12,-4);ctx.stroke();}
     }else if(pr.kind==="palm"){
       ctx.strokeStyle="rgba(227,230,196,.75)";ctx.lineWidth=3;
       ctx.beginPath();ctx.arc(0,0,26,G.time*6,G.time*6+4.6);ctx.stroke();
@@ -598,9 +604,9 @@ function render(){
       if(pr.color==="red"||pr.color==="gold"){ /* 敵人紅/金暗器：光暈標示判讀色 */
         ctx.fillStyle=pr.color==="gold"?"rgba(255,199,64,.4)":"rgba(255,74,52,.4)";
         ctx.beginPath();ctx.arc(8,0,13,0,6.29);ctx.fill();}
-      ctx.strokeStyle=pr.friendly?"#e8e2d2":"#d8c9a8";ctx.lineWidth=2.6;ctx.lineCap="round";
+      ctx.strokeStyle=pr.friendly?(pr.fxC||"#e8e2d2"):"#d8c9a8";ctx.lineWidth=2.6;ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(11,0);ctx.stroke();
-      ctx.fillStyle=pr.color==="gold"?"#ffc740":pr.color==="red"?"#ff4a34":"#cfd6da";
+      ctx.fillStyle=pr.color==="gold"?"#ffc740":pr.color==="red"?"#ff4a34":(pr.fxC2||"#cfd6da");
       ctx.beginPath();ctx.moveTo(11,-3.6);ctx.lineTo(19,0);ctx.lineTo(11,3.6);ctx.closePath();ctx.fill();
     }
     ctx.restore();
@@ -938,8 +944,8 @@ addEventListener("keydown",e=>{
   else if(e.code==="KeyQ")usePotion();
   else if(e.code==="KeyZ")castQishu(0);
   else if(e.code==="KeyX")castQishu(1);
-  else if(e.code==="KeyV"){VFX_Q=(VFX_Q+1)%3;
-    toast("招式特效強度：<b>"+VFX_LABEL[VFX_Q]+"</b>");}
+  else if(e.code==="KeyV"){cycleVfx();
+    toast("招式特效強度：<b>"+vfxLabel()+"</b>"+(VFX_OFF?"（全關，只留動作與判定提示）":""));}
   else if(e.code==="KeyB")openWeapons();
   else if(e.code==="KeyC")openCodex();
   else if(e.code==="KeyM")openMeridian();
@@ -984,7 +990,7 @@ function loop(now){
   const rawDt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(G&&document.body.classList.contains("playing")){
     if(!G.paused){
-      let scale=G.assistScale||1;
+      let scale=Math.min(G.assistScale||1,G._sigSlow||1); /* _sigSlow：特效展示間慢動作 */
       if(G.slowmo>0){G.slowmo-=rawDt;scale=Math.min(scale,.26);}
       if(G.hitstop>0){G.hitstop-=rawDt;scale=Math.min(scale,.07);}
       G.timeScale=scale;

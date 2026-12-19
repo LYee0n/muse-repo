@@ -1857,6 +1857,8 @@ function ma2QueueSpecial(){
   const can=comboCanExecute(entry);
   if(can.ok){comboEnsure().buffer=null;return comboExec(entry,can.cancel);}
   if(can.wait){comboEnsure().buffer=entry;return false;}
+  const cs2=comboEnsure();
+  if(cs2.act&&G.time<cs2.act.start+cs2.act.dur)return false; /* 不繞過取消表 */
   return comboExec(entry,false);
 }
 const MA2_SPECIAL_COST={zhibiShan:"突進/追擊",yaodianShan:"露水50",chunseSan:"繁花≥50·耗10/s",sanJichu:"繁花10",

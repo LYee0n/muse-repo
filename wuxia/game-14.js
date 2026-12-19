@@ -1,10 +1,6 @@
-/* ================= 武學層包裹：取消窗 / 寶石通用插入 / 資源循環 ================= */
-/* 寶石招式通用插入：任何基礎招式取消窗可插入寶石招式；
-   寶石招式自帶取消窗接回輕擊/重擊/派生/易武/搓招/閃避/跳躍。 */
-["heavy","martial","skill","derive"].forEach(k=>{
-  if(!COMBO_CANCEL[k].includes("gem"))COMBO_CANCEL[k].push("gem");});
-["heavy","martial","command","dodge","jump"].forEach(k=>{
-  if(!COMBO_CANCEL.gem.includes(k))COMBO_CANCEL.gem.push(k);});
+/* ================= 武學層包裹：取消窗 / 資源循環 ================= */
+/* 取消收緊：寶石招式不再通用插入取消——只許輕擊命中後晚窗插入（見 COMBO_CANCEL），
+   其餘招式須收招或先卸勢/閃躲柔化取消再施放寶石招。 */
 const _maPrevMovesOf=movesOf;
 movesOf=function(def){
   if(!G&&def&&(def.id==="jian"||def.id==="qiang")){

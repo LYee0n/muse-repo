@@ -34,17 +34,30 @@ const COMMAND_DEFS=[
  {id:"airLaunch",keys:"空中 ↑ + 輕擊 J",desc:"空中上挑：再把浮空敵人挑高（浮空衰減遞增，不可無限連）"},
  {id:"groundSlam",keys:"↓ + 重擊 K",desc:"震地重擊：原地重擊地面震退周身（重兵範圍更大）"},
 ];
-/* 取消表：每招可取消成的目標（命中提前開啟、揮空延後開啟，獎勵命中） */
+/* 取消規則（收緊版）：只有卸勢（block）與閃躲（dodge）能柔化取消招式——
+   窗口最早、揮空也能取消；進攻取消（輕/重/派生/搓招接續）窗口延後且多需命中，
+   揮空幾乎吃滿後搖；易武/寶石插入只許輕擊命中後晚窗取消；武學技/技能/跳躍
+   不再取消招式（須收招，或先卸勢/閃躲柔化再施放）。
+   柔化取消本身是效果詞條（寶石「柔化取消訣」/裝備詞條「柔化取消」）：
+   有詞條＝取消窗更早、無硬直、保留派生窗；無詞條＝卸勢/閃躲仍可取消，
+   但取消後硬直 0.42 秒（攻擊鎖定、派生窗縮減）。 */
 const COMBO_CANCEL={
- light:["light","heavy","derive","swap","dodge","jump","martial","command","skill","gem"],
- heavy:["derive","swap","dodge"],
- martial:["derive","swap"],
- skill:["derive","swap","light"],
- gem:["derive","swap","light"],
- command:["derive","swap","light","heavy","dodge","jump","command"],
- derive:["swap","light","dodge","command"],
- swap:["light","heavy","martial","command","derive","skill","gem","jump","dodge"],
+ light:["light","heavy","derive","gem","swap","dodge","block"],
+ heavy:["derive","dodge","block"],
+ martial:["derive","dodge","block"],
+ skill:["derive","dodge","block"],
+ gem:["derive","dodge","block"],
+ command:["derive","light","dodge","block"],
+ derive:["light","dodge","block"],
+ swap:["light","heavy","martial","derive","dodge","block"],
+ dodge:["block"],
+ block:["derive","dodge"],
 };
+const SOFT_CANCEL_RECOVERY=.42; /* 無柔化詞條時卸勢/閃躲取消的硬直代價（秒） */
+function softCancelAffix(){ /* 柔化取消詞條（寶石/裝備，聚合於 supportFlags） */
+  const f=G&&G.supportFlags;
+  return !!f&&((f.softCancel||0)>0||(f.cf&&f.cf.softCancel>0));}
+function isSoftCancelKind(kind){return kind==="dodge"||kind==="block";}
 function comboRankOf(n){
   if(n>=80)return"天外飛仙";if(n>=50)return"驚鴻掠影";if(n>=35)return"疾風驟雨";
   if(n>=20)return"劍氣縱橫";if(n>=10)return"行雲流水";if(n>=5)return"初露鋒芒";return"";
@@ -126,19 +139,30 @@ function comboActDuration(kind,arg,cmd){
   if(kind==="command")return cmd==="back"?.58:cmd==="slam"?.30:.52;
   if(kind==="derive")return .50;
   if(kind==="swap")return .30;
+  if(kind==="dodge")return .34;
+  if(kind==="block")return .34;
   return .3;
 }
 function comboReadyAt(act,targetKind){
-  if(act.charging)return (targetKind==="dodge"||targetKind==="swap")?act.start+.15:Infinity;
-  const fl=comboFlags();
-  let bonus=fl.cancelWindow+(typeof resonanceLv==="function"&&resonanceLv("ying")>0?.03:0);
-  if(act.air)bonus+=fl.airCancel;
-  if(act.kind==="heavy")bonus+=fl.heavyCancel;
-  if(act.kind==="swap")return act.start+.07;
-  let frac;
-  if(act.hit)frac=(act.kind==="light"&&targetKind==="light")?.60:.42;
-  else frac=(targetKind==="dodge"||targetKind==="jump")?.78:.92;
-  return act.start+Math.max(.07,act.dur*frac-bonus);
+ const soft=isSoftCancelKind(targetKind),affix=softCancelAffix();
+ if(act.charging) /* 蓄力只許卸勢/閃躲柔化取消 */
+   return soft?act.start+(affix?.08:.16):Infinity;
+ if(act.kind==="block"&&targetKind==="derive")return act.start+.12; /* 卸勢成功接感知反制 */
+ if(act.kind==="swap")return act.start+(soft?.05:.16);
+ if(soft){ /* 柔化取消：最早窗口，揮空也可；詞條再提前 */
+   const frac=affix?(act.hit?.16:.30):(act.hit?.30:.46);
+   return act.start+Math.max(.05,act.dur*frac);}
+ if(targetKind==="gem"||targetKind==="swap") /* 寶石插入/易武：只許命中後晚窗 */
+   return act.hit?act.start+act.dur*.68:Infinity;
+ const fl=comboFlags();
+ let bonus=Math.min(.07,fl.cancelWindow+(typeof resonanceLv==="function"&&resonanceLv("ying")>0?.03:0));
+ if(act.air)bonus+=Math.min(.04,fl.airCancel);
+ if(act.kind==="heavy")bonus+=Math.min(.04,fl.heavyCancel);
+ let frac;
+ if(act.hit)frac=targetKind==="derive"?.50:
+   (act.kind==="light"&&targetKind==="light")?.66:.58;
+ else frac=.97; /* 揮空進攻取消幾乎吃滿後搖 */
+ return act.start+Math.max(.07,act.dur*frac-bonus);
 }
 function comboPrecheck(entry){
   /* 回傳 {ok, wait}：wait=true 表示冷卻/窗口即將就緒、值得緩衝等待 */
@@ -168,9 +192,11 @@ function comboCanExecute(entry){
   const cs=comboEnsure();if(!cs)return{ok:false};
   const pre=comboPrecheck(entry);
   if(!pre.ok)return{ok:false,wait:pre.wait};
-  const act=cs.act;
-  if(entry.kind==="derive"&&G.enemies.some(e=>e.hp>0&&e.exhausted>0&&dist(G.player,e)<170))
-    return{ok:true,cancel:!!act};
+ const act=cs.act;
+ if(entry.kind==="derive"&&G.enemies.some(e=>e.hp>0&&e.exhausted>0&&dist(G.player,e)<170))
+   return{ok:true,cancel:!!act}; /* 處決不受硬直鎖 */
+ if(cs.recoverUntil&&G.time<cs.recoverUntil&&!isSoftCancelKind(entry.kind))
+   return{ok:false,wait:true}; /* 無柔化詞條取消後硬直：進攻輸入鎖定 */
   if(!act||(!act.charging&&G.time>=act.start+act.dur))return{ok:true,cancel:false};
   const allowed=COMBO_CANCEL[act.kind]||[];
   if(!allowed.includes(entry.kind))return{ok:false,wait:true};
@@ -180,7 +206,7 @@ function comboCanExecute(entry){
 const _comboOrig={
   light:lightAttack,martial:castMartial,swap:swapWeapon,derive:doDerive,
   dodge:doDodge,jump:doJump,skill:castSkill,gem:castGemSkill,
-  heavyStart:startHeavy,heavyRelease:releaseHeavy,block:pressBlock,
+ heavyStart:startHeavy,heavyRelease:releaseHeavy,block:pressBlock,releaseBlock:releaseBlock,
   hit:hitEnemy,melee:meleeSwing,update:update,updateEnemy:updateEnemy,
   damagePlayer:damagePlayer,skillBar:updateSkillBar,codex:openCodex,
   help:openHelp,build:openBuild,start:startGame,flags:computeSupportFlags,
@@ -200,14 +226,38 @@ function comboCancelVisual(fromKind,toKind){
   G.comboTimer=Math.max(G.comboTimer,1.6);
 }
 function comboExec(entry,isCancel){
-  const cs=comboEnsure(),p=G.player;
-  const fromKind=cs.act?cs.act.kind:null;
-  if(isCancel){
-    p.atkCd=0;p.blocking=false;
-    if(entry.kind==="dodge"||entry.kind==="swap"){G.heavyCharge=null;G.charge=null;}
-    comboCancelVisual(fromKind,entry.kind);
-  }
+ const cs=comboEnsure(),p=G.player;
+ const fromKind=cs.act?cs.act.kind:null;
+ if(isCancel){
+   p.atkCd=0;p.blocking=false;
+   if(isSoftCancelKind(entry.kind)){
+     G.heavyCharge=null;G.charge=null;
+     cs.cancels++;cs.lastCancelLabel=fromKind+"→"+entry.kind;
+     ghostAt(p.x-p.faceSign*26,p.y,p.z,p.faceSign,curWeapon().def.id);
+     if(softCancelAffix()){ /* 柔化取消（詞條）：無硬直、保留派生窗 */
+       airRing(p.x,p.y,p.z+58,54,"#7fd8b8",.38);
+       floater(p.x,p.y-66,"柔化取消·"+(entry.kind==="block"?"卸勢":"閃躲"),"#7fd8b8",13);
+       G.deriveWindow=Math.max(G.deriveWindow,.95);
+       G.comboTimer=Math.max(G.comboTimer,1.8);
+     }else{ /* 無詞條：硬直代價 */
+       cs.recoverUntil=G.time+SOFT_CANCEL_RECOVERY;
+       p.atkCd=Math.max(p.atkCd,SOFT_CANCEL_RECOVERY);
+       G.deriveWindow=Math.min(G.deriveWindow,.25);
+       G.comboTimer=Math.min(G.comboTimer,1.0);
+       floater(p.x,p.y-66,"硬直·無柔化詞條","#ff8a70",13);
+       if(!cs._softToast){cs._softToast=true;
+         toast("卸勢/閃躲可取消招式，但無<b>柔化取消</b>詞條時取消後<b>硬直 "+
+           SOFT_CANCEL_RECOVERY+" 秒</b>——鑲寶石「柔化取消訣」或裝備詞條「柔化取消」可免硬直、提前取消窗、保留派生窗。");}
+     }
+   }else comboCancelVisual(fromKind,entry.kind);
+ }
   const act=comboRegisterAct(entry.kind,entry.arg,entry.cmd);
+  /* 特效槽位蓋章：覆寫上一招殘留 maCtx，輕重擊永不繼承大場面；
+     武學執行器隨後以自身 ctx（資源旗標）覆寫，槽位判定仍正確。 */
+  fxStamp({light:"light",heavy:"heavy",martial:"martial",derive:"derive",
+    swap:"swap",skill:"martial",gem:"martial",command:"command"}[entry.kind]||null);
+  if(!{light:1,heavy:1,martial:1,derive:1,swap:1,skill:1,gem:1,command:1}[entry.kind])
+    G.maCtx=null; /* 閃躲/跳躍/卸勢不繼承上一招槽位 */
   let ok=true;
   if(entry.kind==="light"){p.atkCd=Math.min(p.atkCd,0);_comboOrig.light();ok=p.swingT>0||p.atkCd>0;}
   else if(entry.kind==="heavy"){
@@ -237,7 +287,10 @@ function comboExec(entry,isCancel){
     }
     ok=G.swapCd>0;
   }
-  else if(entry.kind==="dodge"){cs._inDodge=true;_comboOrig.dodge();cs._inDodge=false;ok=true;}
+ else if(entry.kind==="dodge"){cs._inDodge=true;_comboOrig.dodge();cs._inDodge=false;ok=true;}
+ else if(entry.kind==="block"){cs._inBlockExec=true;pressBlock();cs._inBlockExec=false;
+   G.pending.push({t:.38,fn:()=>{const c2=comboEnsure();
+     if(c2&&!c2._blockHeld)releaseBlock();}});ok=true;}
   else if(entry.kind==="jump"){const z0=p.z,j0=p.jumps;_comboOrig.jump();ok=p.vz>0||p.jumps!==j0||p.z!==z0;}
   else if(entry.kind==="skill"){_comboOrig.skill(entry.arg);ok=G.cds[entry.arg]>0||!!G.charge;}
   else if(entry.kind==="gem"){const g0=activeMartialGems()[entry.arg];
@@ -256,14 +309,16 @@ function comboQueue(kind,arg,label){
   }
   const entry={kind,arg:arg||0,cmd,pressedAt:G.time,
     expire:G.time+comboBufferWindow(),quick:false};
-  comboPushInput(label||({light:"J",heavy:"K",martial:"E",derive:"F",swap:"R",
-    dodge:"閃",jump:"跳",skill:String((arg||0)+1),gem:String((arg||0)+5),
-    command:"搓招"}[kind]||kind),kind==="command");
+ comboPushInput(label||({light:"J",heavy:"K",martial:"E",derive:"F",swap:"R",
+   dodge:"閃",block:"卸",jump:"跳",skill:String((arg||0)+1),gem:String((arg||0)+5),
+   command:"搓招"}[kind]||kind),kind==="command");
   const can=comboCanExecute(entry);
   if(can.ok){cs.buffer=null;return comboExec(entry,can.cancel);}
   if(can.wait){cs.buffer=entry;return false;}
-  /* 無法緩衝（冷卻太久/資源不足）：直接交給原函式給提示或靜默失敗 */
-  if(kind==="derive"||kind==="gem"||kind==="skill")return comboExec(entry,false);
+  /* 無法緩衝（冷卻太久/資源不足）：無招式進行中才直接交給原函式給提示；
+     招式進行中不繞過取消表（取消收緊） */
+  if((kind==="derive"||kind==="gem"||kind==="skill")&&
+     !(cs.act&&G.time<cs.act.start+cs.act.dur))return comboExec(entry,false);
   if(kind==="command"&&cmd==="launch")toast("內力不足——挑飛招需內力 8，命中可回氣。");
   return false;
 }
@@ -272,7 +327,8 @@ function comboProcessBuffer(){
   if(cs.act&&cs.act.charging&&!G.heavyCharge)cs.act=null;
   if(cs.act&&!cs.act.charging&&G.time>=cs.act.start+cs.act.dur)cs.act=null;
   if(!cs.buffer)return;
-  const eligible=cs.act&&(COMBO_CANCEL[cs.act.kind]||[]).includes(cs.buffer.kind);
+ const eligible=(cs.act&&(COMBO_CANCEL[cs.act.kind]||[]).includes(cs.buffer.kind))||
+   (cs.recoverUntil&&G.time<cs.recoverUntil&&!isSoftCancelKind(cs.buffer.kind));
   if(G.time>cs.buffer.expire&&!eligible){cs.buffer=null;return;}
   const can=comboCanExecute(cs.buffer);
   if(can.ok){const e=cs.buffer;cs.buffer=null;comboExec(e,can.cancel);}
@@ -434,13 +490,13 @@ castSkill=function(i){
   }
   const def=G?curWeapon().def:null;
   if(def&&weaponSkills(def)[i]&&weaponSkills(def)[i].kind==="charge"&&G.charge){
-    comboRegisterAct("skill",i,null);
+    comboRegisterAct("skill",i,null);fxStamp("martial");
     _comboOrig.skill(i);return; /* 蓄力招第二次按下=釋放，不進緩衝 */
   }
   comboQueue("skill",i,String(i+1));
 };
 castGemSkill=function(slot,powerScale){
-  if(powerScale){_comboOrig.gem(slot,powerScale);return;} /* 殘影重演不進緩衝 */
+  if(powerScale){fxStamp("martial");_comboOrig.gem(slot,powerScale);return;} /* 殘影重演不進緩衝 */
   comboQueue("gem",slot,String(slot+5));
 };
 startHeavy=function(){
@@ -453,12 +509,22 @@ releaseHeavy=function(){
   if(cs&&cs.buffer&&cs.buffer.kind==="heavy"){cs.buffer.quick=true;return;}
   if(!G.heavyCharge)return;
   const act=comboRegisterAct("heavy",0,null);
+  fxStamp("heavy"); /* 重擊釋放蓋章：蓄力招借用 martial 形態也不觸發大場面 */
   _comboOrig.heavyRelease();
   act.hit=!!(cs&&cs._heavyHit);if(cs)cs._heavyHit=false;
 };
 pressBlock=function(){
-  comboPushInput("卸",false);
-  _comboOrig.block();
+ const cs=comboEnsure();if(cs)cs._blockHeld=true;
+ comboPushInput("卸",false);
+ if(cs&&cs._inBlockExec){_comboOrig.block();return;}
+ const act=cs&&cs.act;
+ if(act&&G&&G.time<act.start+act.dur&&act.kind!=="block"){
+   comboQueue("block",0,"卸");return;} /* 招式中：卸勢柔化取消（經取消表/窗口） */
+ _comboOrig.block();
+};
+releaseBlock=function(){
+ const cs=comboEnsure();if(cs)cs._blockHeld=false;
+ _comboOrig.releaseBlock();
 };
 meleeSwing=function(o){
   const cs=comboEnsure();
@@ -667,11 +733,11 @@ function comboUpdateInputHud(){
   const hint=$("#cancelHint");
   let txt="";
   if(cs.buffer)txt="已緩衝："+({light:"輕擊",heavy:"重擊",martial:"武學技",derive:"派生",
-    swap:"易武",dodge:"閃避",jump:"跳躍",skill:"招式",gem:"寶石秘技",command:"搓招"}[cs.buffer.kind]||cs.buffer.kind)+"（取消窗開啟自動接續）";
-  else if(act&&act.charging)txt="重擊蓄力中——放開 K 釋放，命中後可取消接派生/易武";
+    swap:"易武",dodge:"閃躲",block:"卸勢",jump:"跳躍",skill:"招式",gem:"寶石秘技",command:"搓招"}[cs.buffer.kind]||cs.buffer.kind)+"（取消窗開啟自動接續）";
+  else if(act&&act.charging)txt="重擊蓄力中——放開 K 釋放；只有卸勢/閃躲可柔化取消蓄力"+(softCancelAffix()?"（柔化詞條：免硬直）":"（無柔化詞條：取消後硬直）");
   else if(cancelOpen)txt="取消窗開啟！"+(act.hit?"（命中）":"（揮空延後）")+"可接 "+
-    (COMBO_CANCEL[act.kind]||[]).map(k=>({light:"輕",heavy:"重",derive:"派生",swap:"易武",
-      dodge:"閃",jump:"跳",martial:"武學",command:"搓招",skill:"武學",gem:"秘技"}[k])).join("/");
+    (COMBO_CANCEL[act.kind]||[]).map(k=>({light:"輕",heavy:"重",derive:"派生",swap:"易武",block:"卸勢",
+      dodge:"閃躲",block:"卸勢",jump:"跳",martial:"武學",command:"搓招",skill:"武學",gem:"秘技"}[k]||k)).join("/");
   else if(act)txt=act.hit?"命中！取消窗即將開啟":"揮空——取消窗延後，命中才能快速連段";
   if(hint.textContent!==txt)hint.textContent=txt;
   hint.classList.toggle("open",!!cancelOpen);
@@ -758,8 +824,8 @@ function comboRouteHtml(def){
     <span class="node">倒地 OTG 追擊一次</span></div>
   <p style="font-size:13.5px;line-height:1.85;color:var(--ink2);margin:6px 0">
     <b>輸入緩衝</b>：招式收招前約 150ms 內輸入下一招會排隊，取消窗開啟自動接續；命中停頓期間輸入不丟失，手機按鈕相同。
-    <b>取消窗口</b>：輕擊命中可取消接重擊/派生/易武/閃避/輕功/跳躍；重擊與武學技命中可接派生/易武；揮空取消窗延後——連技獎勵命中。
-    <b>跨武器</b>：易武本身是取消技，派生窗與連段計數跨武器延續；同勁路雙武學有專屬易武派生追加一擊，混搭只有基礎取消。
+    <b>取消窗口（收緊）</b>：只有卸勢/閃躲能柔化取消招式（窗口最早、揮空也可；無柔化詞條取消後硬直 0.42 秒，寶石「柔化取消訣」/裝備詞條「柔化取消」免硬直、提前窗口、保留派生窗）。進攻取消多需命中且窗口延後，揮空幾乎吃滿後搖；易武/寶石插入只許輕擊命中後晚窗；武學技/技能/跳躍不取消招式，須收招或先卸勢/閃躲柔化。
+    <b>跨武器</b>：易武只許輕擊命中後晚窗取消接續，派生窗與連段計數跨武器延續；同勁路雙武學有專屬易武派生追加一擊。
     <b>浮空衰減</b>：浮空段數越多敵人重力越大、挑得越低，精英/Boss 衰減更快且有霸體，不可無限連鎖。
     <b>連段獎勵</b>：10 段起評價「行雲流水」，結算流派資源、內力與寶石經驗；受擊會中斷連段。</p>`;
 }
@@ -803,7 +869,7 @@ openHelp=function(){
   if(cols){
     const div=document.createElement("div");
     div.innerHTML="<b>搓招與連技</b><br>招式命中後收招可取消接下一招，提前輸入會以約 150ms 緩衝排隊自動接續（手機按鈕相同）。"+
-      "輕擊→重擊/派生/易武/閃避/跳躍；重擊、武學技→派生/易武；揮空取消窗延後。"+
+      "只有卸勢/閃躲能柔化取消招式（無柔化詞條取消後硬直 0.42 秒）；進攻取消多需命中、窗口延後，揮空幾乎吃滿後搖；易武/寶石插入只許輕擊命中後晚窗。"+
       "搓招（方向以面對方向為準）：→→+J 突進、↓↑+E 挑飛、↑+J 對空、←+K 後撤反擊、↓+J 下段掃堂、↓+K 震地；"+
       "空中 ↓+J 落下攻擊、→→+J 空中突進、↑+J 空中上挑。每把武器搓招名稱與形態依其文法，側欄「招」可看路線圖與搓招表。"+
       "連段中易武接副武器招式，派生窗與連擊數跨武器延續；同勁路有專屬易武派生。"+
@@ -831,7 +897,7 @@ startGame=function(sectIdx){
   comboEnsure();
   if(G){G.comboSys=null;comboEnsure();refreshGemState();}
   setTimeout(()=>{if(G&&!G.dead)toast(
-    "連技入門：輕擊<b>命中</b>後立刻按 <b>K</b> 重擊或 <b>F</b> 派生——收招會被取消直接接續；提前按也會緩衝排隊，不吃手速。");},9000);
+    "連技入門：輕擊<b>命中</b>後按 <b>K</b> 重擊或 <b>F</b> 派生接續（進攻取消需命中、窗口延後）；想中途改招只有卸勢/閃躲柔化取消，無柔化詞條會硬直 0.42 秒。提前按會緩衝排隊。");},9000);
   setTimeout(()=>{if(G&&!G.dead)toast(
     "搓招：<b>→→+J</b> 突進、<b>↓↑+E</b> 挑飛後跳起空中連擊、<b>←+K</b> 後撤反擊；連段中按 <b>R</b> 易武接副武器。側欄「招」有完整路線圖。");},15000);
 };

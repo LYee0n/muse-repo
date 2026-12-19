@@ -97,7 +97,9 @@ gou:"疾風勾拿",cha:"疾風扎叉",tang:"疾風震鏜",gun:"疾風劈棍",shu
 bian:"疾風抽鞭",jian2:"疾風砸鐧",chui:"疾風掄錘",zhua:"疾風擒拿",guai:"疾風雙拐",liuxing:"疾風甩星"};
 Object.keys(WEAPON_MOVES).forEach(id=>WEAPON_MOVES[id].dash=DASH_MOVES[id]);
 function movesSummary(def){const m=movesOf(def);
- return `輕擊「${m.light.join("·")}」重擊「${m.heavy}」武學技「${def.martial}」派生「${m.derive}」感知反制「${m.counter}」衝刺「${m.dash}」空中「${m.light[2]}·浮空」`;}
+ const an=window.WUXIA_AIR&&WUXIA_AIR.names(def.id);
+ return `輕擊「${m.light.join("·")}」重擊「${m.heavy}」武學技「${def.martial}」派生「${m.derive}」感知反制「${m.counter}」衝刺「${m.dash}」`+
+  (an?`空中輕「${an[0]}」空重「${an[1]}」空武「${an[2]}」空特「${an[3]}」`:"");}
 /* 招式標籤：輔助寶石靠標籤作用，只強化標籤吻合的招式（基礎招與寶石招皆可被支援） */
 const KIND_TAGS={rush3:["近戰","位移"],thrust3:["近戰"],multi:["近戰"],proj:["投射"],guard:["卸勢"],
 rain:["範圍"],spin:["近戰","範圍"],sweep:["近戰","範圍"],charge:["近戰","蓄力","範圍"],rage:["持續"],
@@ -270,7 +272,7 @@ function buildActionBar(){
 $("#actionBar").innerHTML=`
 <button class="act-btn" id="jumpBtn" aria-label="跳躍與二段跳（空白）"><span class="key">␣</span><span class="ic">跳</span><span class="nm">跳躍</span></button>
 <button class="act-btn" id="dodgeBtn" aria-label="閃避與輕功（Shift）"><span class="key">⇧</span><span class="ic">閃</span><span class="nm">閃避輕功</span></button>
-<button class="act-btn" id="heavyBtn" aria-label="重擊蓄力（按住 K，空中為落下攻擊）"><span class="key">K</span><span class="ic">重</span><span class="nm" id="heavyNm">重擊蓄力</span></button>
+<button class="act-btn" id="heavyBtn" aria-label="重擊蓄力（按住 K，空中為空中重擊）"><span class="key">K</span><span class="ic">重</span><span class="nm" id="heavyNm">重擊蓄力</span></button>
 <button class="act-btn" id="martialBtn" aria-label="武學技（E）"><span class="key">E</span><span class="ic">武</span><span class="nm" id="martialNm">武學技</span></button>
 <button class="act-btn" id="blockBtn" aria-label="格擋與卸勢（L，點按卸勢）"><span class="key">L</span><span class="ic">卸</span><span class="nm">格擋/卸勢</span></button>
 <button class="act-btn" id="deriveBtn" aria-label="處決或感知反制（F）；派生為同鍵再按"><span class="key">F</span><span class="ic">鏈</span><span class="nm" id="deriveNm">派生鏈</span></button>
@@ -439,7 +441,7 @@ ${gemIconHtml("qishu")}<b>${q.name}</b>${slot>=0?` · ${slot===0?"Z":"X"} 槽`:"
 <span>螢幕震動</span>
 <button class="small-btn ${G.shakeOn?"red":""}" id="shakeToggle">${G.shakeOn?"開啟中":"已關閉"}</button>
 <span>招式特效強度</span>
-<button class="small-btn red" id="vfxToggle">${VFX_LABEL[VFX_Q]}（點按切換）</button></div></div>`);
+<button class="small-btn red" id="vfxToggle">${vfxLabel()}（點按切換）</button></div></div>`);
 document.querySelectorAll("[data-xinfa]").forEach(b=>b.onclick=()=>{
 const id=b.dataset.xinfa,i=G.xinfaEq.indexOf(id);
 if(i>=0)G.xinfaEq.splice(i,1);

@@ -184,12 +184,14 @@ releaseHeavy=function(){
 /* 卸勢：點按間隔（格擋本身可持續，卸勢判定窗不可連點常駐） */
 const _gatePrevPressBlock=pressBlock;
 pressBlock=function(){
-  if(!G)return _gatePrevPressBlock();
-  const left=gateLeft("deflect");
-  const prevDeflect=G.player.deflectT;
-  _gatePrevPressBlock();
-  if(left>0){G.player.deflectT=Math.min(prevDeflect,G.player.deflectT);}
-  else gateSet("deflect",DEFLECT_GAP);
+ if(!G)return _gatePrevPressBlock();
+ const left=gateLeft("deflect");
+ const prevDeflect=G.player.deflectT,prevBlocking=G.player.blocking;
+ _gatePrevPressBlock();
+ const executed=(G.player.blocking&&!prevBlocking)||G.player.deflectT>prevDeflect;
+ if(!executed)return; /* 進柔化取消佇列：執行時再計卸勢間隔 */
+ if(left>0){G.player.deflectT=Math.min(prevDeflect,G.player.deflectT);}
+ else gateSet("deflect",DEFLECT_GAP);
 };
 /* 雙派生 G：同派生冷卻＋易武下限，不可繞過 */
 const _gatePrevDual=maDualDeriveExec;

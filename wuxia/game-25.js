@@ -20,7 +20,8 @@ const CF_GEMS=[
 {id:"xudang",name:"蓄力檔位訣",cat:"lei",rarity:"rare",mods:{chargeTier:1},desc:"質變·蓄力檔位 +1：釋放時蓄力檔位視為高一檔（已滿檔溢出轉派生窗與回內力）",tags:["蓄力"]},
 {id:"xuyi",name:"蓄力移形訣",cat:"ying",rarity:"rare",mods:{chargeMove:.5,dmg:-.08},desc:"質變·蓄力可移動：蓄力期間可方向移動（鍵盤/搖桿），移速為常速 50%，寶石等級提升至 80%（Lv.5）；無此詞條蓄力定身。與蓄勢不中斷訣疊加成完整蓄力流派，招式傷害 -8%。取得：開局寶石袋贈一顆、兵器庫定向購、稀有掉落池",tags:["蓄力","位移"]},
 {id:"bianzhan",name:"邊戰移形訣",cat:"ying",rarity:"rare",mods:{atkMove:.4,dmg:-.05},desc:"質變·邊攻擊邊移動：所有攻擊招式（輕擊連段/重擊/武學技/派生/寶石技）執行與後搖期間可方向移動（鍵盤/搖桿，含深度換位），移速為常速 40%，寶石等級量成長至約 69%（Lv.5）；蓄力期間不生效（需蓄力移動詞條，兩者區分）。無此詞條攻擊定身，招式傷害 -5%。取得：兵器庫定向購、稀有掉落池",tags:["近戰","位移"]},
-{id:"manxu",name:"滿蓄派生訣",cat:"kuang",rarity:"rare",mods:{fullChargeDerive:1},desc:"質變·滿蓄力派生：滿蓄力釋放追加派生一擊並開啟派生窗",tags:["蓄力"]}
+{id:"manxu",name:"滿蓄派生訣",cat:"kuang",rarity:"rare",mods:{fullChargeDerive:1},desc:"質變·滿蓄力派生：滿蓄力釋放追加派生一擊並開啟派生窗",tags:["蓄力"]},
+{id:"rouhua",name:"柔化取消訣",cat:"ying",rarity:"rare",mods:{softCancel:1,dmg:-.05},desc:"質變·柔化取消：卸勢/閃躲取消招式不付硬直代價、取消窗提前（揮空也可）、保留派生窗；無此詞條時卸勢/閃躲雖可取消招式，但取消後硬直 0.42 秒、派生窗縮減。其他取消已收緊：進攻取消多需命中且窗口延後，揮空幾乎吃滿後搖，易武/寶石插入只許輕擊命中後晚窗。招式傷害 -5%。取得：稀有掉落池、裝備詞條「柔化取消」",tags:["卸勢","位移"]}
 ];
 CF_GEMS.forEach(function(d){
 SUPPORT_TAGS[d.id]=d.tags;
@@ -49,7 +50,8 @@ const CF_AFFIX_POOL=[
 {k:"atkMove",label:"邊攻擊邊移動",min:1,w:2,slots:{boots:6,wrist:4,charm:2,armor:1},gen:function(r){return .30+.30*r;},fmt:function(v){return Math.round(Math.min(v,.75)*100)+"%";}},
 {k:"chargeTier",label:"蓄力檔位 +1",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
 {k:"fullChargeDerive",label:"滿蓄力派生",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
-{k:"chargeUninterrupt",label:"蓄力不中斷",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}}
+{k:"chargeUninterrupt",label:"蓄力不中斷",min:3,w:1,binary:true,gen:function(){return 1;},fmt:function(){return "";}},
+{k:"softCancel",label:"柔化取消",min:2,w:1,binary:true,slots:{boots:5,wrist:4,charm:3,armor:1},gen:function(){return 1;},fmt:function(){return "";}}
 ];
 function cfAffixText(a){
 const def=CF_AFFIX_POOL.find(function(d){return d.k===a.k;});
@@ -114,7 +116,7 @@ return out;
 /* ---------- 聚合：蓄力/浮空詞條 ---------- */
 function cfStats(){
 const st={chargeUninterrupt:0,chargeRate:0,chargeTier:0,chargeMove:0,atkMove:0,chargeDR:0,
-fullChargeDerive:0,floatPower:0,floatPct:0,floatTime:0,airDrift:0,sources:{}};
+fullChargeDerive:0,softCancel:0,floatPower:0,floatPct:0,floatTime:0,airDrift:0,sources:{}};
 if(!G)return st;
 cfScanAffixes();
 const add=function(k,v,src){
@@ -139,7 +141,7 @@ if(st.sources.atkMove.indexOf(src)<0)st.sources.atkMove.push(src);
 };
 cfActiveSupports().forEach(function(e){
 const m=e.def.mods||{};
-["chargeUninterrupt","chargeTier","fullChargeDerive"].forEach(function(k){
+["chargeUninterrupt","chargeTier","fullChargeDerive","softCancel"].forEach(function(k){
 if(m[k])add(k,1,"寶石「"+e.def.name+"」");});
 if(m.chargeMove){const lv=e.gem?e.gem.level:Math.round(1+(e.scale-1)/.18);
 addMove(Math.min(.8,m.chargeMove*(1+(lv-1)*.15)),
@@ -300,6 +302,7 @@ items.forEach(function(item){(item.cfAffixes||[]).forEach(function(a){
 if(a.k==="chargeRate")affixRate+=a.v;});});
 G.supportFlags.chargeRate=(G.supportFlags.chargeRate||0)+affixRate;
 G.supportFlags.chargeUninterrupt=st.chargeUninterrupt;
+G.supportFlags.softCancel=st.softCancel;
 G.supportFlags.floatPower=st.floatPower;
 G.supportFlags.atkMove=st.atkMove;
 };
@@ -400,18 +403,18 @@ if(held>=.85)cfFullDerive("旋風浮空");
 return r;
 };
 }
-/* ---------- 閃避/易武取消蓄力：保留派生窗（取消更有價值） ---------- */
+/* ---------- 卸勢/閃躲柔化取消蓄力：有柔化詞條才保留派生窗 ---------- */
 const cfPrevComboExec=comboExec;
 comboExec=function(entry,isCancel){
 const charging=G?cfChargeInfo():null;
 const ok=cfPrevComboExec(entry,isCancel);
-if(ok&&charging&&entry&&(entry.kind==="dodge"||entry.kind==="swap")&&
-!cfChargeInfo()&&charging.t>=.25){
+if(ok&&charging&&entry&&(entry.kind==="dodge"||entry.kind==="block")&&
+!cfChargeInfo()&&charging.t>=.25&&cfStats().softCancel>0){
 G.deriveWindow=Math.max(G.deriveWindow,.95);
 G.player.inner=Math.min(maxInner(),G.player.inner+6);
 G._cfLastCancel={name:charging.name,kind:entry.kind,t:G.time};
 floater(G.player.x,G.player.y-72,
-"蓄力取消·保留派生窗（"+(entry.kind==="dodge"?"閃避":"易武")+"）","#a8d8c8",14);
+"蓄力柔化取消·保留派生窗（"+(entry.kind==="dodge"?"閃躲":"卸勢")+"）","#a8d8c8",14);
 }
 return ok;
 };
@@ -577,6 +580,8 @@ parts.push(st.chargeMove>0?"蓄力可移動 <b>"+Math.round(st.chargeMove*100)+"
 parts.push(st.atkMove>0?"邊打邊移 <b>"+Math.round(st.atkMove*100)+"%</b>（"+(st.sources.atkMove||[]).join("、")+"）":"攻擊定身");
 if(st.chargeDR)parts.push("蓄力減傷 "+Math.round(st.chargeDR*100)+"%");
 if(st.fullChargeDerive)parts.push("滿蓄派生");
+parts.push(st.softCancel>0?"柔化取消<b>免硬直</b>（"+(st.sources.softCancel||[]).join("、")+"）"
+:"無柔化詞條（卸勢/閃躲取消硬直 0.42s）");
 parts.push("浮空力 "+(st.floatPower>=0?"+":"")+Math.round(st.floatPower)+
 (st.floatTime?" · 浮空時間 "+(st.floatTime>0?"+":"")+Math.round(st.floatTime*100)+"%":""));
 const html=parts.join(" · ");
@@ -606,7 +611,7 @@ return "<div class=\"build-sec cf-sec\"><h4>蓄力詞條 × 邊攻擊邊移動 �
 "<b>當前武學「"+(art?art.name:"—")+"」"+(art?art.moves.charged.name:"蓄力招")+"：</b>"+
 cfChargeStatusText()+"。可蓄力招式預設受擊中斷（護盾/霸體狀態除外，護盾破裂即中斷）；"+
 "嗟夫護盾、無名劍氣護盾、破陣鐵衣僅狀態存在時不中斷，垂象蓄力重拳、斬雪居合、春色輕擊蓄力皆可中斷。"+
-"閃避/易武取消蓄力保留派生窗，取消更有價值。<br>"+
+"取消收緊：只有卸勢/閃躲能柔化取消招式（蓄力亦然），進攻取消多需命中且窗口延後、揮空幾乎吃滿後搖，易武/寶石插入只許輕擊命中後晚窗；柔化取消是詞條——寶石「柔化取消訣」/裝備詞條「柔化取消」免硬直、提前取消窗、保留派生窗，無詞條取消後硬直 0.42 秒。<br>"+
 "<b>蓄力詞條家族：</b>蓄勢不中斷訣（質變）、蓄速訣（加速）、蓄力檔位訣（檔位 +1）、"+
 "蓄力移形訣（可移動 50%→80%，開局贈一顆、兵器庫定向購、稀有掉落池）、蓄力減傷訣、滿蓄派生訣；裝備詞條「蓄力移動」靴/護腕權重最高（兵器庫可購保證詞條移形靴），與寶石取高＋其餘 25% 疊加上限 85%，再疊蓄勢不中斷訣成完整蓄力流派；詞條池亦含其他蓄力/浮空類詞條"+
 (affixes.length?"（已裝備："+affixes.join("；")+"）":"")+"。<br>"+
