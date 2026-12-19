@@ -35,7 +35,7 @@ function burst(x,y,color,n,spd,kind){
   const depth=beltY(y),cnt=vfxN(n);
   for(let i=0;i<cnt;i++){const a=rand(0,6.28),sp=rand(spd*.3,spd);
     G.particles.push({x,y:depth,z:rand(24,72),vx:Math.cos(a)*sp,vy:rand(-26,26),vz:Math.sin(a)*sp*.85+60,
-      t:rand(.3,.7),max:.7,color,r:rand(2,4.5),kind:kind||"dot",rot:rand(0,6.28),vr:rand(-9,9)});}
+      t:rand(.55,1.15),max:1.15,color,r:rand(3.2,7),kind:kind||"dot",rot:rand(0,6.28),vr:rand(-9,9)});}
   capParticles();
 }
 function floater(x,y,txt,color,size){
@@ -56,12 +56,12 @@ function cycleVfx(){ /* 低→中→高→關→低 */
   else if(VFX_Q<2)VFX_Q++;
   else{VFX_OFF=true;if(G){G.fx=[];G.particles=[];}}
   return vfxLabel();}
-function vfxN(n){if(VFX_OFF)return 0;return Math.max(1,Math.round(n*[.45,.75,1][VFX_Q]));}
-function capParticles(){if(!G)return;const cap=VFX_OFF?0:[240,420,680][VFX_Q];
+function vfxN(n){if(VFX_OFF)return 0;return Math.max(1,Math.round(n*[.7,1.15,1.6][VFX_Q]));} /* 範例密度：數量先拉到看得見 */
+function capParticles(){if(!G)return;const cap=VFX_OFF?0:[500,900,1500][VFX_Q];
   if(G.particles.length>cap)G.particles.splice(0,G.particles.length-cap);}
 function fxList(){if(!G)return[];if(!G.fx)G.fx=[];return G.fx;}
 function addFx(o){if(!G||VFX_OFF)return;const L=fxList();o.t=o.max=o.max||.35;L.push(o);
-  const cap=[70,120,180][VFX_Q];if(L.length>cap)L.splice(0,L.length-cap);}
+  const cap=[90,150,220][VFX_Q];if(L.length>cap)L.splice(0,L.length-cap);}
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${clamp(a,0,1)})`;}
 /* 十八般武器專屬視覺語言：主色/副色/軌跡形狀/軌跡寬/粒子材質 */
@@ -174,15 +174,15 @@ function fxTierOf(o){
 /* 材質粒子：墨/火花/塵土/碎屑/落葉/血霧/餘燼/霜晶，各有物理與畫法 */
 function spawnMat(x,y,mat,n,sign,power,colorOverride){
   if(!G||VFX_OFF)return;const cnt=vfxN(n),sg=sign||1,pw=power||1;
-  const conf={ink:{color:"#262b26",r:[2,4.5],sp:170,grav:1},spark:{color:"#f7ecd4",r:[1.4,2.6],sp:330,grav:.25},
-    dust:{color:"#cbb894",r:[5,11],sp:110,grav:-.12},chip:{color:"#9a7c52",r:[2,4],sp:240,grav:1},
-    leaf:{color:"#7fa06a",r:[3,5.5],sp:190,grav:.18},mist:{color:"#b3392b",r:[6,13],sp:90,grav:-.05},
-    ember:{color:"#e0654a",r:[1.6,3],sp:120,grav:-.3},frost:{color:"#cfe8f2",r:[1.6,3.2],sp:130,grav:.3},
-    petal:{color:"#e8d8e2",r:[2.6,4.6],sp:150,grav:.15}}[mat]||{color:"#f5ead0",r:[2,4],sp:180,grav:.6};
+  const conf={ink:{color:"#262b26",r:[3.4,7.5],sp:170,grav:1},spark:{color:"#f7ecd4",r:[2.4,4.6],sp:330,grav:.25},
+    dust:{color:"#cbb894",r:[8,17],sp:110,grav:-.12},chip:{color:"#9a7c52",r:[3.4,7],sp:240,grav:1},
+    leaf:{color:"#7fa06a",r:[5,9.5],sp:190,grav:.18},mist:{color:"#b3392b",r:[10,21],sp:90,grav:-.05},
+    ember:{color:"#e0654a",r:[2.8,5.4],sp:120,grav:-.3},frost:{color:"#cfe8f2",r:[2.8,5.6],sp:130,grav:.3},
+    petal:{color:"#e8d8e2",r:[4.4,8],sp:150,grav:.15}}[mat]||{color:"#f5ead0",r:[3.4,7],sp:180,grav:.6};
   for(let i=0;i<cnt;i++){const a=rand(-1.2,1.2)+(sg>0?0:Math.PI),sp=rand(conf.sp*.35,conf.sp)*pw;
     G.particles.push({x:x+rand(-14,14),y:beltY(y+rand(-16,16)),z:rand(18,86),
       vx:Math.cos(a)*sp,vy:rand(-30,30),vz:Math.sin(a)*sp*.7+rand(20,110),
-      t:rand(.35,.85),max:.85,color:colorOverride||conf.color,r:rand(conf.r[0],conf.r[1]),
+      t:rand(.6,1.3),max:1.3,color:colorOverride||conf.color,r:rand(conf.r[0],conf.r[1]),
       kind:mat,rot:rand(0,6.28),vr:rand(-10,10),grav:conf.grav,seed:rand(0,6.28)});}
   capParticles();
 }
@@ -259,7 +259,7 @@ function spawnSwingFx(def,o){
       (o.kind==="heavy"||o.kind==="martial"?.34:.27)+tier*.055});
   const tipX=sx0+sg0*(o.range||def.range)*.72;
   if(big||taiji||o.enemy){ /* 刃尖材質爆發只屬大場面槽位 */
-    const matN=((step===2?9:5)+power*8)*(1+tier*.55);
+    const matN=((step===2?18:11)+power*16)*(1+tier*.55);
     spawnMat(tipX,sy0,av?av.mat:v.mat,matN,sg0,1+power*.5+tier*.14,
       av&&av.mat!=="ink"&&av.mat!=="dust"?c:null);
     if(av&&av.mat2)spawnMat(tipX,sy0,av.mat2,matN*.55,sg0,1+tier*.12,c2);}
@@ -307,15 +307,15 @@ function hitSparkFx(e,crit){
   const p=G.player,smallHit=!big&&!taiji&&p._smallArt&&SMALL_FX[p._smallArt]&&
     p._smallT!=null&&G.time-p._smallT<.5?SMALL_FX[p._smallArt]:null;
   if(smallHit){ /* 小招命中只小反應：單材質少量粒子＋命中形態，無爆發/環/斬光 */
-    spawnMat(e.x,e.y,av?av.mat:"spark",crit?7:3,sg,crit?1.1:.8,
+    spawnMat(e.x,e.y,av?av.mat:"spark",crit?18:9,sg,crit?1.1:.8,
       av&&av.mat!=="ink"&&av.mat!=="dust"?c:null);
     addFx({type:"smallhit",hit:smallHit.hit,c,c2,x:e.x,y:e.y,
       z:(e.z||0)+56,sign:sg,step:p._smallStep||0,kind:p._smallKind,
       crit:!!crit,seed:rand(0,100),tx:p.x,ty:p.y,max:crit?.44:.36});
     return;}
-  spawnMat(e.x,e.y,av?av.mat:"spark",crit?14:5+tier*2,sg,crit?1.5:.9+tier*.14,
+  spawnMat(e.x,e.y,av?av.mat:"spark",crit?34:14+tier*6,sg,crit?1.5:.9+tier*.14,
     av&&av.mat!=="ink"&&av.mat!=="dust"?c:null);
-  if(av&&av.mat2)spawnMat(e.x,e.y,av.mat2,crit?8:3+tier,sg,1,c2);
+  if(av&&av.mat2)spawnMat(e.x,e.y,av.mat2,crit?20:9+tier*3,sg,1,c2);
   addFx({type:"hitburst",x:e.x,y:e.y,z:(e.z||0)+56,sign:sg,color:c,color2:c2,
     crit:!!crit,tier,seed:rand(0,6.28),max:crit?.36:.25});
   if(crit&&(big||taiji)){airRing(e.x,e.y,(e.z||0)+56,44,c2,.36);
@@ -340,10 +340,16 @@ function updateFx(dt){
   if(chargeT>0){
     const def=curWeapon().def,av=artVfxFor(def);
     const col=av?av.c:PATHS[def.path].color;
-    if(Math.random()<dt*(16+chargeT*34)*[.5,.8,1][VFX_Q]){
-      const a=rand(0,6.28),r=rand(74,124);
-      G.particles.push({x:p.x+Math.cos(a)*r,y:beltY(p.y+rand(-24,24)),z:rand(10,110),
-        vx:-Math.cos(a)*190,vy:0,vz:rand(-40,40),t:.34,max:.34,color:col,r:rand(1.8,3.2),
+    if(Math.random()<dt*(46+chargeT*96)*[.5,.8,1][VFX_Q]){
+      /* 凝氣匯聚（範例：劍尖/掌心聚氣）：粒子自外圈螺旋收向武器前方
+         凝聚點，蓄力越滿起始半徑越小、收攏越快。 */
+      const a=rand(0,6.28),r=rand(150-chargeT*72,215-chargeT*86);
+      const gx=p.x+p.faceSign*56,gz=64;
+      const sx=gx+Math.cos(a)*r,sz=gz+Math.sin(a)*r*.62;
+      const pull=2.6+chargeT*2.2;
+      G.particles.push({x:sx,y:beltY(p.y+rand(-20,20)),z:sz,
+        vx:(gx-sx)*pull-Math.sin(a)*66,vy:rand(-14,14),
+        vz:(gz-sz)*pull+Math.cos(a)*40,t:.52,max:.52,color:col,r:rand(3,5.6),
         kind:av?av.mat:"spark",rot:rand(0,6.28),vr:rand(-9,9),seed:rand(0,6.28)});}
     if(chargeT>=.98&&!G._chgFlash){G._chgFlash=true;
       airRing(p.x,p.y,p.z+60,76,"#ffd76a",.4);flashFx("#ffd76a");
@@ -353,7 +359,7 @@ function updateFx(dt){
   if(G.flowFull>0&&Math.random()<dt*20*[.5,.8,1][VFX_Q])
     G.particles.push({x:p.x+rand(-26,26),y:beltY(p.y+rand(-14,14)),z:rand(0,26),
       vx:rand(-24,24),vy:0,vz:rand(90,170),t:rand(.4,.8),max:.8,
-      color:PATHS[G.flowPath].color,r:rand(2,4),kind:"ember"});
+      color:PATHS[G.flowPath].color,r:rand(3.4,6.4),kind:"ember"});
   /* 異常狀態環境粒子（出血血霧/毒霧/灼燒餘燼/冰凍霜晶） */
   G.enemies.forEach(e=>{if(e.hp<=0)return;
     if(e.bleed>0&&Math.random()<dt*7)spawnMat(e.x,e.y,"mist",2,1,.6);
@@ -363,7 +369,7 @@ function updateFx(dt){
     if(e.windup>0&&(e.windColor==="red"||e.windColor==="gold")&&Math.random()<dt*26)
       G.particles.push({x:e.x+rand(-30,30),y:beltY(e.y+rand(-14,14)),z:rand(50,110),
         vx:rand(-50,50),vy:0,vz:rand(-30,60),t:.3,max:.3,
-        color:e.windColor==="gold"?"#ffc740":"#ff4a34",r:rand(1.8,3),kind:"spark"});});
+        color:e.windColor==="gold"?"#ffc740":"#ff4a34",r:rand(3,5.2),kind:"spark"});});
   /* 竹葉/落葉隨風飄（中/高強度） */
   if(VFX_Q>=1&&Math.random()<dt*.8){
     const x=G.cam.x+rand(-innerWidth/2,innerWidth/2);
@@ -684,10 +690,12 @@ function sigFxMaybe(av,tier,power,x,y,sg,kind){
     if(tier>ex.tier){ex.tier=tier;ex.scale=Math.max(ex.scale,sigScale(tier));}
     return true;}
   addFx({type:"spectacle",sig,x,y,sign:sg||1,tier,scale:sigScale(tier),boost:0,
+    artId:av.artId,c:av.c,c2:av.c2,mat:av.mat,mat2:av.mat2,
+    title:(tier>=4&&G._ultTitle&&G._ultTitle.artId===av.artId)?G._ultTitle.name:null,
     q:VFX_Q,seed:rand(0,100),max:[0,1.05,1.2,1.35,1.75][tier]||1.2});
-  spawnMat(x+(sg||1)*60,y,av.mat,tier>=4?34:20,sg||1,1.5,
+  spawnMat(x+(sg||1)*60,y,av.mat,tier>=4?72:44,sg||1,1.5,
     av.mat==="ink"||av.mat==="dust"?null:av.c);
-  if(av.mat2)spawnMat(x,y,av.mat2,12,sg||1,1.2,av.c2);
+  if(av.mat2)spawnMat(x,y,av.mat2,28,sg||1,1.2,av.c2);
   groundRing(x,y,120+tier*36,av.c2,.7,4.5);
   if(tier>=3&&G.shakeOn!==false)G.shake=Math.max(G.shake,tier>=4?7:5);
   return true;
@@ -1109,6 +1117,13 @@ function drawSmallTrail(f,R,W,fade,age){
   const reveal=1-Math.pow(1-clamp(age*1.3,0,1),2.3);
   const wBase=W*(spec.wmul||1)*(f.kind==="heavy"?1.22:1)*(f.air?1.12:1);
   drawSmallAfter(f,spec,paths,reveal,wBase,fade);
+  if(age>.42){ /* 餘韻：軌跡殘影帶在原位停留淡出（墨痕/瓣跡/霜線…），
+      不是再揮一次——揭示凍結、只剩材質色殘留。 */
+    const lp=(age-.42)/.58;
+    paths.forEach(pts=>{
+      smallRibbon(pts,1,wBase*1.25,f.c2,.34*(1-lp)*fade);
+      smallStrokePath(pts,1,Math.max(1.2,wBase*.3),f.c,.4*(1-lp)*fade,
+        {seed:f.seed});});}
   paths.forEach(pts=>{ /* 帶面底（副色）→ 帶面身（主色）→ 刃口亮線 */
     smallRibbon(pts,reveal,wBase*1.55,f.c,.5*fade);
     smallRibbon(pts,reveal,wBase,f.c2,.62*fade);});
@@ -1239,6 +1254,21 @@ function drawSmallHit(f,vw,vh){
   const R=(f.crit?46:34)*sc,grow=.45+age*.85;
   const segAng=[.18,-.72,.02][f.step||0]; /* 命中切口方向隨段位動作 */
   ctx.save();ctx.translate(x,y);ctx.scale(sg,1);
+  /* 命中衝擊（微型，非大場面）：白芯閃＋沿切口方向火花＋小環，
+     只在命中瞬間前段出現，讀得出「打中了」與方向。 */
+  if(age<.5){const ip=age/.5,inv=1-ip;
+    ctx.save();ctx.globalAlpha=inv*.85*fade;ctx.fillStyle="#fffaf0";
+    ctx.beginPath();ctx.arc(0,0,(f.crit?17:12)*inv*sc+3,0,6.29);ctx.fill();
+    ctx.globalAlpha=inv*.55*fade;ctx.strokeStyle=f.c;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(0,0,(10+ip*(f.crit?44:32))*sc,0,6.29);ctx.stroke();
+    ctx.lineCap="round";
+    for(let i=0;i<(f.crit?7:5);i++){
+      const a=segAng+(i-2)*.42,d=(14+ip*34)*sc;
+      ctx.globalAlpha=inv*.9*fade;ctx.strokeStyle=i%2?f.c:"#fffaf0";
+      ctx.lineWidth=2.2;ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*d*.45,Math.sin(a)*d*.45);
+      ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d);ctx.stroke();}
+    ctx.restore();}
   ctx.lineCap="round";ctx.lineJoin="round";
   const S=(col,w,al)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.globalAlpha=al*fade;};
   const F=(col,al)=>{ctx.fillStyle=col;ctx.globalAlpha=al*fade;};
@@ -1447,11 +1477,149 @@ function drawSmallHit(f,vw,vh){
   }
   ctx.restore();
 }
+
+/* ================= 範例手法層：分階段演出（蓄勢匯聚→爆發衝擊→餘韻） =================
+   參考五份招式特效範例（劍氣長虹/失魂引爆/亢龍有悔/陰陽魚圖/三垢焚身）：
+   蓄勢＝材質粒子向主體匯聚＋聚氣環收縮；爆發＝白芯閃光＋放射光楔＋雙環
+   （第二環延遲）；餘韻＝材質依性質飄落/上升/沉降。材質形狀隨武學
+   （花瓣/餘燼/墨滴/霜晶/魂霧/電弧…），不是同一粒子換色。
+   只套在大場面（武學技/派生/感知/絕學）；小招走微型命中衝擊＋軌跡餘韻，
+   不加直書/大環；太極拳原演出不動、不套此層。 */
+const SIG_SEAL={wumingJian:"劍",jiuhengJian:"血",wumingQiang:"定",jingshenQiang:"江",
+ fengleiQiang:"雷",xuanfengQiang:"鋒",quyeQiang:"月",zhibiShan:"松",yaodianShan:"露",
+ caoyeShan:"草",sanJichu:"傘",chunseSan:"春",yinhunSan:"魂",youchunSan:"幻",
+ sangouDao:"焚",duanshuiDao:"酒",jiehuDao:"戰",pozhenDao:"鐵",zhanxueDao:"雪",
+ youchenBiao:"塵",xingyunBiao:"鏢",suotianBiao:"網",chuixiangQuan:"鷹",xuanshenQuan:"醉"};
+function sigMatShape(x,y,r,mat,col,al,rot){
+  if(al<=0||r<=0)return;
+  if(mat!=="ink"){ /* 亮色場景對比：暗色光暈底（範例黑底的效果移植） */
+    ctx.save();ctx.globalAlpha=al*.36;ctx.fillStyle="#141a16";
+    ctx.beginPath();ctx.arc(x,y,r*2.15,0,6.29);ctx.fill();ctx.restore();}
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.globalAlpha=al;
+  ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineCap="round";
+  switch(mat){
+    case "petal":case "leaf": /* 瓣/葉：扁橢圓＋中脈 */
+      ctx.beginPath();ctx.ellipse(0,0,r*1.5,r*.68,0,0,6.29);ctx.fill();
+      ctx.globalAlpha=al*.55;ctx.strokeStyle="#fffaf0";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(-r*1.3,0);ctx.lineTo(r*1.3,0);ctx.stroke();break;
+    case "ember": /* 餘燼：外暈＋白熱芯 */
+      ctx.globalAlpha=al*.32;ctx.beginPath();ctx.arc(0,0,r*1.9,0,6.29);ctx.fill();
+      ctx.globalAlpha=al;ctx.beginPath();ctx.arc(0,0,r*.72,0,6.29);ctx.fill();
+      ctx.fillStyle="#fff3d8";ctx.beginPath();ctx.arc(0,0,r*.3,0,6.29);ctx.fill();break;
+    case "ink": /* 墨滴：深墨橢圓（不隨主色） */
+      ctx.fillStyle="#22261f";ctx.beginPath();
+      ctx.ellipse(0,0,r*.72,r*1.15,0,0,6.29);ctx.fill();break;
+    case "frost": /* 霜晶：六角星線 */
+      ctx.lineWidth=Math.max(1,r*.34);ctx.beginPath();
+      for(let k=0;k<3;k++){const a=k*1.047;
+        ctx.moveTo(-Math.cos(a)*r*1.25,-Math.sin(a)*r*1.25);
+        ctx.lineTo(Math.cos(a)*r*1.25,Math.sin(a)*r*1.25);}
+      ctx.stroke();break;
+    case "spark": /* 電弧/火花：沿方向短 streak＋分叉 */
+      ctx.lineWidth=Math.max(1.1,r*.4);ctx.beginPath();
+      ctx.moveTo(-r*1.7,0);ctx.lineTo(0,-r*.5);ctx.lineTo(r*1.7,0);
+      ctx.moveTo(0,-r*.5);ctx.lineTo(r*.5,r*.8);ctx.stroke();break;
+    case "chip": /* 碎片：旋轉方片 */
+      ctx.fillRect(-r,-r*.62,r*2,r*1.24);break;
+    case "mist": /* 霧/魂火：柔暈＋淚滴芯 */
+      ctx.globalAlpha=al*.3;ctx.beginPath();ctx.arc(0,0,r*1.8,0,6.29);ctx.fill();
+      ctx.globalAlpha=al;ctx.beginPath();
+      ctx.ellipse(0,-r*.3,r*.55,r*1.05,0,0,6.29);ctx.fill();
+      ctx.fillStyle="#fffaf0";ctx.beginPath();ctx.arc(0,-r*.55,r*.22,0,6.29);ctx.fill();break;
+    default: /* dust 等：柔塵點 */
+      ctx.globalAlpha=al*.55;ctx.beginPath();ctx.arc(0,0,r*1.25,0,6.29);ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSigStage(f,layer,u0,S,cx,gy,sg,fade,rnd,Q){
+  const av=ART_VFX[f.artId]||{},c=f.c||av.c||"#e8cf96",c2=f.c2||av.c2||c;
+  const mat=f.mat||av.mat||"spark",mat2=f.mat2||av.mat2||mat;
+  const tier=f.tier||1,fx=cx+sg*64*S,fy=gy-118*S,t=G?G.time:0;
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  if(layer===0){ /* 地面：聚氣環收縮→爆發環擴散 */
+    if(u0<.16){const p=u0/.16,r=(212-142*p)*S;
+      ctx.globalAlpha=.5*fade*(.4+.6*p);ctx.strokeStyle=c;ctx.lineWidth=3;
+      ctx.setLineDash([16,11]);ctx.lineDashOffset=-t*70;
+      ctx.beginPath();ctx.ellipse(cx+sg*40*S,gy+8,r,r*.26,0,0,6.29);ctx.stroke();
+      ctx.setLineDash([]);}
+    else if(u0<.42){const p=(u0-.16)/.26;
+      ctx.globalAlpha=(1-p)*.65*fade;ctx.strokeStyle=c2;ctx.lineWidth=4.5;
+      ctx.beginPath();ctx.ellipse(cx+sg*40*S,gy+8,(70+p*182)*S,(18+p*46)*S,0,0,6.29);
+      ctx.stroke();}
+    ctx.restore();return;
+  }
+  /* ---- 蓄勢：材質粒子匯聚＋聚氣環 ---- */
+  if(u0<.16){
+    const p=u0/.16,e=Math.pow(p,1.55);
+    const n=Math.round([26,48,80][Q]*(tier>=3?1.3:1));
+    for(let i=0;i<n;i++){
+      const a=rnd(i+301)*6.28,dist=(148+rnd(i+311)*112)*S;
+      const sx=fx+Math.cos(a)*dist,sy=fy+Math.sin(a)*dist*.7;
+      const sw=Math.sin(p*5.2+i)*26*S*(1-p);
+      const px=sx+(fx-sx)*e-Math.sin(a)*sw,py=sy+(fy-sy)*e+Math.cos(a)*sw*.6;
+      sigMatShape(px,py,(7.4-rnd(i+321)*2.4)*(1-p*.4)*S,
+        i%3?mat:mat2,i%3?c:c2,.92*Math.sin(Math.min(1,p*1.12)*Math.PI*.72)*fade,
+        a+Math.PI/2+p*2.4);}
+    const rr=(134-94*p)*S; /* 收縮虛線聚氣環（雙環反轉） */
+    [[rr,c,1],[-rr*.72,c2,-1]].forEach(([r,col,dir])=>{
+      ctx.globalAlpha=.62*fade*(.35+.65*p);ctx.strokeStyle=col;ctx.lineWidth=2.6;
+      ctx.setLineDash([15,10]);ctx.lineDashOffset=dir*t*86;
+      ctx.beginPath();ctx.ellipse(fx,fy,Math.abs(r),Math.abs(r)*.82,0,0,6.29);
+      ctx.stroke();ctx.setLineDash([]);});
+    ctx.globalAlpha=.5*fade*p;ctx.fillStyle="#fffaf0"; /* 凝聚芯 */
+    ctx.beginPath();ctx.arc(fx,fy,(5+p*13)*S,0,6.29);ctx.fill();
+  }
+  /* ---- 爆發：白芯＋放射光楔＋雙環（延遲）＋方向火花 ---- */
+  if(u0>=.16&&u0<.4){
+    const p=(u0-.16)/.24,inv=1-p;
+    const rays=11+tier*2;
+    for(let i=0;i<rays;i++){
+      const a=i*6.283/rays+rnd(i+401)*.22,len=(52+p*116+rnd(i+411)*34)*S;
+      const w=.03+rnd(i+421)*.035;
+      ctx.globalAlpha=inv*.36*fade;ctx.fillStyle=i%3?c:"#fffaf0";
+      ctx.beginPath();ctx.moveTo(fx,fy);
+      ctx.lineTo(fx+Math.cos(a-w)*len,fy+Math.sin(a-w)*len*.86);
+      ctx.lineTo(fx+Math.cos(a+w)*len,fy+Math.sin(a+w)*len*.86);
+      ctx.closePath();ctx.fill();}
+    ctx.globalAlpha=inv*.82*fade;ctx.fillStyle="#fffaf0";
+    ctx.beginPath();ctx.arc(fx,fy,(30*inv+7)*S,0,6.29);ctx.fill();
+    ctx.globalAlpha=inv*.4*fade;ctx.fillStyle=c;
+    ctx.beginPath();ctx.arc(fx,fy,(48*inv+12)*S,0,6.29);ctx.fill();
+    [[0,c],[.34,c2]].forEach(([dly,col])=>{ /* 第二環延遲擴散 */
+      const q=clamp((p-dly)/(1-dly),0,1);if(q<=0)return;
+      ctx.globalAlpha=(1-q)*.78*fade;ctx.strokeStyle=col;
+      ctx.lineWidth=(5.2-q*2.6)*S;
+      ctx.beginPath();ctx.ellipse(fx,fy,(20+q*154)*S,(17+q*130)*S,0,0,6.29);
+      ctx.stroke();});
+    const n=[24,42,68][Q];
+    for(let i=0;i<n;i++){ /* 方向火花 streak */
+      const a=rnd(i+431)*6.28,d=(28+p*(118+rnd(i+441)*72))*S;
+      sigMatShape(fx+Math.cos(a)*d,fy+Math.sin(a)*d*.84,(6+rnd(i+451)*3.4)*S,
+        i%3?mat:mat2,i%3?c:c2,inv*.95*fade,a);}
+  }
+  /* ---- 餘韻：材質依性質飄移（瓣落/燼升/墨沉/霜降/魂浮） ---- */
+  if(u0>.5){
+    const p=(u0-.5)/.5,n=[24,44,72][Q];
+    const rise=(mat==="ember"||mat==="mist")?1:mat==="spark"?0:-1;
+    for(let i=0;i<n;i++){
+      const bx=cx+(rnd(i+501)-.42)*402*S,by=gy-(26+rnd(i+511)*238)*S;
+      const drift=rise>0?-p*(56+rnd(i+521)*72)*S:
+        rise<0?p*(44+rnd(i+521)*64)*S:Math.sin(t*7+i*2.3)*5*S;
+      const sway=Math.sin(t*(1.3+rnd(i+531))+i*1.9)*(10+rnd(i+541)*15)*S;
+      sigMatShape(bx+sway+p*sg*26*S,by+drift,(6.2+rnd(i+551)*4)*S,
+        i%3?mat:mat2,i%3?c:c2,(1-p)*.88*fade,
+        rnd(i+561)*6.28+t*(rise? .9:1.7)*(i%2?1:-1));}
+  }
+  ctx.restore();
+}
 function drawSpectacle(f,vw,vh,layer){
-  const u=clamp(1-f.t/f.max,0,1);
-  const fade=Math.min(clamp(u/.13,0,1),clamp((1-u)/.3,0,1));
+  const u0=clamp(1-f.t/f.max,0,1);
+  /* 分階段時間軸：蓄勢(.16 前主體只微露、粒子匯聚)→爆發(主體疾長)
+     →餘韻(緩收)。分支仍吃 u，經重映射自動分段。 */
+  const u=u0<.16?u0*.3:.048+(u0-.16)/.84*.952;
+  const fade=Math.min(clamp(u0/.07,0,1),clamp((1-u0)/.3,0,1));
   if(fade<=0)return;
-  const grow=1-Math.pow(1-clamp(u*2.3,0,1),3);
+  const grow=1-Math.pow(1-clamp((u0-.1)*2.5,0,1),3);
   const fit=Math.min(1,Math.max(.6,vw/920)); /* 窄螢幕收一點，不整片蓋滿 */
   const S=f.scale*(.42+.58*grow)*(1+(f.boost||0)*.07)*fit;
   const cx=projX(f.x,vw),gy=projY(f.y,vh),sg=f.sign||1,t=G?G.time:0;
@@ -1475,6 +1643,13 @@ function drawSpectacle(f,vw,vh,layer){
     ctx.globalAlpha=al*fade;ctx.fillStyle=col;ctx.beginPath();
     ctx.ellipse(0,0,r*.62,r,0,0,6.29);ctx.fill();ctx.restore();};
   ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  if(layer===0){ /* 暗色襯底：範例黑底輝光移植——淡色大場面在亮色場景先壓暗一圈才跳得出來 */
+    const bg=ctx.createRadialGradient(cx+sg*40*S,gy-118*S,30*S,cx+sg*40*S,gy-118*S,372*S);
+    bg.addColorStop(0,"rgba(16,20,18,"+(.42*fade)+")");
+    bg.addColorStop(.62,"rgba(16,20,18,"+(.26*fade)+")");
+    bg.addColorStop(1,"rgba(16,20,18,0)");
+    ctx.fillStyle=bg;ctx.beginPath();
+    ctx.ellipse(cx+sg*40*S,gy-118*S,372*S,300*S,0,0,6.29);ctx.fill();}
   if(f.sig==="petalstorm"){ /* 春色：巨傘蓋＋花瓣暴風柱 */
     if(layer===0){
       ctx.save();ctx.translate(cx+sg*26*S,gy-150*S);
@@ -2392,6 +2567,7 @@ function drawSpectacle(f,vw,vh,layer){
       ctx.stroke();
     }
   }
+  drawSigStage(f,layer,u0,S,cx,gy,sg,fade,rnd,Q);
   ctx.restore();
 }
 /* ================= 特效展示間（25 套招牌技全收錄） =================
@@ -2494,7 +2670,10 @@ function sigShowPlaySmall(item){
         },180/SIGSHOW.speed));
       }else spawnMat(p.x+sg*70,p.y,"ink",10,sg,1); /* 太極原演出 */
       sigShowStatus("播放中：<b>"+item.name.split(" · ")[0]+"</b> 輕重擊小招——"+
-        (kind==="heavy"?"重擊":"輕擊第"+(step+1)+"段")+"<br>"+item.small);
+        (kind==="heavy"?"重擊":"輕擊第"+(step+1)+"段")+"<br>"+item.small+
+        "<br>循環清單 ✓ 軌跡幾何 ✓ 刃緣材質 ✓ 武器殘影 ✓ 步法塵 "+
+        "✓ 命中微衝擊（白芯/方向火花）✓ 軌跡餘韻停留；"+
+        "刻意不做：直書印章/大環/主體意象（小招不帶大場面）");
     },i*640/SIGSHOW.speed));
   });
   return true;
@@ -2535,16 +2714,25 @@ function sigShowPlay(artId){
   }else{fxStamp(SIGSHOW.tier>=4?"ult":SIGSHOW.tier===3?"percept":
       SIGSHOW.tier===2?"derive":"martial",2);
     ok=sigFxMaybe(av,SIGSHOW.tier,.9,p.x,p.y,p.faceSign,"martial");}
-  if(ok){calliFx(item.name.split(" · ")[1]||item.name,av.c,40);
+  if(ok){if(item.artId!=="taijiQuan"){
+      const sp=(G.fx||[]).find(f=>f.type==="spectacle");
+      if(sp)sp.show=true; /* 展示間：直書招名＋印章＋階段字幕各分級顯示對照 */
+    }else calliFx(item.name.split(" · ")[1]||item.name,av.c,40);
     ghostAt(p.x-p.faceSign*40,p.y,p.z,p.faceSign,curWeapon().def.id,av.c);}
   sigShowSyncBtns();
   const tierName=["","武學技","派生","感知","絕學"][SIGSHOW.tier];
   const speedName=SIGSHOW.speed===1?"正常速度":
     SIGSHOW.speed===.35?"慢動作 ×0.35":"極慢 ×0.15";
+  const check=item.artId==="taijiQuan"?
+    "循環清單：太極原演出維持（陰陽魚圖）——依指示不套新手法、不更動。":
+    "循環清單 ✓ 蓄勢匯聚（"+av.mat+"材質）✓ 爆發衝擊（白芯/光楔/雙環）"+
+    "✓ 主體形態（"+item.desc+"）✓ 餘韻飄移 ✓ 直書招名＋「"+
+    (SIG_SEAL[item.artId]||"")+"」印章＋階段字幕"+
+    "（實戰直書只絕學）✓ 小招四通道＋命中微衝擊（切小招模式對照）";
   sigShowStatus(ok?
     "播放中：<b>"+item.name+"</b>（"+tierName+"分級 · "+speedName+
     " · 特效強度 "+vfxLabel()+"，V 可切換"+
-    (item.artId==="taijiQuan"?" · 原演出未更動":"")+"）":
+    (item.artId==="taijiQuan"?" · 原演出未更動":"")+"）<br>"+check:
     "特效目前為「關」，按 V 開啟後再播放。");
   return ok;
 }
@@ -2597,6 +2785,14 @@ function sigShowBuildPanel(){
    '<div class="lab-note">25 套武學全收錄，招牌大場面與輕重擊小招分開播放判斷；'+
    '太極拳維持原陰陽魚演出。小招依招式動作設計（軌跡幾何/刃緣材質/武器殘影/'+
    '步法塵/命中反應），不是大場面縮小。</div>'+
+   "<h4>循環清單（對照五份範例逐套檢視）</h4>"+
+   '<div class="lab-note">已做（24 套，太極原演出不動）：'+
+   "①分階段演出 蓄勢→爆發→餘韻 ②粒子匯聚（各武學材質形狀）"+
+   "③主體形態具象（龍/月/傘/鷹/網…）④命中衝擊（大招白芯光楔雙環、"+
+   "小招微衝擊）⑤直書招名＋印章＋階段字幕（實戰只絕學，展示間全分級）"+
+   "⑥蓄力凝氣匯聚 ⑦小招軌跡餘韻停留。<br>"+
+   "刻意不做：小招直書/大環/意象（不帶大場面）、全屏強閃（判讀優先）、"+
+   "太極改版。點任一套播放，狀態列逐套列清單對照。</div>"+
    "<h4>播放內容</h4>"+
    '<div class="lab-row">'+
    '<button class="lab-btn" data-sig-mode="big">招牌大場面</button>'+
@@ -2751,6 +2947,20 @@ function drawFxAir(vw,vh){
         ctx.lineTo(x+Math.cos(a)*len,y+Math.sin(a)*len);ctx.stroke();}
       ctx.globalAlpha=(1-age)*.7;ctx.strokeStyle=f.color;ctx.lineWidth=2;
       ctx.beginPath();ctx.arc(x,y,len*.62,0,6.29);ctx.stroke();
+      if((f.tier||0)>=2||f.crit){ /* 命中衝擊：白芯＋放射光楔＋延遲第二環 */
+        ctx.globalAlpha=(1-age)*.8;ctx.fillStyle="#fffaf0";
+        ctx.beginPath();ctx.arc(x,y,(f.crit?15:11)*(1-age)+3,0,6.29);ctx.fill();
+        for(let i=0;i<9;i++){const a=(f.seed||0)+i*.698;
+          const L2=len*(1.7+((i*37)%10)/14);
+          ctx.globalAlpha=(1-age)*.42;ctx.fillStyle=i%3?f.color:"#fffaf0";
+          ctx.beginPath();ctx.moveTo(x,y);
+          ctx.lineTo(x+Math.cos(a-.05)*L2,y+Math.sin(a-.05)*L2);
+          ctx.lineTo(x+Math.cos(a+.05)*L2,y+Math.sin(a+.05)*L2);
+          ctx.closePath();ctx.fill();}
+        const q=clamp((age-.3)/.7,0,1);
+        if(q>0){ctx.globalAlpha=(1-q)*.6;ctx.strokeStyle=f.color2;
+          ctx.lineWidth=2.6;ctx.beginPath();
+          ctx.arc(x,y,len*(.5+q*1.15),0,6.29);ctx.stroke();}}
     }else if(f.type==="slash"){
       const y=gy-62,s=f.big?118:74,sg=f.sign;
       ctx.globalAlpha=(1-age)*.92;ctx.lineCap="round";
@@ -2786,6 +2996,53 @@ function drawFxAir(vw,vh){
 function drawFxScreen(vw,vh){
   if(!G.fx)return;
   G.fx.forEach(f=>{const age=1-f.t/f.max;
+    if(f.type==="spectacle"&&(f.tier>=4||f.show)&&VFX_Q>=1){
+      /* 直書招名＋印章＋階段字幕（範例手法）：爆發時字現、印章落下，
+         餘韻中淡出。實戰只絕學；展示間各分級都顯示供對照。
+         小招/派生/感知實戰不加，避免頻繁遮擋判讀。 */
+      const item=(typeof SIG_SHOW!=="undefined")?
+        SIG_SHOW.find(x=>x.artId===f.artId):null;
+      const title=f.title||(item?item.name.split(" · ")[1]:null);
+      const seal=SIG_SEAL[f.artId];
+      const al=Math.min(clamp((age-.16)/.14,0,1),clamp((1-age)/.18,0,1));
+      if(title&&al>0){
+        const fs=Math.min(42,Math.max(26,vh*.062)),sg=f.sign||1;
+        const tx=sg>0?Math.max(46,vw*.27):vw-Math.max(46,vw*.27); /* 避開展示間/實驗室面板 */
+        const chars=[...title.replace(/[·・\s]/g,"")].slice(0,7);
+        ctx.save();ctx.globalAlpha=al*.94;
+        ctx.font=`700 ${fs}px 'Ma Shan Zheng','Noto Serif TC',serif`;
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.shadowColor=f.c||"#e8cf96";ctx.shadowBlur=13;
+        chars.forEach((ch,i)=>{
+          ctx.strokeStyle="rgba(18,20,18,.72)";ctx.lineWidth=4.5;
+          const cy=vh*.15+i*fs*1.17+(1-al)*-12;
+          ctx.strokeText(ch,tx,cy);
+          ctx.fillStyle="#f2ead2";ctx.fillText(ch,tx,cy);});
+        ctx.shadowBlur=0;
+        if(seal){ /* 印章：爆發後落印，微彈＋微傾 */
+          const sp=clamp((age-.3)/.12,0,1);
+          if(sp>0){const pop=sp<.6?.6+sp*1.05:1.23-(sp-.6)*.58;
+            const sy=vh*.15+chars.length*fs*1.17+fs*.62;
+            ctx.save();ctx.translate(tx,sy);ctx.rotate(-.055);
+            ctx.scale(pop,pop);ctx.globalAlpha=al*.96;
+            ctx.fillStyle="#b3261e";
+            const hs=fs*.46;ctx.fillRect(-hs,-hs,hs*2,hs*2);
+            ctx.fillStyle="#f3e3d8";
+            ctx.font=`700 ${fs*.62}px 'Noto Serif TC',serif`;
+            ctx.fillText(seal,0,2);ctx.restore();}}
+        ctx.restore();ctx.textBaseline="alphabetic";
+      }
+      /* 階段字幕：蓄勢→爆發→餘韻 */
+      const cap=age<.16?"蓄　勢":age<.5?"爆　發":"餘　韻";
+      ctx.save();ctx.globalAlpha=.9*Math.min(1,age/.05)*clamp((1-age)/.12,0,1);
+      ctx.font=`${Math.min(20,Math.max(15,vh*.028))}px 'Noto Serif TC',serif`;
+      ctx.textAlign="center";
+      ctx.fillStyle="rgba(22,26,22,.55)";
+      ctx.beginPath();ctx.ellipse(vw/2,vh*.845-7,58,17,0,0,6.29);ctx.fill();
+      ctx.fillStyle="#f0e6cc";
+      ctx.shadowColor="rgba(0,0,0,.8)";ctx.shadowBlur=6;
+      ctx.fillText(cap,vw/2,vh*.845);ctx.restore();
+    }
     if(f.type==="flash"){
       ctx.save();ctx.globalAlpha=Math.sin(age*Math.PI)*.16;ctx.fillStyle=f.color;
       ctx.fillRect(0,0,vw,vh);ctx.restore();
@@ -2848,7 +3105,7 @@ function drawStatusFx(e,x,gy,sc){
       ctx.beginPath();ctx.arc(x+(i%2?7:-7)*sc,gy-zPx-h*sc,3.4*pulse*sc,0,6.29);ctx.fill();});}
   ctx.restore();
 }
-window.WUXIA_VFX={ART_VFX,artVfxFor,fxTierOf,cycleVfx,vfxLabel,SIG_FX,sigFxMaybe,drawSpectacle,
+window.WUXIA_VFX={ART_VFX,artVfxFor,fxTierOf,cycleVfx,vfxLabel,SIG_FX,sigFxMaybe,drawSpectacle,drawSigStage,sigMatShape,SIG_SEAL,
   SMALL_FX,smallGeoOf,smallTrailPaths,drawSmallTrail,smallStepFx,drawSmallHit,
   get off(){return VFX_OFF;},get q(){return VFX_Q;}};
 function skillDmg(mult){return G.sect.dmg*2.1*mult*(1+meridianLv("du")*.09+G.gear.dmgPct+(G.level-1)*.045+xinfaVal("dmg"));}

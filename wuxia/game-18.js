@@ -1596,7 +1596,11 @@ function skelFoot(end,toe,weightShare,skin,far){
 /* 通用骨架演員：玩家/敵人/殘影共用（皮膚、武器掛件、體型參數化） */
 function drawSkeletalActor(o){
   const st=o.state,skin=o.skin,def=o.def,fam=skelFam(def);
-  const now=G.time,dt=clamp(now-st.lastT,0,.05)||.016;
+  const now=G.time;
+  if(now<st.lastT){ /* 新局時間歸零：清掉上一局的拖尾/拖影，否則未來戳記永不過期、
+       拖尾點無限累積、線寬暴增，在武器尖端黏成一顆大圓球 */
+    st.trail=[];st.smear=[];st.landT=0;st.wasAir=false;st._prevUa=null;}
+  const dt=clamp(now-st.lastT,0,.05)||.016;
   st.lastT=now;
   if(o.z<=14&&st.wasAir)st.landT=.28;
   st.wasAir=o.z>14;
@@ -2196,13 +2200,13 @@ function drawSkeletalActor(o){
                     y:J.armF.end.y+Math.sin(wAng)*famLen};
     const mul=sc*1.06*(o.scaleMul||1)*partK;
     st.trail.push({x:x+o.sign*tipLocal.x*mul,y:gy-o.z*.92+tipLocal.y*mul,t:now});
-    st.trail=st.trail.filter(q=>now-q.t<.16);
+    st.trail=st.trail.filter(q=>q.t<=now&&now-q.t<.16).slice(-22);
     if(o.swinging&&st.trail.length>2){
       ctx.save();ctx.lineCap="round";
       for(let i=1;i<st.trail.length;i++){
         const a=st.trail[i-1],b=st.trail[i];
         ctx.strokeStyle=hexA(o.trailColor||"#bfe3d8",(i/st.trail.length)*.55);
-        ctx.lineWidth=2+i*.8;
+        ctx.lineWidth=Math.min(11,2+i*.8);
         ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
       }
       ctx.restore();

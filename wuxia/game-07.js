@@ -611,11 +611,13 @@ function render(){
     }
     ctx.restore();
   });
-  /* 粒子（材質畫法：火花拉線、塵土/血霧柔邊擴散、墨滴、碎屑旋轉、落葉飄搖） */
+  /* 粒子（材質畫法：火花拉線、塵土/血霧柔邊擴散、墨滴、碎屑旋轉、落葉飄搖）
+     可見度：範例是黑底加色混合，本作是亮色場景——淡色粒子直接畫必然被背景吃掉。
+     改走暗色光暈底＋飽和芯＋白熱點，壽命前段保持不透明，亮底上也跳得出來。 */
   G.particles.forEach(o=>{
     const x=projX(o.x,vw),gy=projY(o.y,vh);
     const life=clamp(o.t/o.max,0,1);
-    ctx.globalAlpha=life;
+    ctx.globalAlpha=Math.min(1,life*2.2);
     if(o.sword){
       const y=gy-(o.z||230)*.92;
       ctx.strokeStyle=o.color;ctx.lineWidth=3;ctx.lineCap="round";
@@ -627,28 +629,50 @@ function render(){
       drawFighter(x,gy,projScale(o.y),{sprite:"sect-"+G.sect.id,robe:o.color,trim:"#cfe3d8",sign:o.sign||p.faceSign,
         weaponDef:(o.wid&&WBY[o.wid])||curWeapon().def,ghost:true,z:o.z||0});
     }else{
-      const y=gy-(o.z||40)*.92;
+      const y=gy-(o.z||40)*.92,al=ctx.globalAlpha;
+      /* 暗色光暈底：亮色背景上的對比錨點（墨粒子本身已深，跳過） */
+      if(o.kind!=="ink"&&o.kind!=="dust"){
+        ctx.globalAlpha=al*.24;ctx.fillStyle="#141a16";
+        ctx.beginPath();ctx.arc(x,y,o.r*1.8,0,6.29);ctx.fill();
+        ctx.globalAlpha=al;}
       if(o.kind==="spark"||o.kind==="ember"){
-        ctx.strokeStyle=o.color;ctx.lineWidth=o.r;ctx.lineCap="round";
-        ctx.beginPath();ctx.moveTo(x-(o.vx||0)*.045,y+(o.vz||0)*.045);ctx.lineTo(x,y);ctx.stroke();
+        ctx.lineCap="round";
+        ctx.strokeStyle="#141a16";ctx.globalAlpha=al*.5;ctx.lineWidth=o.r*2.6;
+        ctx.beginPath();ctx.moveTo(x-(o.vx||0)*.06,y+(o.vz||0)*.06);ctx.lineTo(x,y);ctx.stroke();
+        ctx.globalAlpha=al;ctx.strokeStyle=o.color;ctx.lineWidth=o.r*1.7;
+        ctx.beginPath();ctx.moveTo(x-(o.vx||0)*.06,y+(o.vz||0)*.06);ctx.lineTo(x,y);ctx.stroke();
+        ctx.strokeStyle="#fffaf0";ctx.lineWidth=Math.max(1.2,o.r*.62);
+        ctx.beginPath();ctx.moveTo(x-(o.vx||0)*.028,y+(o.vz||0)*.028);ctx.lineTo(x,y);ctx.stroke();
+        ctx.fillStyle="#fffaf0";ctx.beginPath();ctx.arc(x,y,o.r*.66,0,6.29);ctx.fill();
       }else if(o.kind==="dust"||o.kind==="mist"){
-        ctx.globalAlpha=life*.34;ctx.fillStyle=o.color;
+        ctx.globalAlpha=Math.min(1,life*1.6)*.55;ctx.fillStyle=o.color;
         ctx.beginPath();ctx.ellipse(x,y,o.r,o.r*.62,0,0,6.29);ctx.fill();
+        ctx.globalAlpha=Math.min(1,life*1.6)*.5;ctx.strokeStyle=o.color;ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(x,y,o.r*.78,o.r*.48,0,0,6.29);ctx.stroke();
       }else if(o.kind==="ink"){
         ctx.fillStyle=o.color;
         ctx.beginPath();ctx.ellipse(x,y,o.r*.8,o.r*1.25,0,0,6.29);ctx.fill();
+        ctx.globalAlpha=al*.5;ctx.fillStyle="#fffaf0";
+        ctx.beginPath();ctx.ellipse(x-o.r*.24,y-o.r*.4,o.r*.2,o.r*.34,0,0,6.29);ctx.fill();
       }else if(o.kind==="chip"||o.kind==="frost"){
         ctx.save();ctx.translate(x,y);ctx.rotate(o.rot||0);ctx.fillStyle=o.color;
+        ctx.strokeStyle="rgba(20,26,22,.65)";ctx.lineWidth=1.4;
         if(o.kind==="frost"){ctx.beginPath();ctx.moveTo(0,-o.r*1.7);ctx.lineTo(o.r,0);
-          ctx.lineTo(0,o.r*1.7);ctx.lineTo(-o.r,0);ctx.closePath();ctx.fill();}
-        else ctx.fillRect(-o.r,-o.r*.55,o.r*2,o.r*1.1);
+          ctx.lineTo(0,o.r*1.7);ctx.lineTo(-o.r,0);ctx.closePath();ctx.fill();ctx.stroke();}
+        else{ctx.fillRect(-o.r,-o.r*.55,o.r*2,o.r*1.1);
+          ctx.strokeRect(-o.r,-o.r*.55,o.r*2,o.r*1.1);}
         ctx.restore();
       }else if(o.kind==="leaf"||o.kind==="petal"){
         ctx.save();ctx.translate(x,y);ctx.rotate((o.rot||0)+Math.sin(G.time*6+(o.seed||0))*.7);
-        ctx.fillStyle=o.color;ctx.beginPath();
-        ctx.ellipse(0,0,o.r*1.5,o.r*.62,0,0,6.29);ctx.fill();ctx.restore();
+        ctx.fillStyle=o.color;ctx.strokeStyle="rgba(20,26,22,.55)";ctx.lineWidth=1.3;
+        ctx.beginPath();
+        ctx.ellipse(0,0,o.r*1.5,o.r*.62,0,0,6.29);ctx.fill();ctx.stroke();
+        ctx.strokeStyle="rgba(255,250,240,.8)";ctx.lineWidth=1.1;
+        ctx.beginPath();ctx.moveTo(-o.r*1.25,0);ctx.lineTo(o.r*1.25,0);ctx.stroke();
+        ctx.restore();
       }else{
         ctx.fillStyle=o.color;ctx.beginPath();ctx.arc(x,y,o.r,0,6.29);ctx.fill();
+        ctx.globalAlpha=al*.85;ctx.fillStyle="#fffaf0";ctx.beginPath();ctx.arc(x,y,o.r*.3,0,6.29);ctx.fill();
       }
     }
     ctx.globalAlpha=1;

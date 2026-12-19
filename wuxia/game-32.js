@@ -136,6 +136,7 @@ function ultInteractions(art,def){
 /* ---------- 演出五層特效 ---------- */
 function ultFx(def){
   const p=G.player,sg=aimSign(),wdef=curWeapon().def;
+  if(def.artId!=="taijiQuan")G._ultTitle={artId:def.artId,name:def.name};
   groundRing(p.x,p.y,190,def.color,.8,6);                 /* 1 地面環 */
   groundRing(p.x,p.y,120,"#f5ead0",.65,3);
   airRing(p.x,p.y,p.z+64,104,def.color,.7);               /* 2 空中環 */
@@ -152,8 +153,9 @@ function ultFx(def){
   ghostAt(p.x-sg*46,p.y,p.z,sg,wdef.id,def.color);
   ghostAt(p.x-sg*92,p.y,p.z,sg,wdef.id,def.color);
   flashFx(def.color);                                      /* 5 閃光+書法 */
-  bigCalli(def.name,def.color);
-  calliFx(def.name,def.color,44);
+  if(def.artId==="taijiQuan"){bigCalli(def.name,def.color);
+    calliFx(def.name,def.color,44);} /* 太極原演出不動 */
+  else G._ultTitle={artId:def.artId,name:def.name}; /* 直書招名＋印章由大場面層顯示 */
 }
 function ultStep(t,fn){
   G.pending.push({t,fn:function(){
